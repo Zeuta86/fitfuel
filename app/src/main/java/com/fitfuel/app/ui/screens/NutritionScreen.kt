@@ -74,10 +74,11 @@ import com.fitfuel.app.ui.components.CalorieRing
 import com.fitfuel.app.ui.components.FitCard
 import com.fitfuel.app.ui.components.GradientHeroCard
 import com.fitfuel.app.ui.components.MacroProgressBar
-import com.fitfuel.app.ui.components.StatPill
+import com.fitfuel.app.ui.components.MacroSplitBar
 import com.fitfuel.app.ui.components.StepRing
 import com.fitfuel.app.ui.components.ThemeCustomizeDialog
 import com.fitfuel.app.ui.theme.FitColors
+import com.fitfuel.app.ui.theme.FitFonts
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -105,6 +106,7 @@ fun NutritionScreen(
     var showCustomizeDialog by remember { mutableStateOf(false) }
     var showStepEditDialog by remember { mutableStateOf(false) }
     var activeMealPicker by remember { mutableStateOf<MealType?>(null) }
+    var inspectingMeal by remember { mutableStateOf<MealType?>(null) }
 
     val totals = remember(entries) {
         var kcal = 0
@@ -151,11 +153,11 @@ fun NutritionScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Lively Greeting Header + Theme & Goal Buttons
-        item {
+        // Editorial Header
+        item(key = "header") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -163,72 +165,82 @@ fun NutritionScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = greeting,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
+                        text = greeting.uppercase(Locale.US),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp,
                         color = FitColors.primary
                     )
                     Text(
-                        text = "FitFuel",
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        text = "FitFuel Journal",
+                        fontFamily = FitFonts.display,
+                        fontSize = 30.sp,
                         color = FitColors.textPrimary
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    IconButton(
-                        onClick = { showCustomizeDialog = true },
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(
                         modifier = Modifier
+                            .size(40.dp)
                             .clip(CircleShape)
                             .background(FitColors.primaryDim)
+                            .border(1.dp, FitColors.primary.copy(alpha = 0.25f), CircleShape)
+                            .clickable { showCustomizeDialog = true },
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Palette,
-                            contentDescription = "Customize theme & vibe",
-                            tint = FitColors.primary
+                            Icons.Rounded.Palette,
+                            contentDescription = "Customize aesthetic",
+                            tint = FitColors.primary,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
-                    IconButton(
-                        onClick = { showGoalsDialog = true },
+                    Box(
                         modifier = Modifier
+                            .size(40.dp)
                             .clip(CircleShape)
                             .background(FitColors.surface)
+                            .border(1.dp, FitColors.border, CircleShape)
+                            .clickable { showGoalsDialog = true },
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Settings,
-                            contentDescription = "Edit daily goals",
-                            tint = FitColors.textSecondary
+                            Icons.Rounded.Settings,
+                            contentDescription = "Edit goals",
+                            tint = FitColors.textSecondary,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
             }
         }
 
-        // Date Switcher
-        item {
+        // Soft Pill Date Switcher
+        item(key = "date_switcher") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(50.dp))
                     .background(FitColors.surface)
-                    .border(1.dp, FitColors.border, RoundedCornerShape(16.dp))
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                    .border(1.dp, FitColors.border, RoundedCornerShape(50.dp))
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                IconButton(onClick = { repository.shiftSelectedDate(-1) }) {
+                IconButton(onClick = { repository.shiftSelectedDate(-1) }, modifier = Modifier.size(36.dp)) {
                     Icon(Icons.Rounded.ChevronLeft, contentDescription = "Previous day", tint = FitColors.textPrimary)
                 }
                 Text(
                     text = displayDate,
                     color = FitColors.textPrimary,
                     fontWeight = FontWeight.SemiBold,
-                    fontSize = 15.sp,
+                    fontSize = 13.sp,
                     modifier = Modifier.clickable { repository.selectToday() }
                 )
                 IconButton(
                     onClick = { repository.shiftSelectedDate(1) },
-                    enabled = !isToday
+                    enabled = !isToday,
+                    modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
                         Icons.Rounded.ChevronRight,
@@ -239,69 +251,117 @@ fun NutritionScreen(
             }
         }
 
-        // Vibrant Gradient Hero Calorie & Macros Card
-        item {
+        // Pinterest Hero Calorie Card
+        item(key = "hero_card") {
             GradientHeroCard {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CalorieRing(consumed = totalCalories, goal = goals.calories, size = 142.dp)
+                    Spacer(modifier = Modifier.width(18.dp))
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        CalorieRing(consumed = totalCalories, goal = goals.calories, size = 140.dp)
-                        Spacer(modifier = Modifier.width(18.dp))
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
+                            Column {
+                                Text("Nourished", fontSize = 10.sp, color = FitColors.textSecondary, fontWeight = FontWeight.Medium)
+                                Text(
+                                    "$totalCalories",
+                                    fontFamily = FitFonts.display,
+                                    fontSize = 20.sp,
+                                    color = FitColors.textPrimary
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text("Daily Goal", fontSize = 10.sp, color = FitColors.textSecondary, fontWeight = FontWeight.Medium)
+                                Text(
+                                    "${goals.calories}",
+                                    fontFamily = FitFonts.display,
+                                    fontSize = 20.sp,
+                                    color = FitColors.primary
+                                )
+                            }
+                        }
+                        MacroProgressBar("Protein", totalProtein, goals.proteinG, FitColors.protein)
+                        MacroProgressBar("Carbs", totalCarbs, goals.carbsG, FitColors.carbs)
+                        MacroProgressBar("Fat", totalFat, goals.fatG, FitColors.fat)
+                    }
+                }
+            }
+        }
+
+        // 2-Column Pinterest Bento Row: Steps Tile + Stacked Streak & Macro Split
+        item(key = "bento_row") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Left: Step Counter Aesthetic Tile
+                BentoStepTile(
+                    steps = todaySteps,
+                    goal = uiPrefs.stepGoal,
+                    distanceKm = stepDistKm,
+                    burnKcal = stepBurnKcal,
+                    hasSensor = hasStepSensor,
+                    permissionGranted = stepPermissionGranted,
+                    onRequestPermission = onRequestStepPermission,
+                    onAddSteps = { repository.addManualSteps(it) },
+                    onEditClick = { showStepEditDialog = true },
+                    onOpenFitApp = onOpenFitApp,
+                    modifier = Modifier.weight(1.1f)
+                )
+
+                // Right: Streak + Macro Ratio Stacked Tiles
+                Column(
+                    modifier = Modifier.weight(0.9f),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    FitCard(
+                        backgroundColor = FitColors.cardTintWarm,
+                        borderColor = FitColors.carbs.copy(alpha = 0.25f),
+                        cornerRadius = 24.dp,
+                        contentPadding = 14.dp
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
-                                    Text("Eaten", fontSize = 11.sp, color = FitColors.textSecondary)
-                                    Text(
-                                        "$totalCalories kcal",
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = FitColors.textPrimary
-                                    )
-                                }
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text("Goal", fontSize = 11.sp, color = FitColors.textSecondary)
-                                    Text(
-                                        "${goals.calories} kcal",
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = FitColors.primary
-                                    )
-                                }
+                                Text("Streak", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = FitColors.textSecondary)
+                                Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = FitColors.carbs, modifier = Modifier.size(16.dp))
                             }
-                            MacroProgressBar("Protein", totalProtein, goals.proteinG, FitColors.protein)
-                            MacroProgressBar("Carbs", totalCarbs, goals.carbsG, FitColors.carbs)
-                            MacroProgressBar("Fat", totalFat, goals.fatG, FitColors.fat)
+                            Text(
+                                text = "$streakDays days",
+                                fontFamily = FitFonts.display,
+                                fontSize = 24.sp,
+                                color = FitColors.textPrimary
+                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.FitnessCenter, contentDescription = null, tint = FitColors.protein, modifier = Modifier.size(12.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("$weeklyWorkouts workouts / wk", fontSize = 10.sp, color = FitColors.textSecondary)
+                            }
                         }
                     }
 
-                    // Lively Status Pills Row
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    FitCard(
+                        backgroundColor = FitColors.cardTintCool,
+                        borderColor = FitColors.protein.copy(alpha = 0.22f),
+                        cornerRadius = 24.dp,
+                        contentPadding = 14.dp
                     ) {
-                        StatPill(
-                            icon = Icons.Rounded.LocalFireDepartment,
-                            label = "$streakDays day streak",
-                            accent = FitColors.carbs
-                        )
-                        StatPill(
-                            icon = Icons.Rounded.FitnessCenter,
-                            label = "$weeklyWorkouts / wk",
-                            accent = FitColors.protein
-                        )
-                        if (stepBurnKcal > 0) {
-                            StatPill(
-                                icon = Icons.Rounded.LocalFireDepartment,
-                                label = "-$stepBurnKcal walk",
-                                accent = FitColors.steps
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Macro Balance", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = FitColors.textSecondary)
+                            MacroSplitBar(
+                                proteinG = totalProtein,
+                                carbsG = totalCarbs,
+                                fatG = totalFat
                             )
                         }
                     }
@@ -309,40 +369,76 @@ fun NutritionScreen(
             }
         }
 
-        // Live Inbuilt Step Counter Card
-        item {
-            StepCounterCard(
-                steps = todaySteps,
-                goal = uiPrefs.stepGoal,
-                distanceKm = stepDistKm,
-                burnKcal = stepBurnKcal,
-                hasSensor = hasStepSensor,
-                permissionGranted = stepPermissionGranted,
-                onRequestPermission = onRequestStepPermission,
-                onAddSteps = { repository.addManualSteps(it) },
-                onEditClick = { showStepEditDialog = true },
-                onOpenFitApp = onOpenFitApp
-            )
+        // Section Title for Meals Board
+        item(key = "meals_heading") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Text(
+                    text = "Today's Plate",
+                    fontFamily = FitFonts.display,
+                    fontSize = 22.sp,
+                    color = FitColors.textPrimary
+                )
+                Text(
+                    text = "${entries.size} items logged",
+                    fontSize = 11.sp,
+                    color = FitColors.textMuted
+                )
+            }
         }
 
-        // Meal Sections
-        items(
-            items = MealType.entries,
-            key = { it.name },
-            contentType = { "meal_section" }
-        ) { mealType ->
-            val mealItems = mealItemsByType[mealType].orEmpty()
-            val mealKcal = mealItems.sumOf { it.calories }
-            MealSectionCard(
-                mealType = mealType,
-                totalCalories = mealKcal,
-                entries = mealItems,
-                onAddClick = { activeMealPicker = mealType },
-                onDeleteEntry = { repository.deleteMealEntry(it) }
-            )
+        // 2-Column Pinterest Meal Cards (Breakfast + Lunch)
+        item(key = "meals_row_1") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                MealBentoTile(
+                    mealType = MealType.BREAKFAST,
+                    entries = mealItemsByType[MealType.BREAKFAST].orEmpty(),
+                    onCardClick = { inspectingMeal = MealType.BREAKFAST },
+                    onAddClick = { activeMealPicker = MealType.BREAKFAST },
+                    modifier = Modifier.weight(1f)
+                )
+                MealBentoTile(
+                    mealType = MealType.LUNCH,
+                    entries = mealItemsByType[MealType.LUNCH].orEmpty(),
+                    onCardClick = { inspectingMeal = MealType.LUNCH },
+                    onAddClick = { activeMealPicker = MealType.LUNCH },
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
 
-        item { Spacer(modifier = Modifier.height(12.dp)) }
+        // 2-Column Pinterest Meal Cards (Dinner + Snack)
+        item(key = "meals_row_2") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                MealBentoTile(
+                    mealType = MealType.DINNER,
+                    entries = mealItemsByType[MealType.DINNER].orEmpty(),
+                    onCardClick = { inspectingMeal = MealType.DINNER },
+                    onAddClick = { activeMealPicker = MealType.DINNER },
+                    modifier = Modifier.weight(1f)
+                )
+                MealBentoTile(
+                    mealType = MealType.SNACK,
+                    entries = mealItemsByType[MealType.SNACK].orEmpty(),
+                    onCardClick = { inspectingMeal = MealType.SNACK },
+                    onAddClick = { activeMealPicker = MealType.SNACK },
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        item(key = "bottom_pad") { Spacer(modifier = Modifier.height(6.dp)) }
     }
 
     if (showGoalsDialog) {
@@ -382,6 +478,20 @@ fun NutritionScreen(
         )
     }
 
+    inspectingMeal?.let { mealType ->
+        val mealEntries = mealItemsByType[mealType].orEmpty()
+        MealDetailDialog(
+            mealType = mealType,
+            entries = mealEntries,
+            onDismiss = { inspectingMeal = null },
+            onAddMore = {
+                inspectingMeal = null
+                activeMealPicker = mealType
+            },
+            onDeleteEntry = { repository.deleteMealEntry(it) }
+        )
+    }
+
     activeMealPicker?.let { mealType ->
         AddFoodDialog(
             mealType = mealType,
@@ -400,7 +510,7 @@ fun NutritionScreen(
 }
 
 @Composable
-private fun StepCounterCard(
+private fun BentoStepTile(
     steps: Int,
     goal: Int,
     distanceKm: Float,
@@ -410,97 +520,107 @@ private fun StepCounterCard(
     onRequestPermission: () -> Unit,
     onAddSteps: (Int) -> Unit,
     onEditClick: () -> Unit,
-    onOpenFitApp: () -> Unit
+    onOpenFitApp: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    FitCard(borderColor = FitColors.steps.copy(alpha = 0.35f)) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    FitCard(
+        modifier = modifier,
+        backgroundColor = FitColors.cardTintSage,
+        borderColor = FitColors.steps.copy(alpha = 0.25f),
+        cornerRadius = 24.dp,
+        contentPadding = 14.dp
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                StepRing(steps = steps, goal = goal, size = 72.dp)
-                Spacer(modifier = Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "Steps Today",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = FitColors.textPrimary
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        val badgeText = when {
-                            !hasSensor -> "MANUAL"
-                            !permissionGranted -> "ENABLE"
-                            else -> "LIVE"
-                        }
-                        val badgeColor = if (hasSensor && permissionGranted) FitColors.steps else FitColors.carbs
-                        Text(
-                            text = badgeText,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = badgeColor,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(badgeColor.copy(alpha = 0.16f))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Steps", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = FitColors.textSecondary)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    val badge = if (hasSensor && permissionGranted) "LIVE" else if (!hasSensor) "MANUAL" else "OFF"
                     Text(
-                        text = "$steps / $goal",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = FitColors.steps
-                    )
-                    Text(
-                        text = "${String.format(Locale.US, "%.2f", distanceKm)} km · ~$burnKcal kcal burned",
-                        fontSize = 11.sp,
-                        color = FitColors.textSecondary
+                        badge,
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = FitColors.steps,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50.dp))
+                            .background(FitColors.steps.copy(alpha = 0.16f))
+                            .padding(horizontal = 5.dp, vertical = 1.dp)
                     )
                 }
-                IconButton(onClick = onEditClick, modifier = Modifier.size(34.dp)) {
-                    Icon(Icons.Rounded.Edit, contentDescription = "Set steps", tint = FitColors.textSecondary, modifier = Modifier.size(18.dp))
+                IconButton(onClick = onEditClick, modifier = Modifier.size(24.dp)) {
+                    Icon(Icons.Rounded.Edit, contentDescription = "Edit steps", tint = FitColors.textSecondary, modifier = Modifier.size(14.dp))
                 }
+            }
+
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                StepRing(steps = steps, goal = goal, size = 74.dp)
+            }
+
+            Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "$steps",
+                    fontFamily = FitFonts.display,
+                    fontSize = 24.sp,
+                    color = FitColors.textPrimary
+                )
+                Text(
+                    text = "of $goal · ${String.format(Locale.US, "%.1f", distanceKm)} km",
+                    fontSize = 10.sp,
+                    color = FitColors.textSecondary
+                )
+                Text(
+                    text = "~$burnKcal kcal burned",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = FitColors.steps
+                )
             }
 
             if (hasSensor && !permissionGranted) {
                 Button(
                     onClick = onRequestPermission,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = FitColors.steps,
-                        contentColor = Color(0xFF062018)
-                    ),
-                    shape = RoundedCornerShape(12.dp)
+                    contentPadding = PaddingValues(vertical = 4.dp),
+                    shape = RoundedCornerShape(50.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = FitColors.steps, contentColor = Color.White)
                 ) {
-                    Text("Enable Phone Step Sensor", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("Enable Sensor", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                StepQuickChip("+500", onClick = { onAddSteps(500) })
-                StepQuickChip("+1k", onClick = { onAddSteps(1000) })
-                Spacer(modifier = Modifier.weight(1f))
+            } else {
                 Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(FitColors.surfaceElevated)
-                        .clickable { onOpenFitApp() }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(
-                        Icons.Rounded.OpenInNew,
-                        contentDescription = null,
-                        tint = FitColors.protein,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Google Fit", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = FitColors.textPrimary)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(50.dp))
+                            .background(FitColors.surface)
+                            .clickable { onAddSteps(500) }
+                            .padding(vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("+500", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = FitColors.steps)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(50.dp))
+                            .background(FitColors.surface)
+                            .clickable { onOpenFitApp() }
+                            .padding(vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.OpenInNew, contentDescription = null, tint = FitColors.protein, modifier = Modifier.size(11.dp))
+                            Spacer(modifier = Modifier.width(3.dp))
+                            Text("Fit", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = FitColors.textPrimary)
+                        }
+                    }
                 }
             }
         }
@@ -508,136 +628,168 @@ private fun StepCounterCard(
 }
 
 @Composable
-private fun StepQuickChip(label: String, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(FitColors.steps.copy(alpha = 0.14f))
-            .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-    ) {
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = FitColors.steps)
-    }
+private fun mealVisuals(mealType: MealType): Triple<ImageVector, Color, Color> = when (mealType) {
+    MealType.BREAKFAST -> Triple(Icons.Rounded.WbSunny, FitColors.carbs, FitColors.cardTintWarm)
+    MealType.LUNCH -> Triple(Icons.Rounded.LunchDining, FitColors.primary, FitColors.cardTintSage)
+    MealType.DINNER -> Triple(Icons.Rounded.NightsStay, FitColors.protein, FitColors.cardTintCool)
+    MealType.SNACK -> Triple(Icons.Rounded.LocalCafe, FitColors.fat, FitColors.cardTintRose)
 }
 
 @Composable
-private fun mealStyle(mealType: MealType): Pair<ImageVector, Color> = when (mealType) {
-    MealType.BREAKFAST -> Icons.Rounded.WbSunny to FitColors.carbs
-    MealType.LUNCH -> Icons.Rounded.LunchDining to FitColors.primary
-    MealType.DINNER -> Icons.Rounded.NightsStay to FitColors.protein
-    MealType.SNACK -> Icons.Rounded.LocalCafe to FitColors.fat
-}
-
-@Composable
-private fun MealSectionCard(
+private fun MealBentoTile(
     mealType: MealType,
-    totalCalories: Int,
     entries: List<MealEntry>,
+    onCardClick: () -> Unit,
     onAddClick: () -> Unit,
-    onDeleteEntry: (Long) -> Unit
+    modifier: Modifier = Modifier
 ) {
-    val (mealIcon, mealAccent) = mealStyle(mealType)
-    FitCard {
-        Column {
+    val (icon, accent, tint) = mealVisuals(mealType)
+    val totalKcal = entries.sumOf { it.calories }
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(tint)
+            .border(1.dp, accent.copy(alpha = 0.22f), RoundedCornerShape(24.dp))
+            .clickable { onCardClick() }
+            .padding(14.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(mealAccent.copy(alpha = 0.16f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(mealIcon, contentDescription = null, tint = mealAccent, modifier = Modifier.size(20.dp))
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = mealType.label,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = FitColors.textPrimary
-                        )
-                        Text(
-                            text = "$totalCalories kcal",
-                            fontSize = 12.sp,
-                            color = if (totalCalories > 0) mealAccent else FitColors.textMuted
-                        )
-                    }
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(FitColors.surface),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
                 }
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(FitColors.primaryDim)
-                        .clickable { onAddClick() }
-                        .padding(horizontal = 12.dp, vertical = 7.dp)
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(accent)
+                        .clickable { onAddClick() },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            Icons.Rounded.Add,
-                            contentDescription = "Add to ${mealType.label}",
-                            tint = FitColors.primary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Add", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = FitColors.primary)
-                    }
+                    Icon(Icons.Rounded.Add, contentDescription = "Add to ${mealType.label}", tint = Color.White, modifier = Modifier.size(16.dp))
                 }
             }
 
-            if (entries.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(10.dp))
-                entries.forEachIndexed { idx, entry ->
-                    if (idx > 0) {
-                        HorizontalDivider(color = FitColors.border, modifier = Modifier.padding(vertical = 8.dp))
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = entry.foodName,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = FitColors.textPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            val qtyLabel = if (entry.grams > 0f) "${entry.grams.roundToInt()} g · " else ""
-                            Text(
-                                text = "${qtyLabel}P ${entry.proteinG.roundToInt()}g · C ${entry.carbsG.roundToInt()}g · F ${entry.fatG.roundToInt()}g",
-                                fontSize = 11.sp,
-                                color = FitColors.textSecondary
-                            )
-                        }
+            Column {
+                Text(
+                    text = mealType.label,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = FitColors.textPrimary
+                )
+                Text(
+                    text = "$totalKcal kcal",
+                    fontFamily = FitFonts.display,
+                    fontSize = 22.sp,
+                    color = if (totalKcal > 0) accent else FitColors.textMuted
+                )
+            }
+
+            if (entries.isEmpty()) {
+                Text(
+                    text = "Tap + to add a meal",
+                    fontSize = 11.sp,
+                    color = FitColors.textMuted,
+                    maxLines = 2
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    entries.take(2).forEach { entry ->
                         Text(
-                            text = "${entry.calories}",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = FitColors.textPrimary
+                            text = "• ${entry.foodName}",
+                            fontSize = 11.sp,
+                            color = FitColors.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        IconButton(
-                            onClick = { onDeleteEntry(entry.id) },
-                            modifier = Modifier.size(30.dp)
-                        ) {
-                            Icon(
-                                Icons.Rounded.Delete,
-                                contentDescription = "Delete entry",
-                                tint = FitColors.textMuted,
-                                modifier = Modifier.size(17.dp)
-                            )
-                        }
+                    }
+                    if (entries.size > 2) {
+                        Text(
+                            text = "+${entries.size - 2} more (tap to view)",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = accent
+                        )
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun MealDetailDialog(
+    mealType: MealType,
+    entries: List<MealEntry>,
+    onDismiss: () -> Unit,
+    onAddMore: () -> Unit,
+    onDeleteEntry: (Long) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = FitColors.surface,
+        title = {
+            Text(
+                mealType.label,
+                fontFamily = FitFonts.display,
+                fontSize = 24.sp,
+                color = FitColors.textPrimary
+            )
+        },
+        text = {
+            if (entries.isEmpty()) {
+                Text("Nothing logged for ${mealType.label.lowercase()} yet.", color = FitColors.textSecondary, fontSize = 13.sp)
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    entries.forEachIndexed { idx, entry ->
+                        if (idx > 0) HorizontalDivider(color = FitColors.border)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(entry.foodName, fontWeight = FontWeight.SemiBold, color = FitColors.textPrimary, fontSize = 13.sp)
+                                val qty = if (entry.grams > 0f) "${entry.grams.roundToInt()} g · " else ""
+                                Text(
+                                    "${qty}P ${entry.proteinG.roundToInt()}g · C ${entry.carbsG.roundToInt()}g · F ${entry.fatG.roundToInt()}g",
+                                    fontSize = 11.sp,
+                                    color = FitColors.textSecondary
+                                )
+                            }
+                            Text("${entry.calories}", fontWeight = FontWeight.Bold, color = FitColors.primary, fontSize = 13.sp)
+                            IconButton(onClick = { onDeleteEntry(entry.id) }, modifier = Modifier.size(30.dp)) {
+                                Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = FitColors.textMuted, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onAddMore,
+                shape = RoundedCornerShape(50.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Add Food")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Done", color = FitColors.textSecondary) }
+        }
+    )
 }
 
 @Composable
@@ -650,11 +802,11 @@ private fun EditStepsDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = FitColors.surface,
-        title = { Text("Set Today's Steps", color = FitColors.textPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text("Set Today's Steps", fontFamily = FitFonts.display, fontSize = 22.sp, color = FitColors.textPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Sync from your watch/Google Fit or adjust today's step count manually.",
+                    "Sync from your watch / Google Fit or adjust today's step count manually.",
                     fontSize = 12.sp,
                     color = FitColors.textSecondary
                 )
@@ -671,10 +823,9 @@ private fun EditStepsDialog(
         confirmButton = {
             Button(
                 onClick = { onSave(text.toIntOrNull() ?: currentSteps) },
+                shape = RoundedCornerShape(50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
-            ) {
-                Text("Save")
-            }
+            ) { Text("Save") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel", color = FitColors.textSecondary) }
@@ -696,7 +847,7 @@ private fun EditGoalsDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = FitColors.surface,
-        title = { Text("Daily Macro Goals", color = FitColors.textPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text("Daily Macro Goals", fontFamily = FitFonts.display, fontSize = 22.sp, color = FitColors.textPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
@@ -745,10 +896,9 @@ private fun EditGoalsDialog(
                         )
                     )
                 },
+                shape = RoundedCornerShape(50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
-            ) {
-                Text("Save")
-            }
+            ) { Text("Save") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel", color = FitColors.textSecondary) }
@@ -796,7 +946,12 @@ private fun AddFoodDialog(
         onDismissRequest = onDismiss,
         containerColor = FitColors.surface,
         title = {
-            Text("Add to ${mealType.label}", color = FitColors.textPrimary, fontWeight = FontWeight.Bold)
+            Text(
+                "Add to ${mealType.label}",
+                fontFamily = FitFonts.display,
+                fontSize = 23.sp,
+                color = FitColors.textPrimary
+            )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -870,7 +1025,7 @@ private fun AddFoodDialog(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .background(FitColors.surfaceElevated)
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -906,7 +1061,7 @@ private fun AddFoodDialog(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { Text("Search poha, paneer, chicken...") },
+                        placeholder = { Text("Search poha, paneer, dal...") },
                         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -934,7 +1089,7 @@ private fun AddFoodDialog(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .background(FitColors.surfaceElevated)
                                     .clickable {
                                         selectedFood = food
@@ -983,20 +1138,18 @@ private fun AddFoodDialog(
                         )
                     },
                     enabled = (qKcal.toIntOrNull() ?: 0) > 0,
+                    shape = RoundedCornerShape(50.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
-                ) {
-                    Text("Log Meal")
-                }
+                ) { Text("Log Meal") }
             } else if (selectedFood != null) {
                 Button(
                     onClick = {
                         val g = gramsText.toFloatOrNull() ?: selectedFood!!.servingGrams
                         onLogFood(selectedFood!!, g)
                     },
+                    shape = RoundedCornerShape(50.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
-                ) {
-                    Text("Log Food")
-                }
+                ) { Text("Log Food") }
             }
         },
         dismissButton = {

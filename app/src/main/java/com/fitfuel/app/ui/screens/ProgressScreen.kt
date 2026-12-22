@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -53,6 +54,7 @@ import com.fitfuel.app.ui.components.FitCard
 import com.fitfuel.app.ui.components.MetricBarChart
 import com.fitfuel.app.ui.components.SimpleLineChart
 import com.fitfuel.app.ui.theme.FitColors
+import com.fitfuel.app.ui.theme.FitFonts
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -81,6 +83,11 @@ fun ProgressScreen(repository: FitFuelRepository) {
             label to summary.calories
         }
     }
+    val avgCalories = remember(weeklyCalories) {
+        if (weeklyCalories.any { it.calories > 0 }) {
+            weeklyCalories.filter { it.calories > 0 }.map { it.calories }.average().toInt()
+        } else 0
+    }
     val stepBarData = remember(weeklySteps) {
         weeklySteps.map { entry ->
             val d = LocalDate.parse(entry.date, DateTimeFormatter.ISO_LOCAL_DATE)
@@ -107,25 +114,76 @@ fun ProgressScreen(repository: FitFuelRepository) {
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item {
-            Text(
-                text = "Progress",
-                fontSize = 26.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = FitColors.textPrimary
-            )
-            Text(
-                text = "Weight, steps, calories & PRs",
-                fontSize = 13.sp,
-                color = FitColors.textSecondary
-            )
+        item(key = "header") {
+            Column {
+                Text(
+                    text = "YOUR JOURNEY",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.2.sp,
+                    color = FitColors.primary
+                )
+                Text(
+                    text = "Progress",
+                    fontFamily = FitFonts.display,
+                    fontSize = 30.sp,
+                    color = FitColors.textPrimary
+                )
+            }
         }
 
-        // Body Weight Card
-        item {
+        // 2x2 Pinterest Bento KPI Summary Grid
+        item(key = "kpi_row_1") {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                KpiBentoTile(
+                    title = "Weight",
+                    value = latestWeight?.let { "${FitFuelRepository.formatWeight(it.weightKg)} kg" } ?: "—",
+                    subtitle = weightDelta?.let {
+                        val sign = if (it >= 0f) "+" else ""
+                        "$sign${String.format(Locale.US, "%.1f", it)} kg total"
+                    } ?: "Tap Log below",
+                    tint = FitColors.cardTintCool,
+                    accent = FitColors.protein,
+                    modifier = Modifier.weight(1f)
+                )
+                KpiBentoTile(
+                    title = "Avg Calories",
+                    value = if (avgCalories > 0) "$avgCalories" else "—",
+                    subtitle = "Goal ${goals.calories} kcal",
+                    tint = FitColors.cardTintWarm,
+                    accent = FitColors.carbs,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        item(key = "kpi_row_2") {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                KpiBentoTile(
+                    title = "7-Day Steps",
+                    value = if (totalWeeklySteps >= 1000) String.format(Locale.US, "%.1fk", totalWeeklySteps / 1000f) else "$totalWeeklySteps",
+                    subtitle = "${String.format(Locale.US, "%.1f", totalWeeklyDistKm)} km walked",
+                    tint = FitColors.cardTintSage,
+                    accent = FitColors.steps,
+                    modifier = Modifier.weight(1f)
+                )
+                val topPr = personalRecords.firstOrNull()
+                KpiBentoTile(
+                    title = "Top PR",
+                    value = topPr?.let { "${FitFuelRepository.formatWeight(it.maxWeightKg)} kg" } ?: "—",
+                    subtitle = topPr?.exerciseName ?: "Finish a workout",
+                    tint = FitColors.cardTintRose,
+                    accent = FitColors.fat,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        // Body Weight Trend Curve Card
+        item(key = "weight_chart") {
             FitCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
@@ -134,28 +192,17 @@ fun ProgressScreen(repository: FitFuelRepository) {
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Scale, contentDescription = null, tint = FitColors.protein, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Rounded.Scale, contentDescription = null, tint = FitColors.protein, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text("Body Weight (kg)", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = FitColors.textPrimary)
-                                val subtitle = when {
-                                    latestWeight == null -> "Log your first weigh-in"
-                                    weightDelta == null -> "${FitFuelRepository.formatWeight(latestWeight.weightKg)} kg"
-                                    else -> {
-                                        val sign = if (weightDelta >= 0f) "+" else ""
-                                        "${FitFuelRepository.formatWeight(latestWeight.weightKg)} kg  (${sign}${String.format(Locale.US, "%.1f", weightDelta)} kg total)"
-                                    }
-                                }
-                                Text(subtitle, fontSize = 12.sp, color = FitColors.protein)
-                            }
+                            Text("Weight Curve (kg)", fontFamily = FitFonts.display, fontSize = 19.sp, color = FitColors.textPrimary)
                         }
                         Button(
                             onClick = { showWeightDialog = true },
                             colors = ButtonDefaults.buttonColors(containerColor = FitColors.primaryDim, contentColor = FitColors.primary),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            shape = RoundedCornerShape(10.dp)
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 5.dp),
+                            shape = RoundedCornerShape(50.dp)
                         ) {
-                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(15.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("Log", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
@@ -180,14 +227,14 @@ fun ProgressScreen(repository: FitFuelRepository) {
                                     Text(
                                         "${FitFuelRepository.formatWeight(entry.weightKg)} kg",
                                         color = FitColors.textPrimary,
-                                        fontWeight = FontWeight.SemiBold,
+                                        fontWeight = FontWeight.Bold,
                                         fontSize = 13.sp
                                     )
                                     IconButton(
                                         onClick = { repository.deleteWeightEntry(entry.id) },
                                         modifier = Modifier.size(28.dp)
                                     ) {
-                                        Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = FitColors.textMuted, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = FitColors.textMuted, modifier = Modifier.size(15.dp))
                                     }
                                 }
                             }
@@ -198,19 +245,15 @@ fun ProgressScreen(repository: FitFuelRepository) {
         }
 
         // 7-Day Steps Chart Card
-        item {
-            FitCard(borderColor = FitColors.steps.copy(alpha = 0.28f)) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item(key = "steps_chart") {
+            FitCard(backgroundColor = FitColors.cardTintSage, borderColor = FitColors.steps.copy(alpha = 0.25f)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.DirectionsWalk, contentDescription = null, tint = FitColors.steps, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Rounded.DirectionsWalk, contentDescription = null, tint = FitColors.steps, modifier = Modifier.size(19.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Column {
-                            Text("7-Day Steps", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = FitColors.textPrimary)
-                            Text(
-                                "Goal: ${uiPrefs.stepGoal} · Total: $totalWeeklySteps (${String.format(Locale.US, "%.1f", totalWeeklyDistKm)} km)",
-                                fontSize = 12.sp,
-                                color = FitColors.textSecondary
-                            )
+                            Text("Weekly Steps", fontFamily = FitFonts.display, fontSize = 19.sp, color = FitColors.textPrimary)
+                            Text("Daily goal: ${uiPrefs.stepGoal}", fontSize = 11.sp, color = FitColors.textSecondary)
                         }
                     }
                     MetricBarChart(
@@ -224,18 +267,15 @@ fun ProgressScreen(repository: FitFuelRepository) {
         }
 
         // 7-Day Calorie Chart
-        item {
-            FitCard {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item(key = "calories_chart") {
+            FitCard(backgroundColor = FitColors.cardTintWarm, borderColor = FitColors.carbs.copy(alpha = 0.25f)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = FitColors.carbs, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = FitColors.carbs, modifier = Modifier.size(19.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Column {
-                            Text("7-Day Calorie Intake", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = FitColors.textPrimary)
-                            val avg = if (weeklyCalories.any { it.calories > 0 }) {
-                                weeklyCalories.filter { it.calories > 0 }.map { it.calories }.average().toInt()
-                            } else 0
-                            Text("Daily goal: ${goals.calories} kcal · Avg: $avg kcal", fontSize = 12.sp, color = FitColors.textSecondary)
+                            Text("Weekly Calories", fontFamily = FitFonts.display, fontSize = 19.sp, color = FitColors.textPrimary)
+                            Text("Goal: ${goals.calories} kcal · Avg: $avgCalories kcal", fontSize = 11.sp, color = FitColors.textSecondary)
                         }
                     }
                     MetricBarChart(
@@ -262,7 +302,7 @@ fun ProgressScreen(repository: FitFuelRepository) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(Icons.Rounded.TrendingUp, contentDescription = null, tint = FitColors.primary, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("$exName (Top kg)", fontWeight = FontWeight.Bold, color = FitColors.textPrimary, fontSize = 14.sp)
+                                    Text("$exName (Top kg)", fontFamily = FitFonts.display, fontSize = 18.sp, color = FitColors.textPrimary)
                                 }
                                 TextButton(onClick = { selectedPrExercise = null }) {
                                     Text("Hide", color = FitColors.textSecondary, fontSize = 12.sp)
@@ -280,16 +320,16 @@ fun ProgressScreen(repository: FitFuelRepository) {
         }
 
         // Personal Records Header
-        item {
+        item(key = "pr_header") {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = FitColors.carbs, modifier = Modifier.size(20.dp))
+                Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = FitColors.carbs, modifier = Modifier.size(19.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Personal Records", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = FitColors.textPrimary)
+                Text("Personal Records", fontFamily = FitFonts.display, fontSize = 22.sp, color = FitColors.textPrimary)
             }
         }
 
         if (personalRecords.isEmpty()) {
-            item {
+            item(key = "pr_empty") {
                 FitCard {
                     Text(
                         "Finish your first workout to automatically track personal records and estimated 1RM!",
@@ -299,7 +339,7 @@ fun ProgressScreen(repository: FitFuelRepository) {
                 }
             }
         } else {
-            items(personalRecords, key = { it.exerciseName }) { pr ->
+            items(personalRecords, key = { it.exerciseName }, contentType = { "pr" }) { pr ->
                 PersonalRecordRow(
                     pr = pr,
                     selected = selectedPrExercise == pr.exerciseName,
@@ -308,7 +348,7 @@ fun ProgressScreen(repository: FitFuelRepository) {
             }
         }
 
-        item { Spacer(modifier = Modifier.height(12.dp)) }
+        item(key = "bottom_pad") { Spacer(modifier = Modifier.height(6.dp)) }
     }
 
     if (showWeightDialog) {
@@ -324,6 +364,30 @@ fun ProgressScreen(repository: FitFuelRepository) {
 }
 
 @Composable
+private fun KpiBentoTile(
+    title: String,
+    value: String,
+    subtitle: String,
+    tint: Color,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    FitCard(
+        modifier = modifier,
+        backgroundColor = tint,
+        borderColor = accent.copy(alpha = 0.22f),
+        cornerRadius = 22.dp,
+        contentPadding = 14.dp
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title.uppercase(Locale.US), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, color = accent)
+            Text(value, fontFamily = FitFonts.display, fontSize = 24.sp, color = FitColors.textPrimary, maxLines = 1)
+            Text(subtitle, fontSize = 11.sp, color = FitColors.textSecondary, maxLines = 1)
+        }
+    }
+}
+
+@Composable
 private fun PersonalRecordRow(
     pr: ExercisePR,
     selected: Boolean,
@@ -332,23 +396,23 @@ private fun PersonalRecordRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(if (selected) FitColors.primaryDim else FitColors.surface)
             .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(pr.exerciseName, color = FitColors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            Text("Best on ${pr.bestDate} · tap to chart", color = FitColors.textSecondary, fontSize = 11.sp)
+            Text("Best on ${pr.bestDate} · tap for curve", color = FitColors.textSecondary, fontSize = 11.sp)
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(
                 "${FitFuelRepository.formatWeight(pr.maxWeightKg)} kg × ${pr.maxWeightReps}",
+                fontFamily = FitFonts.display,
                 color = FitColors.primary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp
+                fontSize = 18.sp
             )
             Text(
                 "Est. 1RM: ${String.format(Locale.US, "%.1f", pr.estimatedOneRmKg)} kg",
@@ -370,7 +434,7 @@ private fun LogWeightDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = FitColors.surface,
-        title = { Text("Log Body Weight", color = FitColors.textPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text("Log Body Weight", fontFamily = FitFonts.display, fontSize = 23.sp, color = FitColors.textPrimary) },
         text = {
             OutlinedTextField(
                 value = text,
@@ -385,10 +449,9 @@ private fun LogWeightDialog(
             Button(
                 onClick = { if (parsed != null && parsed > 0f) onSave(parsed) },
                 enabled = parsed != null && parsed > 0f,
+                shape = RoundedCornerShape(50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
-            ) {
-                Text("Save")
-            }
+            ) { Text("Save") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel", color = FitColors.textSecondary) }

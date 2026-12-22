@@ -91,7 +91,7 @@ class FitFuelRepository(context: Context) {
     )
 
     private fun loadUiPrefs(): UiPreferences = UiPreferences(
-        themePresetName = prefs.getString("theme_preset", "ELECTRIC_LIME") ?: "ELECTRIC_LIME",
+        themePresetName = prefs.getString("theme_preset", "MATCHA_CREAM") ?: "MATCHA_CREAM",
         stepGoal = prefs.getInt("step_goal", 8000),
         displayName = prefs.getString("display_name", "") ?: ""
     )

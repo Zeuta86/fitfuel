@@ -1,7 +1,10 @@
 package com.fitfuel.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -41,14 +44,29 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.fitfuel.app.data.ExerciseItem
 import com.fitfuel.app.data.FitFuelRepository
 import com.fitfuel.app.data.FoodItem
 import com.fitfuel.app.ui.theme.FitColors
+import com.fitfuel.app.ui.theme.FitFonts
 import kotlin.math.roundToInt
+
+@Composable
+private fun categoryTint(category: String): Pair<Color, Color> = when {
+    category.contains("Breakfast", ignoreCase = true) -> FitColors.cardTintWarm to FitColors.carbs
+    category.contains("Bread", ignoreCase = true) -> FitColors.cardTintWarm to FitColors.carbs
+    category.contains("Mains", ignoreCase = true) -> FitColors.cardTintRose to FitColors.fat
+    category.contains("Protein", ignoreCase = true) -> FitColors.cardTintCool to FitColors.protein
+    category.contains("Drink", ignoreCase = true) -> FitColors.cardTintSage to FitColors.steps
+    category.contains("Fruit", ignoreCase = true) || category.contains("Veg", ignoreCase = true) -> FitColors.cardTintSage to FitColors.primary
+    else -> FitColors.surface to FitColors.primary
+}
 
 @Composable
 fun LibraryScreen(repository: FitFuelRepository) {
@@ -88,28 +106,37 @@ fun LibraryScreen(repository: FitFuelRepository) {
                 (query.isBlank() || ex.name.contains(query, ignoreCase = true) || ex.equipment.contains(query, ignoreCase = true))
         }
     }
+    val foodRows = remember(filteredFoods) { filteredFoods.chunked(2) }
+    val exerciseRows = remember(filteredExercises) { filteredExercises.chunked(2) }
     val indianCount = remember(foods) { foods.count { it.category.startsWith("Indian", ignoreCase = true) } }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
+        item(key = "header") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text("Library", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = FitColors.textPrimary)
-                    Text("$indianCount Indian foods + global staples & exercises", fontSize = 12.sp, color = FitColors.textSecondary)
+                    Text(
+                        text = "CURATED BOARD",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp,
+                        color = FitColors.primary
+                    )
+                    Text("Discover", fontFamily = FitFonts.display, fontSize = 30.sp, color = FitColors.textPrimary)
+                    Text("$indianCount Indian foods + global staples", fontSize = 11.sp, color = FitColors.textSecondary)
                 }
                 Button(
                     onClick = { if (selectedTab == 0) showAddFood = true else showAddExercise = true },
                     colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    shape = RoundedCornerShape(10.dp)
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    shape = RoundedCornerShape(50.dp)
                 ) {
                     Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
@@ -118,56 +145,62 @@ fun LibraryScreen(repository: FitFuelRepository) {
             }
         }
 
-        // Mode Switch
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = selectedTab == 0,
-                    onClick = {
-                        selectedTab = 0
-                        activeFilter = "All"
-                        query = ""
-                    },
-                    label = { Text("Foods (${foods.size})") },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = FitColors.primaryDim,
-                        selectedLabelColor = FitColors.primary
-                    )
-                )
-                FilterChip(
-                    selected = selectedTab == 1,
-                    onClick = {
-                        selectedTab = 1
-                        activeFilter = "All"
-                        query = ""
-                    },
-                    label = { Text("Exercises (${exercises.size})") },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = FitColors.primaryDim,
-                        selectedLabelColor = FitColors.primary
-                    )
-                )
+        // Pill Segmented Switch
+        item(key = "segment") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(50.dp))
+                    .background(FitColors.surfaceElevated)
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                listOf("Foods (${foods.size})", "Exercises (${exercises.size})").forEachIndexed { idx, label ->
+                    val active = selectedTab == idx
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(50.dp))
+                            .background(if (active) FitColors.surface else Color.Transparent)
+                            .clickable {
+                                selectedTab = idx
+                                activeFilter = "All"
+                                query = ""
+                            }
+                            .padding(vertical = 9.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            label,
+                            fontSize = 12.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            color = if (active) FitColors.textPrimary else FitColors.textSecondary
+                        )
+                    }
+                }
             }
         }
 
-        item {
+        item(key = "search") {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
                 placeholder = { Text(if (selectedTab == 0) "Search dal, biryani, dosa, paneer..." else "Search exercises...") },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 singleLine = true,
+                shape = RoundedCornerShape(50.dp),
                 modifier = Modifier.fillMaxWidth()
             )
         }
 
-        item {
+        item(key = "chips") {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(chips) { chip ->
                     FilterChip(
                         selected = activeFilter == chip,
                         onClick = { activeFilter = chip },
                         label = { Text(chip, fontSize = 12.sp) },
+                        shape = RoundedCornerShape(50.dp),
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = FitColors.primaryDim,
                             selectedLabelColor = FitColors.primary
@@ -178,98 +211,40 @@ fun LibraryScreen(repository: FitFuelRepository) {
         }
 
         if (selectedTab == 0) {
-            items(filteredFoods, key = { it.id }) { food ->
-                val isIndian = food.category.startsWith("Indian", ignoreCase = true)
+            items(foodRows, contentType = { "food_row" }) { rowItems ->
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(FitColors.surface)
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(food.name, color = FitColors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                            if (food.isCustom) {
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    "CUSTOM",
-                                    fontSize = 9.sp,
-                                    color = FitColors.primary,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .background(FitColors.primaryDim)
-                                        .padding(horizontal = 4.dp, vertical = 1.dp)
-                                )
-                            } else if (isIndian) {
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    "IN",
-                                    fontSize = 9.sp,
-                                    color = FitColors.carbs,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .background(FitColors.carbs.copy(alpha = 0.16f))
-                                        .padding(horizontal = 4.dp, vertical = 1.dp)
-                                )
-                            }
-                        }
-                        Text(
-                            "${food.servingLabel} · P ${food.proteinG.roundToInt()}g · C ${food.carbsG.roundToInt()}g · F ${food.fatG.roundToInt()}g",
-                            color = FitColors.textSecondary,
-                            fontSize = 11.sp
+                    rowItems.forEach { food ->
+                        FoodPinCard(
+                            food = food,
+                            onDelete = { repository.deleteFood(food.id) },
+                            modifier = Modifier.weight(1f)
                         )
                     }
-                    Text("${food.calories} kcal", color = FitColors.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    if (food.isCustom) {
-                        IconButton(onClick = { repository.deleteFood(food.id) }, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Rounded.Delete, contentDescription = "Delete custom food", tint = FitColors.textMuted, modifier = Modifier.size(16.dp))
-                        }
-                    }
+                    if (rowItems.size == 1) Spacer(modifier = Modifier.weight(1f))
                 }
             }
         } else {
-            items(filteredExercises, key = { it.id }) { ex ->
+            items(exerciseRows, contentType = { "ex_row" }) { rowItems ->
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(FitColors.surface)
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(ex.name, color = FitColors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                            if (ex.isCustom) {
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    "CUSTOM",
-                                    fontSize = 9.sp,
-                                    color = FitColors.primary,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(4.dp))
-                                        .background(FitColors.primaryDim)
-                                        .padding(horizontal = 4.dp, vertical = 1.dp)
-                                )
-                            }
-                        }
-                        Text("${ex.muscleGroup} · ${ex.equipment}", color = FitColors.protein, fontSize = 11.sp)
+                    rowItems.forEach { ex ->
+                        ExercisePinCard(
+                            exercise = ex,
+                            onDelete = { repository.deleteExercise(ex.id) },
+                            modifier = Modifier.weight(1f)
+                        )
                     }
-                    if (ex.isCustom) {
-                        IconButton(onClick = { repository.deleteExercise(ex.id) }, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Rounded.Delete, contentDescription = "Delete custom exercise", tint = FitColors.textMuted, modifier = Modifier.size(16.dp))
-                        }
-                    }
+                    if (rowItems.size == 1) Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
 
-        item { Spacer(modifier = Modifier.height(12.dp)) }
+        item(key = "bottom_pad") { Spacer(modifier = Modifier.height(6.dp)) }
     }
 
     if (showAddFood) {
@@ -294,6 +269,147 @@ fun LibraryScreen(repository: FitFuelRepository) {
 }
 
 @Composable
+private fun FoodPinCard(
+    food: FoodItem,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isIndian = food.category.startsWith("Indian", ignoreCase = true)
+    val (tint, accent) = categoryTint(food.category)
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(22.dp))
+            .background(tint)
+            .border(1.dp, accent.copy(alpha = 0.2f), RoundedCornerShape(22.dp))
+            .padding(13.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (food.isCustom) "CUSTOM" else if (isIndian) "INDIAN" else food.category.uppercase(),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = accent,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50.dp))
+                        .background(FitColors.surface)
+                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                )
+                if (food.isCustom) {
+                    IconButton(onClick = onDelete, modifier = Modifier.size(22.dp)) {
+                        Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = FitColors.textMuted, modifier = Modifier.size(14.dp))
+                    }
+                }
+            }
+            Text(
+                text = food.name,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = FitColors.textPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = food.servingLabel,
+                fontSize = 10.sp,
+                color = FitColors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Text(
+                    text = "${food.calories}",
+                    fontFamily = FitFonts.display,
+                    fontSize = 22.sp,
+                    color = accent
+                )
+                Text(
+                    text = "kcal",
+                    fontSize = 10.sp,
+                    color = FitColors.textMuted,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+            }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("P ${food.proteinG.roundToInt()}g", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = FitColors.protein)
+                Text("C ${food.carbsG.roundToInt()}g", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = FitColors.carbs)
+                Text("F ${food.fatG.roundToInt()}g", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = FitColors.fat)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExercisePinCard(
+    exercise: ExerciseItem,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val (tint, accent) = when (exercise.muscleGroup.lowercase()) {
+        "chest" -> FitColors.cardTintRose to FitColors.fat
+        "back" -> FitColors.cardTintCool to FitColors.protein
+        "legs" -> FitColors.cardTintSage to FitColors.primary
+        "shoulders" -> FitColors.cardTintWarm to FitColors.carbs
+        "arms" -> FitColors.cardTintSage to FitColors.steps
+        else -> FitColors.surface to FitColors.textSecondary
+    }
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(22.dp))
+            .background(tint)
+            .border(1.dp, accent.copy(alpha = 0.2f), RoundedCornerShape(22.dp))
+            .padding(13.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (exercise.isCustom) "CUSTOM" else exercise.muscleGroup.uppercase(),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = accent,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50.dp))
+                        .background(FitColors.surface)
+                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                )
+                if (exercise.isCustom) {
+                    IconButton(onClick = onDelete, modifier = Modifier.size(22.dp)) {
+                        Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = FitColors.textMuted, modifier = Modifier.size(14.dp))
+                    }
+                }
+            }
+            Text(
+                text = exercise.name,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = FitColors.textPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = exercise.equipment,
+                fontSize = 11.sp,
+                color = FitColors.textSecondary
+            )
+        }
+    }
+}
+
+@Composable
 private fun CreateFoodDialog(
     onDismiss: () -> Unit,
     onCreate: (FoodItem) -> Unit
@@ -309,7 +425,7 @@ private fun CreateFoodDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = FitColors.surface,
-        title = { Text("New Custom Food", color = FitColors.textPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text("New Custom Food", fontFamily = FitFonts.display, fontSize = 23.sp, color = FitColors.textPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -391,10 +507,9 @@ private fun CreateFoodDialog(
                     )
                 },
                 enabled = name.isNotBlank() && (kcal.toIntOrNull() ?: -1) >= 0 && kcal.isNotBlank(),
+                shape = RoundedCornerShape(50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
-            ) {
-                Text("Add Food")
-            }
+            ) { Text("Add Food") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel", color = FitColors.textSecondary) }
@@ -415,7 +530,7 @@ private fun CreateExerciseDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = FitColors.surface,
-        title = { Text("New Custom Exercise", color = FitColors.textPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text("New Custom Exercise", fontFamily = FitFonts.display, fontSize = 23.sp, color = FitColors.textPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -432,6 +547,7 @@ private fun CreateExerciseDialog(
                             selected = selectedGroup == group,
                             onClick = { selectedGroup = group },
                             label = { Text(group, fontSize = 11.sp) },
+                            shape = RoundedCornerShape(50.dp),
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = FitColors.primaryDim,
                                 selectedLabelColor = FitColors.primary
@@ -452,10 +568,9 @@ private fun CreateExerciseDialog(
             Button(
                 onClick = { onCreate(name, selectedGroup, equipment) },
                 enabled = name.isNotBlank(),
+                shape = RoundedCornerShape(50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
-            ) {
-                Text("Add Exercise")
-            }
+            ) { Text("Add Exercise") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel", color = FitColors.textSecondary) }
