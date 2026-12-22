@@ -1,9 +1,19 @@
 package com.fitfuel.app
 
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,26 +30,34 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.fitfuel.app.data.FitFuelRepository
+import com.fitfuel.app.data.StepCounterManager
 import com.fitfuel.app.ui.components.RestTimerBar
 import com.fitfuel.app.ui.screens.LibraryScreen
 import com.fitfuel.app.ui.screens.NutritionScreen
 import com.fitfuel.app.ui.screens.ProgressScreen
 import com.fitfuel.app.ui.screens.WorkoutsScreen
-import com.fitfuel.app.ui.theme.AccentLime
-import com.fitfuel.app.ui.theme.AccentLimeDim
-import com.fitfuel.app.ui.theme.BgDark
+import com.fitfuel.app.ui.theme.FitColors
 import com.fitfuel.app.ui.theme.FitFuelTheme
-import com.fitfuel.app.ui.theme.SurfaceDark
-import com.fitfuel.app.ui.theme.TextSecondary
+import com.fitfuel.app.ui.theme.FitFuelThemePreset
 import kotlinx.coroutines.delay
 
 enum class AppTab(val label: String, val icon: ImageVector) {
@@ -55,7 +73,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val repository = getRepository(applicationContext)
         setContent {
-            FitFuelTheme {
+            val uiPrefs by repository.uiPrefs.collectAsState()
+            val preset = FitFuelThemePreset.fromName(uiPrefs.themePresetName)
+            FitFuelTheme(preset = preset) {
                 FitFuelApp(repository = repository)
             }
         }
@@ -65,7 +85,7 @@ class MainActivity : ComponentActivity() {
         @Volatile
         private var instance: FitFuelRepository? = null
 
-        fun getRepository(context: android.content.Context): FitFuelRepository {
+        fun getRepository(context: Context): FitFuelRepository {
             return instance ?: synchronized(this) {
                 instance ?: FitFuelRepository(context.applicationContext).also { instance = it }
             }
@@ -73,10 +93,90 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private fun hasActivityRecognitionPermission(context: Context): Boolean {
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACTIVITY_RECOGNITION
+        ) == PackageManager.PERMISSION_GRANTED
+    } else {
+        true
+    }
+}
+
+private fun openGoogleFitOrHealthConnect(context: Context) {
+    val pm = context.packageManager
+    val fitIntent = pm.getLaunchIntentForPackage("com.google.android.apps.fitness")
+    if (fitIntent != null) {
+        context.startActivity(fitIntent)
+        return
+    }
+    val hcIntent = Intent("android.health.connect.action.HEALTH_HOME_SETTINGS")
+    if (hcIntent.resolveActivity(pm) != null) {
+        context.startActivity(hcIntent)
+        return
+    }
+    Toast.makeText(
+        context,
+        "Google Fit / Health Connect not found. Built-in phone pedometer is active!",
+        Toast.LENGTH_SHORT
+    ).show()
+}
+
 @Composable
 fun FitFuelApp(repository: FitFuelRepository) {
     var currentTab by rememberSaveable { mutableStateOf(AppTab.NUTRITION) }
     val restTimer by repository.restTimer.collectAsState()
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val view = LocalView.current
+    val isLight = FitColors.isLight
+
+    // Sync status & navigation bar icon brightness with active theme preset
+    SideEffect {
+        val window = (view.context as? ComponentActivity)?.window ?: return@SideEffect
+        val controller = WindowCompat.getInsetsController(window, view)
+        controller.isAppearanceLightStatusBars = isLight
+        controller.isAppearanceLightNavigationBars = isLight
+    }
+
+    val stepManager = remember(context) {
+        StepCounterManager(context) { rawSteps ->
+            repository.recordSensorSteps(rawSteps)
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        repository.setStepSensorState(stepManager.hasStepSensor, granted)
+        if (granted && stepManager.hasStepSensor) {
+            stepManager.start()
+        }
+    }
+
+    // Start/stop hardware step counter on app lifecycle resume/pause
+    DisposableEffect(lifecycleOwner, stepManager) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> {
+                    val granted = hasActivityRecognitionPermission(context)
+                    repository.setStepSensorState(stepManager.hasStepSensor, granted)
+                    if (granted && stepManager.hasStepSensor) {
+                        stepManager.start()
+                    }
+                    repository.refreshSteps()
+                }
+                Lifecycle.Event.ON_PAUSE -> stepManager.stop()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            stepManager.stop()
+        }
+    }
 
     // Drive rest timer countdown regardless of active tab
     LaunchedEffect(restTimer.isRunning, restTimer.remainingSeconds) {
@@ -86,8 +186,14 @@ fun FitFuelApp(repository: FitFuelRepository) {
         }
     }
 
+    val requestStepPermission = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            permissionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+        }
+    }
+
     Scaffold(
-        containerColor = BgDark,
+        containerColor = FitColors.bg,
         bottomBar = {
             Column {
                 if (restTimer.isVisible) {
@@ -99,7 +205,7 @@ fun FitFuelApp(repository: FitFuelRepository) {
                         onDismiss = { repository.dismissRestTimer() }
                     )
                 }
-                NavigationBar(containerColor = SurfaceDark) {
+                NavigationBar(containerColor = FitColors.surface) {
                     AppTab.entries.forEach { tab ->
                         val selected = currentTab == tab
                         NavigationBarItem(
@@ -108,11 +214,11 @@ fun FitFuelApp(repository: FitFuelRepository) {
                             icon = { Icon(tab.icon, contentDescription = tab.label) },
                             label = { Text(tab.label) },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = AccentLime,
-                                selectedTextColor = AccentLime,
-                                indicatorColor = AccentLimeDim,
-                                unselectedIconColor = TextSecondary,
-                                unselectedTextColor = TextSecondary
+                                selectedIconColor = FitColors.primary,
+                                selectedTextColor = FitColors.primary,
+                                indicatorColor = FitColors.primaryDim,
+                                unselectedIconColor = FitColors.textSecondary,
+                                unselectedTextColor = FitColors.textSecondary
                             )
                         )
                     }
@@ -125,11 +231,21 @@ fun FitFuelApp(repository: FitFuelRepository) {
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            when (currentTab) {
-                AppTab.NUTRITION -> NutritionScreen(repository = repository)
-                AppTab.WORKOUTS -> WorkoutsScreen(repository = repository)
-                AppTab.PROGRESS -> ProgressScreen(repository = repository)
-                AppTab.LIBRARY -> LibraryScreen(repository = repository)
+            Crossfade(
+                targetState = currentTab,
+                animationSpec = tween(durationMillis = 220),
+                label = "tab_crossfade"
+            ) { tab ->
+                when (tab) {
+                    AppTab.NUTRITION -> NutritionScreen(
+                        repository = repository,
+                        onRequestStepPermission = requestStepPermission,
+                        onOpenFitApp = { openGoogleFitOrHealthConnect(context) }
+                    )
+                    AppTab.WORKOUTS -> WorkoutsScreen(repository = repository)
+                    AppTab.PROGRESS -> ProgressScreen(repository = repository)
+                    AppTab.LIBRARY -> LibraryScreen(repository = repository)
+                }
             }
         }
     }

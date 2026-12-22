@@ -2,7 +2,7 @@ package com.fitfuel.app.data
 
 object SeedData {
     val foods: List<FoodItem> = listOf(
-        // Proteins
+        // Proteins (existing v1.0)
         FoodItem(name = "Chicken Breast (Cooked)", category = "Protein", servingLabel = "100 g", servingGrams = 100f, calories = 165, proteinG = 31f, carbsG = 0f, fatG = 3.6f),
         FoodItem(name = "Whole Egg (Large)", category = "Protein", servingLabel = "1 egg (50 g)", servingGrams = 50f, calories = 72, proteinG = 6.3f, carbsG = 0.4f, fatG = 4.8f),
         FoodItem(name = "Egg Whites", category = "Protein", servingLabel = "100 g", servingGrams = 100f, calories = 52, proteinG = 11f, carbsG = 0.7f, fatG = 0.2f),
@@ -16,7 +16,7 @@ object SeedData {
         FoodItem(name = "Milk (Skimmed / Toned)", category = "Dairy", servingLabel = "250 ml", servingGrams = 250f, calories = 115, proteinG = 8f, carbsG = 12f, fatG = 3.8f),
         FoodItem(name = "Cottage Cheese", category = "Dairy", servingLabel = "100 g", servingGrams = 100f, calories = 98, proteinG = 11f, carbsG = 3.4f, fatG = 4.3f),
 
-        // Carbs & Grains
+        // Carbs & Grains (existing v1.0)
         FoodItem(name = "White Rice (Cooked)", category = "Carbs", servingLabel = "100 g", servingGrams = 100f, calories = 130, proteinG = 2.7f, carbsG = 28f, fatG = 0.3f),
         FoodItem(name = "Brown Rice (Cooked)", category = "Carbs", servingLabel = "100 g", servingGrams = 100f, calories = 112, proteinG = 2.6f, carbsG = 23f, fatG = 0.9f),
         FoodItem(name = "Rolled Oats (Dry)", category = "Carbs", servingLabel = "50 g", servingGrams = 50f, calories = 195, proteinG = 6.8f, carbsG = 34f, fatG = 3.5f),
@@ -28,7 +28,7 @@ object SeedData {
         FoodItem(name = "Cooked Lentils / Dal", category = "Carbs", servingLabel = "100 g", servingGrams = 100f, calories = 116, proteinG = 9f, carbsG = 20f, fatG = 0.4f),
         FoodItem(name = "Chickpeas (Cooked)", category = "Carbs", servingLabel = "100 g", servingGrams = 100f, calories = 164, proteinG = 8.9f, carbsG = 27f, fatG = 2.6f),
 
-        // Fruits & Veggies
+        // Fruits & Veggies (existing v1.0)
         FoodItem(name = "Banana (Medium)", category = "Fruit", servingLabel = "1 banana (118 g)", servingGrams = 118f, calories = 105, proteinG = 1.3f, carbsG = 27f, fatG = 0.4f),
         FoodItem(name = "Apple (Medium)", category = "Fruit", servingLabel = "1 apple (182 g)", servingGrams = 182f, calories = 95, proteinG = 0.5f, carbsG = 25f, fatG = 0.3f),
         FoodItem(name = "Blueberries", category = "Fruit", servingLabel = "100 g", servingGrams = 100f, calories = 57, proteinG = 0.7f, carbsG = 14f, fatG = 0.3f),
@@ -36,13 +36,75 @@ object SeedData {
         FoodItem(name = "Spinach (Raw)", category = "Vegetable", servingLabel = "100 g", servingGrams = 100f, calories = 23, proteinG = 2.9f, carbsG = 3.6f, fatG = 0.4f),
         FoodItem(name = "Mixed Salad Vegetables", category = "Vegetable", servingLabel = "100 g", servingGrams = 100f, calories = 25, proteinG = 1.2f, carbsG = 5f, fatG = 0.2f),
 
-        // Healthy Fats & Snacks
+        // Healthy Fats & Snacks (existing v1.0)
         FoodItem(name = "Peanut Butter", category = "Fats", servingLabel = "1 tbsp (16 g)", servingGrams = 16f, calories = 95, proteinG = 4f, carbsG = 3.2f, fatG = 8f),
         FoodItem(name = "Almonds", category = "Fats", servingLabel = "30 g", servingGrams = 30f, calories = 174, proteinG = 6.3f, carbsG = 6.5f, fatG = 15f),
         FoodItem(name = "Avocado", category = "Fats", servingLabel = "100 g", servingGrams = 100f, calories = 160, proteinG = 2f, carbsG = 8.5f, fatG = 15f),
         FoodItem(name = "Olive Oil", category = "Fats", servingLabel = "1 tbsp (14 g)", servingGrams = 14f, calories = 119, proteinG = 0f, carbsG = 0f, fatG = 13.5f),
         FoodItem(name = "Dark Chocolate (70%)", category = "Snack", servingLabel = "30 g", servingGrams = 30f, calories = 170, proteinG = 2.2f, carbsG = 14f, fatG = 12f),
-        FoodItem(name = "Protein Bar (Avg)", category = "Snack", servingLabel = "1 bar (60 g)", servingGrams = 60f, calories = 220, proteinG = 20f, carbsG = 22f, fatG = 7f)
+        FoodItem(name = "Protein Bar (Avg)", category = "Snack", servingLabel = "1 bar (60 g)", servingGrams = 60f, calories = 220, proteinG = 20f, carbsG = 22f, fatG = 7f),
+
+        // --- Indian Breakfast (v1.1) ---
+        FoodItem(name = "Poha (Kanda Poha)", category = "Indian Breakfast", servingLabel = "1 bowl (180 g)", servingGrams = 180f, calories = 250, proteinG = 5.5f, carbsG = 42f, fatG = 6.5f),
+        FoodItem(name = "Upma (Rava)", category = "Indian Breakfast", servingLabel = "1 bowl (180 g)", servingGrams = 180f, calories = 230, proteinG = 6f, carbsG = 36f, fatG = 7f),
+        FoodItem(name = "Idli (Steamed)", category = "Indian Breakfast", servingLabel = "2 idlis (120 g)", servingGrams = 120f, calories = 140, proteinG = 4f, carbsG = 28f, fatG = 0.8f),
+        FoodItem(name = "Plain Dosa", category = "Indian Breakfast", servingLabel = "1 dosa (100 g)", servingGrams = 100f, calories = 168, proteinG = 3.9f, carbsG = 29f, fatG = 3.7f),
+        FoodItem(name = "Masala Dosa", category = "Indian Breakfast", servingLabel = "1 dosa (180 g)", servingGrams = 180f, calories = 320, proteinG = 6.5f, carbsG = 48f, fatG = 11f),
+        FoodItem(name = "Moong Dal Chilla", category = "Indian Breakfast", servingLabel = "1 chilla (100 g)", servingGrams = 100f, calories = 155, proteinG = 9.5f, carbsG = 21f, fatG = 3.5f),
+        FoodItem(name = "Besan Chilla", category = "Indian Breakfast", servingLabel = "1 chilla (100 g)", servingGrams = 100f, calories = 175, proteinG = 8.2f, carbsG = 22f, fatG = 6f),
+        FoodItem(name = "Aloo Paratha", category = "Indian Breakfast", servingLabel = "1 paratha (120 g)", servingGrams = 120f, calories = 300, proteinG = 6.5f, carbsG = 44f, fatG = 11f),
+        FoodItem(name = "Paneer Paratha", category = "Indian Breakfast", servingLabel = "1 paratha (130 g)", servingGrams = 130f, calories = 340, proteinG = 13f, carbsG = 38f, fatG = 15f),
+        FoodItem(name = "Sabudana Khichdi", category = "Indian Breakfast", servingLabel = "1 bowl (160 g)", servingGrams = 160f, calories = 310, proteinG = 4f, carbsG = 52f, fatG = 10f),
+        FoodItem(name = "Medu Vada", category = "Indian Breakfast", servingLabel = "1 vada (60 g)", servingGrams = 60f, calories = 165, proteinG = 4.2f, carbsG = 18f, fatG = 8.5f),
+        FoodItem(name = "Veg Uttapam", category = "Indian Breakfast", servingLabel = "1 uttapam (140 g)", servingGrams = 140f, calories = 220, proteinG = 6f, carbsG = 36f, fatG = 5.5f),
+
+        // --- Indian Breads (v1.1) ---
+        FoodItem(name = "Tandoori Roti (Plain)", category = "Indian Bread", servingLabel = "1 roti (55 g)", servingGrams = 55f, calories = 150, proteinG = 4.8f, carbsG = 29f, fatG = 1.5f),
+        FoodItem(name = "Butter Naan", category = "Indian Bread", servingLabel = "1 naan (90 g)", servingGrams = 90f, calories = 270, proteinG = 7.5f, carbsG = 42f, fatG = 8f),
+        FoodItem(name = "Garlic Naan", category = "Indian Bread", servingLabel = "1 naan (95 g)", servingGrams = 95f, calories = 285, proteinG = 8f, carbsG = 44f, fatG = 8.5f),
+        FoodItem(name = "Bajra Roti", category = "Indian Bread", servingLabel = "1 roti (50 g)", servingGrams = 50f, calories = 135, proteinG = 4f, carbsG = 26f, fatG = 1.8f),
+        FoodItem(name = "Jowar Roti", category = "Indian Bread", servingLabel = "1 roti (50 g)", servingGrams = 50f, calories = 128, proteinG = 3.8f, carbsG = 26f, fatG = 1.2f),
+
+        // --- Indian Mains, Dals & High Protein (v1.1) ---
+        FoodItem(name = "Jeera Rice", category = "Indian Mains", servingLabel = "1 bowl (150 g)", servingGrams = 150f, calories = 220, proteinG = 4f, carbsG = 40f, fatG = 4.8f),
+        FoodItem(name = "Veg Pulao", category = "Indian Mains", servingLabel = "1 bowl (200 g)", servingGrams = 200f, calories = 270, proteinG = 5.5f, carbsG = 46f, fatG = 7f),
+        FoodItem(name = "Chicken Biryani", category = "Indian Mains", servingLabel = "1 plate (250 g)", servingGrams = 250f, calories = 430, proteinG = 22f, carbsG = 52f, fatG = 15f),
+        FoodItem(name = "Mutton Biryani", category = "Indian Mains", servingLabel = "1 plate (250 g)", servingGrams = 250f, calories = 490, proteinG = 21f, carbsG = 50f, fatG = 22f),
+        FoodItem(name = "Moong Dal Khichdi", category = "Indian Mains", servingLabel = "1 bowl (220 g)", servingGrams = 220f, calories = 240, proteinG = 10f, carbsG = 39f, fatG = 4.8f),
+        FoodItem(name = "Curd Rice", category = "Indian Mains", servingLabel = "1 bowl (200 g)", servingGrams = 200f, calories = 235, proteinG = 7f, carbsG = 36f, fatG = 6.5f),
+        FoodItem(name = "Toor Dal Tadka", category = "Indian Mains", servingLabel = "1 katori (150 g)", servingGrams = 150f, calories = 180, proteinG = 9f, carbsG = 24f, fatG = 5.5f),
+        FoodItem(name = "Rajma Masala", category = "Indian Mains", servingLabel = "1 katori (150 g)", servingGrams = 150f, calories = 210, proteinG = 10f, carbsG = 29f, fatG = 6f),
+        FoodItem(name = "Chana Masala (Chole)", category = "Indian Mains", servingLabel = "1 katori (150 g)", servingGrams = 150f, calories = 225, proteinG = 9.5f, carbsG = 30f, fatG = 7.5f),
+        FoodItem(name = "Dal Makhani", category = "Indian Mains", servingLabel = "1 katori (150 g)", servingGrams = 150f, calories = 260, proteinG = 8.5f, carbsG = 23f, fatG = 15f),
+        FoodItem(name = "Palak Paneer", category = "Indian Mains", servingLabel = "1 katori (150 g)", servingGrams = 150f, calories = 235, proteinG = 12f, carbsG = 9f, fatG = 17f),
+        FoodItem(name = "Paneer Bhurji", category = "Indian Mains", servingLabel = "1 bowl (150 g)", servingGrams = 150f, calories = 310, proteinG = 19f, carbsG = 7f, fatG = 23f),
+        FoodItem(name = "Kadhai Paneer", category = "Indian Mains", servingLabel = "1 katori (150 g)", servingGrams = 150f, calories = 290, proteinG = 13f, carbsG = 11f, fatG = 21f),
+        FoodItem(name = "Butter Chicken", category = "Indian Mains", servingLabel = "1 bowl (200 g)", servingGrams = 200f, calories = 340, proteinG = 24f, carbsG = 12f, fatG = 22f),
+        FoodItem(name = "Chicken Tikka (Grilled)", category = "Indian Mains", servingLabel = "100 g", servingGrams = 100f, calories = 175, proteinG = 27f, carbsG = 2.5f, fatG = 6f),
+        FoodItem(name = "Tandoori Chicken", category = "Indian Mains", servingLabel = "100 g", servingGrams = 100f, calories = 165, proteinG = 26f, carbsG = 2f, fatG = 5.5f),
+        FoodItem(name = "Egg Bhurji (2 Eggs)", category = "Indian Mains", servingLabel = "1 serving (140 g)", servingGrams = 140f, calories = 225, proteinG = 14f, carbsG = 5.5f, fatG = 16f),
+        FoodItem(name = "Fish Curry (Indian)", category = "Indian Mains", servingLabel = "1 bowl (180 g)", servingGrams = 180f, calories = 230, proteinG = 22f, carbsG = 6f, fatG = 13f),
+        FoodItem(name = "Soya Chunks (Boiled)", category = "Indian Mains", servingLabel = "100 g", servingGrams = 100f, calories = 118, proteinG = 18f, carbsG = 11f, fatG = 0.5f),
+        FoodItem(name = "Sprouts Chaat (Moong)", category = "Indian Mains", servingLabel = "1 bowl (150 g)", servingGrams = 150f, calories = 145, proteinG = 9.5f, carbsG = 22f, fatG = 1.5f),
+
+        // --- Indian Snacks & Sides (v1.1) ---
+        FoodItem(name = "Roasted Chana", category = "Indian Snack", servingLabel = "30 g", servingGrams = 30f, calories = 112, proteinG = 6.2f, carbsG = 18f, fatG = 1.8f),
+        FoodItem(name = "Makhana (Roasted)", category = "Indian Snack", servingLabel = "30 g", servingGrams = 30f, calories = 105, proteinG = 2.9f, carbsG = 23f, fatG = 0.5f),
+        FoodItem(name = "Samosa (Veg)", category = "Indian Snack", servingLabel = "1 samosa (80 g)", servingGrams = 80f, calories = 240, proteinG = 4f, carbsG = 28f, fatG = 12f),
+        FoodItem(name = "Khaman Dhokla", category = "Indian Snack", servingLabel = "2 pcs (100 g)", servingGrams = 100f, calories = 160, proteinG = 6f, carbsG = 25f, fatG = 4f),
+        FoodItem(name = "Bhel Puri", category = "Indian Snack", servingLabel = "1 plate (120 g)", servingGrams = 120f, calories = 210, proteinG = 4.5f, carbsG = 35f, fatG = 6f),
+        FoodItem(name = "Dahi / Plain Curd", category = "Indian Snack", servingLabel = "1 katori (100 g)", servingGrams = 100f, calories = 62, proteinG = 3.5f, carbsG = 4.7f, fatG = 3.2f),
+        FoodItem(name = "Cucumber Raita", category = "Indian Snack", servingLabel = "1 katori (100 g)", servingGrams = 100f, calories = 50, proteinG = 2.8f, carbsG = 4.5f, fatG = 2.4f),
+        FoodItem(name = "Desi Ghee", category = "Indian Snack", servingLabel = "1 tsp (5 g)", servingGrams = 5f, calories = 45, proteinG = 0f, carbsG = 0f, fatG = 5f),
+        FoodItem(name = "Jaggery (Gud)", category = "Indian Snack", servingLabel = "15 g", servingGrams = 15f, calories = 57, proteinG = 0.1f, carbsG = 14.5f, fatG = 0f),
+
+        // --- Indian Drinks & Fruit (v1.1) ---
+        FoodItem(name = "Sweet Lassi", category = "Indian Drink", servingLabel = "1 glass (250 ml)", servingGrams = 250f, calories = 220, proteinG = 7f, carbsG = 34f, fatG = 6f),
+        FoodItem(name = "Buttermilk (Chaas)", category = "Indian Drink", servingLabel = "1 glass (250 ml)", servingGrams = 250f, calories = 55, proteinG = 3.5f, carbsG = 5.5f, fatG = 2f),
+        FoodItem(name = "Masala Chai (Milk & Sugar)", category = "Indian Drink", servingLabel = "1 cup (150 ml)", servingGrams = 150f, calories = 90, proteinG = 2.8f, carbsG = 12f, fatG = 3.2f),
+        FoodItem(name = "Filter Coffee (with Milk)", category = "Indian Drink", servingLabel = "1 cup (150 ml)", servingGrams = 150f, calories = 95, proteinG = 3.2f, carbsG = 11f, fatG = 3.8f),
+        FoodItem(name = "Fresh Coconut Water", category = "Indian Drink", servingLabel = "1 glass (250 ml)", servingGrams = 250f, calories = 48, proteinG = 1.8f, carbsG = 9.5f, fatG = 0.5f),
+        FoodItem(name = "Mango (Ripe)", category = "Fruit", servingLabel = "100 g", servingGrams = 100f, calories = 60, proteinG = 0.8f, carbsG = 15f, fatG = 0.4f)
     )
 
     val exercises: List<ExerciseItem> = listOf(

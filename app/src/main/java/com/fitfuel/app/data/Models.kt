@@ -14,6 +14,18 @@ data class DailyGoals(
     val fatG: Int = 70
 )
 
+data class UiPreferences(
+    val themePresetName: String = "ELECTRIC_LIME",
+    val stepGoal: Int = 8000,
+    val displayName: String = ""
+)
+
+data class StepEntry(
+    val date: String,         // yyyy-MM-dd
+    val steps: Int,
+    val goal: Int
+)
+
 data class FoodItem(
     val id: Long = 0,
     val name: String,

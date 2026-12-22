@@ -20,6 +20,9 @@ class FitFuelRepository(context: Context) {
     private val _goals = MutableStateFlow(loadGoals())
     val goals: StateFlow<DailyGoals> = _goals.asStateFlow()
 
+    private val _uiPrefs = MutableStateFlow(loadUiPrefs())
+    val uiPrefs: StateFlow<UiPreferences> = _uiPrefs.asStateFlow()
+
     private val _foods = MutableStateFlow<List<FoodItem>>(emptyList())
     val foods: StateFlow<List<FoodItem>> = _foods.asStateFlow()
 
@@ -28,6 +31,21 @@ class FitFuelRepository(context: Context) {
 
     private val _weeklyCalories = MutableStateFlow<List<DailyNutritionSummary>>(emptyList())
     val weeklyCalories: StateFlow<List<DailyNutritionSummary>> = _weeklyCalories.asStateFlow()
+
+    private val _todaySteps = MutableStateFlow(0)
+    val todaySteps: StateFlow<Int> = _todaySteps.asStateFlow()
+
+    private val _weeklySteps = MutableStateFlow<List<StepEntry>>(emptyList())
+    val weeklySteps: StateFlow<List<StepEntry>> = _weeklySteps.asStateFlow()
+
+    private val _hasStepSensor = MutableStateFlow(false)
+    val hasStepSensor: StateFlow<Boolean> = _hasStepSensor.asStateFlow()
+
+    private val _stepPermissionGranted = MutableStateFlow(false)
+    val stepPermissionGranted: StateFlow<Boolean> = _stepPermissionGranted.asStateFlow()
+
+    private val _streakDays = MutableStateFlow(0)
+    val streakDays: StateFlow<Int> = _streakDays.asStateFlow()
 
     private val _exercises = MutableStateFlow<List<ExerciseItem>>(emptyList())
     val exercises: StateFlow<List<ExerciseItem>> = _exercises.asStateFlow()
@@ -62,6 +80,12 @@ class FitFuelRepository(context: Context) {
         fatG = prefs.getInt("goal_fat", 70)
     )
 
+    private fun loadUiPrefs(): UiPreferences = UiPreferences(
+        themePresetName = prefs.getString("theme_preset", "ELECTRIC_LIME") ?: "ELECTRIC_LIME",
+        stepGoal = prefs.getInt("step_goal", 8000),
+        displayName = prefs.getString("display_name", "") ?: ""
+    )
+
     fun saveGoals(goals: DailyGoals) {
         val clean = DailyGoals(
             calories = goals.calories.coerceIn(800, 10000),
@@ -78,6 +102,27 @@ class FitFuelRepository(context: Context) {
         _goals.value = clean
     }
 
+    fun saveUiPrefs(themePresetName: String? = null, stepGoal: Int? = null, displayName: String? = null) {
+        val current = _uiPrefs.value
+        val updated = UiPreferences(
+            themePresetName = themePresetName ?: current.themePresetName,
+            stepGoal = (stepGoal ?: current.stepGoal).coerceIn(1000, 50000),
+            displayName = (displayName ?: current.displayName).trim().take(24)
+        )
+        prefs.edit()
+            .putString("theme_preset", updated.themePresetName)
+            .putInt("step_goal", updated.stepGoal)
+            .putString("display_name", updated.displayName)
+            .apply()
+        _uiPrefs.value = updated
+        // Update today's stored goal so charts reflect latest target
+        val today = todayString()
+        val currentSteps = db.getStepsForDate(today, updated.stepGoal).steps
+        db.upsertSteps(today, currentSteps, updated.stepGoal)
+        refreshSteps()
+        refreshStreak()
+    }
+
     fun refreshAll() {
         _foods.value = db.getAllFoods()
         _exercises.value = db.getAllExercises()
@@ -85,6 +130,8 @@ class FitFuelRepository(context: Context) {
         _sessions.value = db.getAllWorkoutSessions()
         _weights.value = db.getWeightEntries()
         refreshNutrition()
+        refreshSteps()
+        refreshStreak()
     }
 
     fun refreshNutrition() {
@@ -93,6 +140,107 @@ class FitFuelRepository(context: Context) {
             LocalDate.now().minusDays(offset.toLong()).format(dateFormatter)
         }
         _weeklyCalories.value = db.getRecentDailySummaries(last7Days)
+        refreshStreak()
+    }
+
+    fun refreshSteps() {
+        val goal = _uiPrefs.value.stepGoal
+        val today = todayString()
+        _todaySteps.value = db.getStepsForDate(today, goal).steps
+        val last7Days = (6 downTo 0).map { offset ->
+            LocalDate.now().minusDays(offset.toLong()).format(dateFormatter)
+        }
+        _weeklySteps.value = db.getStepEntries(last7Days, goal)
+    }
+
+    private fun refreshStreak() {
+        val activeDates = mutableSetOf<String>()
+        activeDates.addAll(db.getAllDatesWithMeals())
+        activeDates.addAll(_sessions.value.map { it.date })
+        val stepThreshold = (_uiPrefs.value.stepGoal * 0.5f).roundToInt()
+        _weeklySteps.value.filter { it.steps >= stepThreshold && it.steps > 0 }.forEach {
+            activeDates.add(it.date)
+        }
+
+        var streak = 0
+        var day = LocalDate.now()
+        // If today has no log yet, still check streak ending yesterday
+        if (!activeDates.contains(day.format(dateFormatter))) {
+            day = day.minusDays(1)
+        }
+        while (activeDates.contains(day.format(dateFormatter))) {
+            streak++
+            day = day.minusDays(1)
+        }
+        _streakDays.value = streak
+    }
+
+    // Step Counter Sensor State
+    fun setStepSensorState(available: Boolean, permissionGranted: Boolean) {
+        _hasStepSensor.value = available
+        _stepPermissionGranted.value = permissionGranted
+    }
+
+    fun recordSensorSteps(rawCumulativeSinceBoot: Long) {
+        val today = todayString()
+        val lastRaw = prefs.getLong("step_last_raw", -1L)
+        if (lastRaw < 0L) {
+            // First ever reading: store baseline without adding old pre-install boot steps
+            prefs.edit()
+                .putString("step_sensor_date", today)
+                .putLong("step_last_raw", rawCumulativeSinceBoot)
+                .apply()
+            return
+        }
+        val delta = if (rawCumulativeSinceBoot >= lastRaw) {
+            rawCumulativeSinceBoot - lastRaw
+        } else {
+            // Device rebooted since last reading
+            rawCumulativeSinceBoot
+        }
+        prefs.edit()
+            .putString("step_sensor_date", today)
+            .putLong("step_last_raw", rawCumulativeSinceBoot)
+            .apply()
+
+        if (delta > 0L) {
+            val goal = _uiPrefs.value.stepGoal
+            val current = db.getStepsForDate(today, goal).steps
+            val next = (current + delta.coerceAtMost(100_000L).toInt()).coerceAtLeast(0)
+            db.upsertSteps(today, next, goal)
+            refreshSteps()
+            refreshStreak()
+        }
+    }
+
+    fun addManualSteps(delta: Int) {
+        val today = todayString()
+        val goal = _uiPrefs.value.stepGoal
+        val current = db.getStepsForDate(today, goal).steps
+        val next = (current + delta).coerceAtLeast(0)
+        db.upsertSteps(today, next, goal)
+        refreshSteps()
+        refreshStreak()
+    }
+
+    fun setStepsForToday(steps: Int) {
+        val today = todayString()
+        val goal = _uiPrefs.value.stepGoal
+        db.upsertSteps(today, steps.coerceAtLeast(0), goal)
+        refreshSteps()
+        refreshStreak()
+    }
+
+    fun estimateStepCalories(steps: Int): Int {
+        val weightKg = _weights.value.lastOrNull()?.weightKg ?: 70f
+        return (steps * weightKg * 0.0005f).roundToInt()
+    }
+
+    fun estimateDistanceKm(steps: Int): Float = steps * 0.00076f
+
+    fun workoutsThisWeekCount(): Int {
+        val cutoff = LocalDate.now().minusDays(6).format(dateFormatter)
+        return _sessions.value.count { it.date >= cutoff }
     }
 
     fun shiftSelectedDate(deltaDays: Long) {
@@ -327,6 +475,7 @@ class FitFuelRepository(context: Context) {
         _activeWorkout.value = null
         dismissRestTimer()
         _sessions.value = db.getAllWorkoutSessions()
+        refreshStreak()
         return true
     }
 
@@ -338,6 +487,7 @@ class FitFuelRepository(context: Context) {
     fun deleteSession(sessionId: Long) {
         db.deleteWorkoutSession(sessionId)
         _sessions.value = db.getAllWorkoutSessions()
+        refreshStreak()
     }
 
     // Rest Timer

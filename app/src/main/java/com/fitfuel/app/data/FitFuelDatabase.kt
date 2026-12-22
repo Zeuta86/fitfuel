@@ -11,7 +11,7 @@ class FitFuelDatabase(context: Context) :
 
     companion object {
         private const val DB_NAME = "fitfuel.db"
-        private const val DB_VERSION = 1
+        private const val DB_VERSION = 2
 
         private const val T_FOODS = "foods"
         private const val T_MEALS = "meal_entries"
@@ -20,6 +20,7 @@ class FitFuelDatabase(context: Context) :
         private const val T_SESSIONS = "workout_sessions"
         private const val T_SETS = "workout_sets"
         private const val T_WEIGHT = "weight_entries"
+        private const val T_STEPS = "step_entries"
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -107,21 +108,12 @@ class FitFuelDatabase(context: Context) :
             )
             """.trimIndent()
         )
+        createStepsTable(db)
 
         db.beginTransaction()
         try {
             SeedData.foods.forEach { food ->
-                db.insert(T_FOODS, null, ContentValues().apply {
-                    put("name", food.name)
-                    put("category", food.category)
-                    put("serving_label", food.servingLabel)
-                    put("serving_grams", food.servingGrams)
-                    put("calories", food.calories)
-                    put("protein_g", food.proteinG)
-                    put("carbs_g", food.carbsG)
-                    put("fat_g", food.fatG)
-                    put("is_custom", 0)
-                })
+                db.insert(T_FOODS, null, foodValues(food, isCustom = false))
             }
             SeedData.exercises.forEach { ex ->
                 db.insert(T_EXERCISES, null, ContentValues().apply {
@@ -145,7 +137,51 @@ class FitFuelDatabase(context: Context) :
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Future migrations go here
+        if (oldVersion < 2) {
+            createStepsTable(db)
+            // Idempotently insert newly added seed foods (Indian food database) without touching user data
+            val existingNames = mutableSetOf<String>()
+            db.rawQuery("SELECT name FROM $T_FOODS", null).use { c ->
+                while (c.moveToNext()) {
+                    existingNames.add(c.getString(0).lowercase())
+                }
+            }
+            db.beginTransaction()
+            try {
+                SeedData.foods.forEach { food ->
+                    if (!existingNames.contains(food.name.lowercase())) {
+                        db.insert(T_FOODS, null, foodValues(food, isCustom = false))
+                    }
+                }
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
+        }
+    }
+
+    private fun createStepsTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS $T_STEPS (
+                date TEXT PRIMARY KEY,
+                steps INTEGER NOT NULL,
+                goal INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
+    }
+
+    private fun foodValues(food: FoodItem, isCustom: Boolean): ContentValues = ContentValues().apply {
+        put("name", food.name.trim())
+        put("category", food.category.trim().ifEmpty { "Custom" })
+        put("serving_label", food.servingLabel.trim().ifEmpty { "${food.servingGrams.roundToInt()} g" })
+        put("serving_grams", food.servingGrams.coerceAtLeast(1f))
+        put("calories", food.calories.coerceAtLeast(0))
+        put("protein_g", food.proteinG.coerceAtLeast(0f))
+        put("carbs_g", food.carbsG.coerceAtLeast(0f))
+        put("fat_g", food.fatG.coerceAtLeast(0f))
+        put("is_custom", if (isCustom) 1 else 0)
     }
 
     @Synchronized
@@ -177,17 +213,7 @@ class FitFuelDatabase(context: Context) :
 
     @Synchronized
     fun insertFood(food: FoodItem): Long {
-        return writableDatabase.insert(T_FOODS, null, ContentValues().apply {
-            put("name", food.name.trim())
-            put("category", food.category.trim().ifEmpty { "Custom" })
-            put("serving_label", food.servingLabel.trim().ifEmpty { "${food.servingGrams.roundToInt()} g" })
-            put("serving_grams", food.servingGrams.coerceAtLeast(1f))
-            put("calories", food.calories.coerceAtLeast(0))
-            put("protein_g", food.proteinG.coerceAtLeast(0f))
-            put("carbs_g", food.carbsG.coerceAtLeast(0f))
-            put("fat_g", food.fatG.coerceAtLeast(0f))
-            put("is_custom", if (food.isCustom) 1 else 0)
-        })
+        return writableDatabase.insert(T_FOODS, null, foodValues(food, food.isCustom))
     }
 
     @Synchronized
@@ -254,6 +280,17 @@ class FitFuelDatabase(context: Context) :
     }
 
     @Synchronized
+    fun getAllDatesWithMeals(): Set<String> {
+        val result = mutableSetOf<String>()
+        readableDatabase.rawQuery("SELECT DISTINCT date FROM $T_MEALS", null).use { c ->
+            while (c.moveToNext()) {
+                result.add(c.getString(0))
+            }
+        }
+        return result
+    }
+
+    @Synchronized
     fun insertMealEntry(entry: MealEntry): Long {
         return writableDatabase.insert(T_MEALS, null, ContentValues().apply {
             put("date", entry.date)
@@ -270,6 +307,50 @@ class FitFuelDatabase(context: Context) :
     @Synchronized
     fun deleteMealEntry(id: Long) {
         writableDatabase.delete(T_MEALS, "id = ?", arrayOf(id.toString()))
+    }
+
+    @Synchronized
+    fun getStepsForDate(date: String, defaultGoal: Int): StepEntry {
+        readableDatabase.rawQuery(
+            "SELECT steps, goal FROM $T_STEPS WHERE date = ?",
+            arrayOf(date)
+        ).use { c ->
+            if (c.moveToFirst()) {
+                return StepEntry(date = date, steps = c.getInt(0), goal = c.getInt(1))
+            }
+        }
+        return StepEntry(date = date, steps = 0, goal = defaultGoal)
+    }
+
+    @Synchronized
+    fun getStepEntries(datesAsc: List<String>, defaultGoal: Int): List<StepEntry> {
+        if (datesAsc.isEmpty()) return emptyList()
+        val placeholders = datesAsc.joinToString(",") { "?" }
+        val map = mutableMapOf<String, StepEntry>()
+        readableDatabase.rawQuery(
+            "SELECT date, steps, goal FROM $T_STEPS WHERE date IN ($placeholders)",
+            datesAsc.toTypedArray()
+        ).use { c ->
+            while (c.moveToNext()) {
+                val d = c.getString(0)
+                map[d] = StepEntry(date = d, steps = c.getInt(1), goal = c.getInt(2))
+            }
+        }
+        return datesAsc.map { d -> map[d] ?: StepEntry(d, 0, defaultGoal) }
+    }
+
+    @Synchronized
+    fun upsertSteps(date: String, steps: Int, goal: Int) {
+        writableDatabase.insertWithOnConflict(
+            T_STEPS,
+            null,
+            ContentValues().apply {
+                put("date", date)
+                put("steps", steps.coerceAtLeast(0))
+                put("goal", goal.coerceAtLeast(1000))
+            },
+            SQLiteDatabase.CONFLICT_REPLACE
+        )
     }
 
     @Synchronized

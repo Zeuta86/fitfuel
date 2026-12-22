@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Scale
@@ -42,25 +43,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fitfuel.app.data.ExercisePR
 import com.fitfuel.app.data.FitFuelRepository
-import com.fitfuel.app.ui.components.CalorieBarChart
 import com.fitfuel.app.ui.components.FitCard
+import com.fitfuel.app.ui.components.MetricBarChart
 import com.fitfuel.app.ui.components.SimpleLineChart
-import com.fitfuel.app.ui.theme.AccentCarbs
-import com.fitfuel.app.ui.theme.AccentLime
-import com.fitfuel.app.ui.theme.AccentLimeDim
-import com.fitfuel.app.ui.theme.AccentProtein
-import com.fitfuel.app.ui.theme.BorderDark
-import com.fitfuel.app.ui.theme.SurfaceDark
-import com.fitfuel.app.ui.theme.TextMuted
-import com.fitfuel.app.ui.theme.TextPrimary
-import com.fitfuel.app.ui.theme.TextSecondary
+import com.fitfuel.app.ui.theme.FitColors
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -69,7 +61,9 @@ import java.util.Locale
 fun ProgressScreen(repository: FitFuelRepository) {
     val weights by repository.weights.collectAsState()
     val weeklyCalories by repository.weeklyCalories.collectAsState()
+    val weeklySteps by repository.weeklySteps.collectAsState()
     val goals by repository.goals.collectAsState()
+    val uiPrefs by repository.uiPrefs.collectAsState()
     val sessions by repository.sessions.collectAsState()
 
     var showWeightDialog by remember { mutableStateOf(false) }
@@ -80,11 +74,18 @@ fun ProgressScreen(repository: FitFuelRepository) {
     val weightDelta = remember(weights) {
         if (weights.size >= 2) weights.last().weightKg - weights.first().weightKg else null
     }
-    val barData = remember(weeklyCalories) {
+    val calorieBarData = remember(weeklyCalories) {
         weeklyCalories.map { summary ->
             val d = LocalDate.parse(summary.date, DateTimeFormatter.ISO_LOCAL_DATE)
             val label = d.format(DateTimeFormatter.ofPattern("EEE", Locale.US)).take(2)
             label to summary.calories
+        }
+    }
+    val stepBarData = remember(weeklySteps) {
+        weeklySteps.map { entry ->
+            val d = LocalDate.parse(entry.date, DateTimeFormatter.ISO_LOCAL_DATE)
+            val label = d.format(DateTimeFormatter.ofPattern("EEE", Locale.US)).take(2)
+            label to entry.steps
         }
     }
     val weightChartPoints = remember(weights) {
@@ -93,6 +94,8 @@ fun ProgressScreen(repository: FitFuelRepository) {
             d.format(DateTimeFormatter.ofPattern("M/d", Locale.US)) to entry.weightKg
         }
     }
+    val totalWeeklySteps = weeklySteps.sumOf { it.steps }
+    val totalWeeklyDistKm = repository.estimateDistanceKm(totalWeeklySteps)
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -102,14 +105,14 @@ fun ProgressScreen(repository: FitFuelRepository) {
         item {
             Text(
                 text = "Progress",
-                fontSize = 24.sp,
+                fontSize = 26.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = TextPrimary
+                color = FitColors.textPrimary
             )
             Text(
-                text = "Body weight, calories & personal records",
+                text = "Weight, steps, calories & PRs",
                 fontSize = 13.sp,
-                color = TextSecondary
+                color = FitColors.textSecondary
             )
         }
 
@@ -123,10 +126,10 @@ fun ProgressScreen(repository: FitFuelRepository) {
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Scale, contentDescription = null, tint = AccentProtein, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Rounded.Scale, contentDescription = null, tint = FitColors.protein, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Column {
-                                Text("Body Weight (kg)", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                                Text("Body Weight (kg)", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = FitColors.textPrimary)
                                 val subtitle = when {
                                     latestWeight == null -> "Log your first weigh-in"
                                     weightDelta == null -> "${FitFuelRepository.formatWeight(latestWeight.weightKg)} kg"
@@ -135,12 +138,12 @@ fun ProgressScreen(repository: FitFuelRepository) {
                                         "${FitFuelRepository.formatWeight(latestWeight.weightKg)} kg  (${sign}${String.format(Locale.US, "%.1f", weightDelta)} kg total)"
                                     }
                                 }
-                                Text(subtitle, fontSize = 12.sp, color = AccentProtein)
+                                Text(subtitle, fontSize = 12.sp, color = FitColors.protein)
                             }
                         }
                         Button(
                             onClick = { showWeightDialog = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = AccentLimeDim, contentColor = AccentLime),
+                            colors = ButtonDefaults.buttonColors(containerColor = FitColors.primaryDim, contentColor = FitColors.primary),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                             shape = RoundedCornerShape(10.dp)
                         ) {
@@ -152,23 +155,23 @@ fun ProgressScreen(repository: FitFuelRepository) {
 
                     SimpleLineChart(
                         points = weightChartPoints,
-                        lineColor = AccentProtein,
+                        lineColor = FitColors.protein,
                         unitSuffix = ""
                     )
 
                     if (weights.isNotEmpty()) {
-                        HorizontalDivider(color = BorderDark)
+                        HorizontalDivider(color = FitColors.border)
                         weights.takeLast(4).reversed().forEach { entry ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(entry.date, color = TextSecondary, fontSize = 12.sp)
+                                Text(entry.date, color = FitColors.textSecondary, fontSize = 12.sp)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
                                         "${FitFuelRepository.formatWeight(entry.weightKg)} kg",
-                                        color = TextPrimary,
+                                        color = FitColors.textPrimary,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 13.sp
                                     )
@@ -176,7 +179,7 @@ fun ProgressScreen(repository: FitFuelRepository) {
                                         onClick = { repository.deleteWeightEntry(entry.id) },
                                         modifier = Modifier.size(28.dp)
                                     ) {
-                                        Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = TextMuted, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = FitColors.textMuted, modifier = Modifier.size(16.dp))
                                     }
                                 }
                             }
@@ -186,22 +189,53 @@ fun ProgressScreen(repository: FitFuelRepository) {
             }
         }
 
+        // 7-Day Steps Chart Card
+        item {
+            FitCard(borderColor = FitColors.steps.copy(alpha = 0.28f)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.DirectionsWalk, contentDescription = null, tint = FitColors.steps, modifier = Modifier.size(20.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Column {
+                            Text("7-Day Steps", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = FitColors.textPrimary)
+                            Text(
+                                "Goal: ${uiPrefs.stepGoal} · Total: $totalWeeklySteps (${String.format(Locale.US, "%.1f", totalWeeklyDistKm)} km)",
+                                fontSize = 12.sp,
+                                color = FitColors.textSecondary
+                            )
+                        }
+                    }
+                    MetricBarChart(
+                        bars = stepBarData,
+                        goalValue = uiPrefs.stepGoal,
+                        barColor = FitColors.steps,
+                        overGoalColor = FitColors.primary
+                    )
+                }
+            }
+        }
+
         // 7-Day Calorie Chart
         item {
             FitCard {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = AccentCarbs, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = FitColors.carbs, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Column {
-                            Text("7-Day Calorie Intake", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                            Text("7-Day Calorie Intake", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = FitColors.textPrimary)
                             val avg = if (weeklyCalories.any { it.calories > 0 }) {
                                 weeklyCalories.filter { it.calories > 0 }.map { it.calories }.average().toInt()
                             } else 0
-                            Text("Daily goal: ${goals.calories} kcal · Avg: $avg kcal", fontSize = 12.sp, color = TextSecondary)
+                            Text("Daily goal: ${goals.calories} kcal · Avg: $avg kcal", fontSize = 12.sp, color = FitColors.textSecondary)
                         }
                     }
-                    CalorieBarChart(bars = barData, goalCalories = goals.calories)
+                    MetricBarChart(
+                        bars = calorieBarData,
+                        goalValue = goals.calories,
+                        barColor = FitColors.primary,
+                        overGoalColor = FitColors.danger
+                    )
                 }
             }
         }
@@ -219,12 +253,12 @@ fun ProgressScreen(repository: FitFuelRepository) {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Rounded.TrendingUp, contentDescription = null, tint = AccentLime, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.TrendingUp, contentDescription = null, tint = FitColors.primary, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("$exName (Top kg)", fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 14.sp)
+                                    Text("$exName (Top kg)", fontWeight = FontWeight.Bold, color = FitColors.textPrimary, fontSize = 14.sp)
                                 }
                                 TextButton(onClick = { selectedPrExercise = null }) {
-                                    Text("Hide", color = TextSecondary, fontSize = 12.sp)
+                                    Text("Hide", color = FitColors.textSecondary, fontSize = 12.sp)
                                 }
                             }
                             SimpleLineChart(
@@ -232,7 +266,7 @@ fun ProgressScreen(repository: FitFuelRepository) {
                                     val d = LocalDate.parse(h.date, DateTimeFormatter.ISO_LOCAL_DATE)
                                     d.format(DateTimeFormatter.ofPattern("M/d", Locale.US)) to h.topWeightKg
                                 },
-                                lineColor = AccentLime,
+                                lineColor = FitColors.primary,
                                 unitSuffix = ""
                             )
                         }
@@ -244,9 +278,9 @@ fun ProgressScreen(repository: FitFuelRepository) {
         // Personal Records Header
         item {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = AccentCarbs, modifier = Modifier.size(20.dp))
+                Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = FitColors.carbs, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Personal Records", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text("Personal Records", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = FitColors.textPrimary)
             }
         }
 
@@ -255,7 +289,7 @@ fun ProgressScreen(repository: FitFuelRepository) {
                 FitCard {
                     Text(
                         "Finish your first workout to automatically track personal records and estimated 1RM!",
-                        color = TextSecondary,
+                        color = FitColors.textSecondary,
                         fontSize = 13.sp
                     )
                 }
@@ -295,26 +329,26 @@ private fun PersonalRecordRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) AccentLimeDim else SurfaceDark)
+            .background(if (selected) FitColors.primaryDim else FitColors.surface)
             .clickable { onClick() }
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(pr.exerciseName, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-            Text("Best on ${pr.bestDate} · tap to chart", color = TextSecondary, fontSize = 11.sp)
+            Text(pr.exerciseName, color = FitColors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Text("Best on ${pr.bestDate} · tap to chart", color = FitColors.textSecondary, fontSize = 11.sp)
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(
                 "${FitFuelRepository.formatWeight(pr.maxWeightKg)} kg × ${pr.maxWeightReps}",
-                color = AccentLime,
+                color = FitColors.primary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
             )
             Text(
                 "Est. 1RM: ${String.format(Locale.US, "%.1f", pr.estimatedOneRmKg)} kg",
-                color = TextSecondary,
+                color = FitColors.textSecondary,
                 fontSize = 11.sp
             )
         }
@@ -331,8 +365,8 @@ private fun LogWeightDialog(
     val parsed = text.toFloatOrNull()
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = SurfaceDark,
-        title = { Text("Log Body Weight", color = TextPrimary, fontWeight = FontWeight.Bold) },
+        containerColor = FitColors.surface,
+        title = { Text("Log Body Weight", color = FitColors.textPrimary, fontWeight = FontWeight.Bold) },
         text = {
             OutlinedTextField(
                 value = text,
@@ -347,13 +381,13 @@ private fun LogWeightDialog(
             Button(
                 onClick = { if (parsed != null && parsed > 0f) onSave(parsed) },
                 enabled = parsed != null && parsed > 0f,
-                colors = ButtonDefaults.buttonColors(containerColor = AccentLime, contentColor = Color(0xFF0F172A))
+                colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
             ) {
                 Text("Save")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) }
+            TextButton(onClick = onDismiss) { Text("Cancel", color = FitColors.textSecondary) }
         }
     )
 }

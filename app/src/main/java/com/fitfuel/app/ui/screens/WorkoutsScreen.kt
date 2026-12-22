@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.FitnessCenter
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
@@ -66,17 +67,20 @@ import com.fitfuel.app.data.FitFuelRepository
 import com.fitfuel.app.data.WorkoutRoutine
 import com.fitfuel.app.data.WorkoutSession
 import com.fitfuel.app.ui.components.FitCard
-import com.fitfuel.app.ui.theme.AccentLime
-import com.fitfuel.app.ui.theme.AccentLimeDim
-import com.fitfuel.app.ui.theme.AccentProtein
-import com.fitfuel.app.ui.theme.BorderDark
-import com.fitfuel.app.ui.theme.DangerRed
-import com.fitfuel.app.ui.theme.SurfaceDark
-import com.fitfuel.app.ui.theme.SurfaceElevated
-import com.fitfuel.app.ui.theme.TextMuted
-import com.fitfuel.app.ui.theme.TextPrimary
-import com.fitfuel.app.ui.theme.TextSecondary
+import com.fitfuel.app.ui.components.GradientHeroCard
+import com.fitfuel.app.ui.components.StatPill
+import com.fitfuel.app.ui.theme.FitColors
 import kotlin.math.roundToInt
+
+@Composable
+private fun muscleAccent(group: String): Color = when (group.lowercase()) {
+    "chest" -> FitColors.fat
+    "back" -> FitColors.protein
+    "legs" -> FitColors.primary
+    "shoulders" -> FitColors.carbs
+    "arms" -> FitColors.steps
+    else -> FitColors.textSecondary
+}
 
 @Composable
 fun WorkoutsScreen(repository: FitFuelRepository) {
@@ -107,6 +111,9 @@ fun WorkoutsScreen(repository: FitFuelRepository) {
             onDiscard = { repository.discardActiveWorkout() }
         )
     } else {
+        val totalVolume = remember(sessions) { sessions.sumOf { it.totalVolumeKg.toDouble() }.roundToInt() }
+        val weekCount = remember(sessions) { repository.workoutsThisWeekCount() }
+
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
@@ -121,59 +128,78 @@ fun WorkoutsScreen(repository: FitFuelRepository) {
                     Column {
                         Text(
                             text = "Workouts",
-                            fontSize = 24.sp,
+                            fontSize = 26.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = TextPrimary
+                            color = FitColors.textPrimary
                         )
                         Text(
-                            text = "Routines & gym session log",
+                            text = "Train hard, log every rep",
                             fontSize = 13.sp,
-                            color = TextSecondary
+                            color = FitColors.textSecondary
                         )
                     }
                     IconButton(onClick = { showRestPresetDialog = true }) {
-                        Icon(Icons.Rounded.Timer, contentDescription = "Rest timer", tint = AccentLime)
+                        Icon(Icons.Rounded.Timer, contentDescription = "Rest timer", tint = FitColors.primary)
                     }
                 }
             }
 
-            // Quick Actions
+            // Lively Gradient Quick-Start Hero Card
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Button(
-                        onClick = {
-                            repository.startWorkout("Freestyle Workout", emptyList())
-                            showAddExerciseDialog = true
-                        },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = AccentLime, contentColor = Color(0xFF0F172A)),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Empty Workout", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                    OutlinedButton(
-                        onClick = { showCreateRoutine = true },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, tint = AccentLime, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("New Routine", color = TextPrimary, fontSize = 13.sp)
+                GradientHeroCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            StatPill(
+                                icon = Icons.Rounded.FitnessCenter,
+                                label = "$weekCount this week",
+                                accent = FitColors.primary
+                            )
+                            StatPill(
+                                icon = Icons.Rounded.History,
+                                label = "$totalVolume kg total",
+                                accent = FitColors.protein
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    repository.startWorkout("Freestyle Workout", emptyList())
+                                    showAddExerciseDialog = true
+                                },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = FitColors.primary,
+                                    contentColor = FitColors.onPrimary
+                                ),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Quick Start", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            }
+                            OutlinedButton(
+                                onClick = { showCreateRoutine = true },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(Icons.Rounded.Add, contentDescription = null, tint = FitColors.primary, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("New Routine", color = FitColors.textPrimary, fontSize = 13.sp)
+                            }
+                        }
                     }
                 }
             }
 
             item {
                 Text(
-                    text = "Routines",
+                    text = "Your Routines",
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = TextPrimary,
+                    color = FitColors.textPrimary,
                     modifier = Modifier.padding(top = 4.dp)
                 )
             }
@@ -186,19 +212,18 @@ fun WorkoutsScreen(repository: FitFuelRepository) {
                 )
             }
 
-            // History
             item {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(top = 8.dp)
                 ) {
-                    Icon(Icons.Rounded.History, contentDescription = null, tint = TextSecondary, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.History, contentDescription = null, tint = FitColors.textSecondary, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "Recent Sessions (${sessions.size})",
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = FitColors.textPrimary
                     )
                 }
             }
@@ -208,7 +233,7 @@ fun WorkoutsScreen(repository: FitFuelRepository) {
                     FitCard {
                         Text(
                             text = "No completed workouts yet. Pick a routine above to start logging sets, reps, and weights!",
-                            color = TextSecondary,
+                            color = FitColors.textSecondary,
                             fontSize = 13.sp
                         )
                     }
@@ -251,17 +276,17 @@ fun WorkoutsScreen(repository: FitFuelRepository) {
     if (showFinishEmptyWarning) {
         AlertDialog(
             onDismissRequest = { showFinishEmptyWarning = false },
-            containerColor = SurfaceDark,
-            title = { Text("No Completed Sets", color = TextPrimary) },
+            containerColor = FitColors.surface,
+            title = { Text("No Completed Sets", color = FitColors.textPrimary) },
             text = {
                 Text(
                     "Check off at least one set with reps greater than 0 before finishing the workout.",
-                    color = TextSecondary
+                    color = FitColors.textSecondary
                 )
             },
             confirmButton = {
                 TextButton(onClick = { showFinishEmptyWarning = false }) {
-                    Text("OK", color = AccentLime)
+                    Text("OK", color = FitColors.primary)
                 }
             }
         )
@@ -284,7 +309,13 @@ private fun RoutineCard(
     onStart: () -> Unit,
     onDelete: () -> Unit
 ) {
-    FitCard {
+    val accent = when {
+        routine.name.contains("push", ignoreCase = true) -> FitColors.fat
+        routine.name.contains("pull", ignoreCase = true) -> FitColors.protein
+        routine.name.contains("leg", ignoreCase = true) -> FitColors.primary
+        else -> FitColors.carbs
+    }
+    FitCard(borderColor = accent.copy(alpha = 0.28f)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -292,35 +323,48 @@ private fun RoutineCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = routine.name,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextPrimary
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = routine.name,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = FitColors.textPrimary
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "${routine.exerciseNames.size} exercises",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = accent,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(accent.copy(alpha = 0.16f))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
                     if (routine.description.isNotBlank()) {
                         Text(
                             text = routine.description,
                             fontSize = 12.sp,
-                            color = TextSecondary
+                            color = FitColors.textSecondary
                         )
                     }
                 }
                 IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Rounded.Delete, contentDescription = "Delete routine", tint = TextMuted, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Delete, contentDescription = "Delete routine", tint = FitColors.textMuted, modifier = Modifier.size(18.dp))
                 }
             }
             Text(
                 text = routine.exerciseNames.joinToString(" · "),
                 fontSize = 12.sp,
-                color = TextSecondary,
+                color = FitColors.textSecondary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Button(
                 onClick = onStart,
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = AccentLimeDim, contentColor = AccentLime),
+                colors = ButtonDefaults.buttonColors(containerColor = FitColors.primaryDim, contentColor = FitColors.primary),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -344,15 +388,15 @@ private fun SessionHistoryCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(session.routineName, fontWeight = FontWeight.Bold, color = TextPrimary, fontSize = 15.sp)
+                    Text(session.routineName, fontWeight = FontWeight.Bold, color = FitColors.textPrimary, fontSize = 15.sp)
                     Text(
                         "${session.date} · ${session.durationMinutes} min · ${session.sets.size} sets · ${session.totalVolumeKg.roundToInt()} kg vol",
                         fontSize = 12.sp,
-                        color = AccentLime
+                        color = FitColors.primary
                     )
                 }
                 IconButton(onClick = onDelete, modifier = Modifier.size(30.dp)) {
-                    Icon(Icons.Rounded.Delete, contentDescription = "Delete session", tint = TextMuted, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Delete, contentDescription = "Delete session", tint = FitColors.textMuted, modifier = Modifier.size(18.dp))
                 }
             }
             val grouped = session.sets.groupBy { it.exerciseName }
@@ -362,7 +406,7 @@ private fun SessionHistoryCard(
                 Text(
                     text = "${sets.size}× $name  (best: $topLabel)",
                     fontSize = 12.sp,
-                    color = TextSecondary,
+                    color = FitColors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -391,26 +435,28 @@ private fun ActiveWorkoutView(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = workout.routineName,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = TextPrimary
-                    )
-                    Text(
-                        text = "$completedCount / $totalSets sets done · Rest timer auto-starts on check",
-                        fontSize = 12.sp,
-                        color = AccentLime
-                    )
-                }
-                IconButton(onClick = onOpenTimerPresets) {
-                    Icon(Icons.Rounded.Timer, contentDescription = "Timer", tint = AccentLime)
+            GradientHeroCard {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = workout.routineName,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = FitColors.textPrimary
+                        )
+                        Text(
+                            text = "$completedCount / $totalSets sets done · Rest timer auto-starts",
+                            fontSize = 12.sp,
+                            color = FitColors.primary
+                        )
+                    }
+                    IconButton(onClick = onOpenTimerPresets) {
+                        Icon(Icons.Rounded.Timer, contentDescription = "Timer", tint = FitColors.primary)
+                    }
                 }
             }
         }
@@ -430,9 +476,9 @@ private fun ActiveWorkoutView(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = null, tint = AccentLime)
+                Icon(Icons.Rounded.Add, contentDescription = null, tint = FitColors.primary)
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Add Exercise", color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                Text("Add Exercise", color = FitColors.textPrimary, fontWeight = FontWeight.SemiBold)
             }
         }
 
@@ -446,14 +492,17 @@ private fun ActiveWorkoutView(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    Icon(Icons.Rounded.Close, contentDescription = null, tint = DangerRed, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Close, contentDescription = null, tint = FitColors.danger, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Discard", color = DangerRed)
+                    Text("Discard", color = FitColors.danger)
                 }
                 Button(
                     onClick = onFinish,
                     modifier = Modifier.weight(1.4f),
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentLime, contentColor = Color(0xFF0F172A)),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = FitColors.primary,
+                        contentColor = FitColors.onPrimary
+                    ),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -475,6 +524,7 @@ private fun ActiveExerciseCard(
     onRemoveSet: (Long) -> Unit
 ) {
     val prevHint = exercise.sets.firstOrNull()?.previousBest
+    val accent = muscleAccent(exercise.muscleGroup)
     FitCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
@@ -487,16 +537,16 @@ private fun ActiveExerciseCard(
                         text = exercise.exerciseName,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        color = TextPrimary
+                        color = FitColors.textPrimary
                     )
                     Text(
                         text = if (prevHint != null) "${exercise.muscleGroup} · Best: $prevHint" else exercise.muscleGroup,
                         fontSize = 11.sp,
-                        color = if (prevHint != null) AccentProtein else TextSecondary
+                        color = accent
                     )
                 }
                 TextButton(onClick = onAddSet) {
-                    Text("+ Set", color = AccentLime, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("+ Set", color = FitColors.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             }
 
@@ -504,12 +554,12 @@ private fun ActiveExerciseCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("SET", fontSize = 10.sp, color = TextMuted, fontWeight = FontWeight.Bold, modifier = Modifier.width(34.dp))
-                Text("KG", fontSize = 10.sp, color = TextMuted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("SET", fontSize = 10.sp, color = FitColors.textMuted, fontWeight = FontWeight.Bold, modifier = Modifier.width(34.dp))
+                Text("KG", fontSize = 10.sp, color = FitColors.textMuted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("REPS", fontSize = 10.sp, color = TextMuted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("REPS", fontSize = 10.sp, color = FitColors.textMuted, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("DONE", fontSize = 10.sp, color = TextMuted, fontWeight = FontWeight.Bold, modifier = Modifier.width(44.dp))
+                Text("DONE", fontSize = 10.sp, color = FitColors.textMuted, fontWeight = FontWeight.Bold, modifier = Modifier.width(44.dp))
                 Spacer(modifier = Modifier.width(28.dp))
             }
 
@@ -518,13 +568,13 @@ private fun ActiveExerciseCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (set.completed) AccentLimeDim.copy(alpha = 0.5f) else SurfaceElevated)
+                        .background(if (set.completed) FitColors.primaryDim else FitColors.surfaceElevated)
                         .padding(horizontal = 6.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = "${idx + 1}",
-                        color = if (set.completed) AccentLime else TextSecondary,
+                        color = if (set.completed) FitColors.primary else FitColors.textSecondary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
                         modifier = Modifier.width(28.dp)
@@ -551,12 +601,12 @@ private fun ActiveExerciseCard(
                         checked = set.completed,
                         onCheckedChange = { checked -> onUpdateSet(set.id, null, null, checked) },
                         colors = CheckboxDefaults.colors(
-                            checkedColor = AccentLime,
-                            checkmarkColor = Color(0xFF0F172A)
+                            checkedColor = FitColors.primary,
+                            checkmarkColor = FitColors.onPrimary
                         )
                     )
                     IconButton(onClick = { onRemoveSet(set.id) }, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Remove set", tint = TextMuted, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Close, contentDescription = "Remove set", tint = FitColors.textMuted, modifier = Modifier.size(16.dp))
                     }
                 }
             }
@@ -581,8 +631,8 @@ private fun PickExerciseDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = SurfaceDark,
-        title = { Text("Add Exercise", color = TextPrimary, fontWeight = FontWeight.Bold) },
+        containerColor = FitColors.surface,
+        title = { Text("Add Exercise", color = FitColors.textPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -604,24 +654,24 @@ private fun PickExerciseDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(SurfaceElevated)
+                                .background(FitColors.surfaceElevated)
                                 .clickable { onPick(ex) }
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(ex.name, color = TextPrimary, fontWeight = FontWeight.Medium, fontSize = 13.sp)
-                                Text("${ex.muscleGroup} · ${ex.equipment}", color = TextSecondary, fontSize = 11.sp)
+                                Text(ex.name, color = FitColors.textPrimary, fontWeight = FontWeight.Medium, fontSize = 13.sp)
+                                Text("${ex.muscleGroup} · ${ex.equipment}", color = FitColors.textSecondary, fontSize = 11.sp)
                             }
-                            Icon(Icons.Rounded.Add, contentDescription = null, tint = AccentLime, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Add, contentDescription = null, tint = FitColors.primary, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close", color = TextSecondary) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Close", color = FitColors.textSecondary) } }
     )
 }
 
@@ -643,8 +693,8 @@ private fun CreateRoutineDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = SurfaceDark,
-        title = { Text("New Routine", color = TextPrimary, fontWeight = FontWeight.Bold) },
+        containerColor = FitColors.surface,
+        title = { Text("New Routine", color = FitColors.textPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -671,11 +721,11 @@ private fun CreateRoutineDialog(
                 Text(
                     "Selected (${selected.size}): ${selected.joinToString(", ").ifEmpty { "Tap below to add" }}",
                     fontSize = 11.sp,
-                    color = AccentLime,
+                    color = FitColors.primary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                HorizontalDivider(color = BorderDark)
+                HorizontalDivider(color = FitColors.border)
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -688,7 +738,7 @@ private fun CreateRoutineDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(if (isChosen) AccentLimeDim else SurfaceElevated)
+                                .background(if (isChosen) FitColors.primaryDim else FitColors.surfaceElevated)
                                 .clickable {
                                     if (isChosen) selected.remove(ex.name) else selected.add(ex.name)
                                 }
@@ -697,11 +747,11 @@ private fun CreateRoutineDialog(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(ex.name, color = TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                                Text(ex.muscleGroup, color = TextSecondary, fontSize = 11.sp)
+                                Text(ex.name, color = FitColors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                                Text(ex.muscleGroup, color = FitColors.textSecondary, fontSize = 11.sp)
                             }
                             if (isChosen) {
-                                Icon(Icons.Rounded.Check, contentDescription = null, tint = AccentLime, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Check, contentDescription = null, tint = FitColors.primary, modifier = Modifier.size(18.dp))
                             }
                         }
                     }
@@ -712,13 +762,13 @@ private fun CreateRoutineDialog(
             Button(
                 onClick = { onCreate(name, description, selected.toList()) },
                 enabled = name.isNotBlank() && selected.isNotEmpty(),
-                colors = ButtonDefaults.buttonColors(containerColor = AccentLime, contentColor = Color(0xFF0F172A))
+                colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
             ) {
                 Text("Create")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) }
+            TextButton(onClick = onDismiss) { Text("Cancel", color = FitColors.textSecondary) }
         }
     )
 }
@@ -731,11 +781,11 @@ private fun RestTimerPresetDialog(
     val presets = listOf(45, 60, 90, 120, 180)
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = SurfaceDark,
-        title = { Text("Start Rest Timer", color = TextPrimary, fontWeight = FontWeight.Bold) },
+        containerColor = FitColors.surface,
+        title = { Text("Start Rest Timer", color = FitColors.textPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Choose default rest duration:", color = TextSecondary, fontSize = 13.sp)
+                Text("Choose rest duration:", color = FitColors.textSecondary, fontSize = 13.sp)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -745,7 +795,7 @@ private fun RestTimerPresetDialog(
                             selected = false,
                             onClick = { onStart(sec) },
                             label = { Text("${sec}s") },
-                            colors = FilterChipDefaults.filterChipColors(containerColor = SurfaceElevated)
+                            colors = FilterChipDefaults.filterChipColors(containerColor = FitColors.surfaceElevated)
                         )
                     }
                 }
@@ -755,7 +805,7 @@ private fun RestTimerPresetDialog(
                             selected = false,
                             onClick = { onStart(sec) },
                             label = { Text("${sec / 60}m") },
-                            colors = FilterChipDefaults.filterChipColors(containerColor = SurfaceElevated)
+                            colors = FilterChipDefaults.filterChipColors(containerColor = FitColors.surfaceElevated)
                         )
                     }
                 }
@@ -763,7 +813,7 @@ private fun RestTimerPresetDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close", color = TextSecondary) }
+            TextButton(onClick = onDismiss) { Text("Close", color = FitColors.textSecondary) }
         }
     )
 }

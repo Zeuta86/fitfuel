@@ -41,20 +41,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fitfuel.app.data.FitFuelRepository
 import com.fitfuel.app.data.FoodItem
-import com.fitfuel.app.ui.theme.AccentLime
-import com.fitfuel.app.ui.theme.AccentLimeDim
-import com.fitfuel.app.ui.theme.AccentProtein
-import com.fitfuel.app.ui.theme.SurfaceDark
-import com.fitfuel.app.ui.theme.TextMuted
-import com.fitfuel.app.ui.theme.TextPrimary
-import com.fitfuel.app.ui.theme.TextSecondary
+import com.fitfuel.app.ui.theme.FitColors
 import kotlin.math.roundToInt
 
 @Composable
@@ -68,14 +61,25 @@ fun LibraryScreen(repository: FitFuelRepository) {
     var showAddFood by remember { mutableStateOf(false) }
     var showAddExercise by remember { mutableStateOf(false) }
 
-    val foodCategories = remember(foods) { listOf("All") + foods.map { it.category }.distinct().sorted() }
-    val muscleGroups = remember(exercises) { listOf("All") + exercises.map { it.muscleGroup }.distinct().sorted() }
+    val foodCategories = remember(foods) {
+        listOf("All", "Indian") + foods.map { it.category }.distinct().sorted()
+    }
+    val muscleGroups = remember(exercises) {
+        listOf("All") + exercises.map { it.muscleGroup }.distinct().sorted()
+    }
     val chips = if (selectedTab == 0) foodCategories else muscleGroups
 
     val filteredFoods = remember(foods, query, activeFilter) {
         foods.filter { f ->
-            (activeFilter == "All" || f.category == activeFilter) &&
-                (query.isBlank() || f.name.contains(query, ignoreCase = true))
+            val catOk = when (activeFilter) {
+                "All" -> true
+                "Indian" -> f.category.startsWith("Indian", ignoreCase = true)
+                else -> f.category == activeFilter
+            }
+            val qOk = query.isBlank() ||
+                f.name.contains(query, ignoreCase = true) ||
+                f.category.contains(query, ignoreCase = true)
+            catOk && qOk
         }
     }
     val filteredExercises = remember(exercises, query, activeFilter) {
@@ -84,6 +88,7 @@ fun LibraryScreen(repository: FitFuelRepository) {
                 (query.isBlank() || ex.name.contains(query, ignoreCase = true) || ex.equipment.contains(query, ignoreCase = true))
         }
     }
+    val indianCount = remember(foods) { foods.count { it.category.startsWith("Indian", ignoreCase = true) } }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -97,12 +102,12 @@ fun LibraryScreen(repository: FitFuelRepository) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
-                    Text("Library", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
-                    Text("Built-in & custom foods / exercises", fontSize = 13.sp, color = TextSecondary)
+                    Text("Library", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, color = FitColors.textPrimary)
+                    Text("$indianCount Indian foods + global staples & exercises", fontSize = 12.sp, color = FitColors.textSecondary)
                 }
                 Button(
                     onClick = { if (selectedTab == 0) showAddFood = true else showAddExercise = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentLime, contentColor = Color(0xFF0F172A)),
+                    colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                     shape = RoundedCornerShape(10.dp)
                 ) {
@@ -125,8 +130,8 @@ fun LibraryScreen(repository: FitFuelRepository) {
                     },
                     label = { Text("Foods (${foods.size})") },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = AccentLimeDim,
-                        selectedLabelColor = AccentLime
+                        selectedContainerColor = FitColors.primaryDim,
+                        selectedLabelColor = FitColors.primary
                     )
                 )
                 FilterChip(
@@ -138,8 +143,8 @@ fun LibraryScreen(repository: FitFuelRepository) {
                     },
                     label = { Text("Exercises (${exercises.size})") },
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = AccentLimeDim,
-                        selectedLabelColor = AccentLime
+                        selectedContainerColor = FitColors.primaryDim,
+                        selectedLabelColor = FitColors.primary
                     )
                 )
             }
@@ -149,7 +154,7 @@ fun LibraryScreen(repository: FitFuelRepository) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text(if (selectedTab == 0) "Search foods..." else "Search exercises...") },
+                placeholder = { Text(if (selectedTab == 0) "Search dal, biryani, dosa, paneer..." else "Search exercises...") },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -164,8 +169,8 @@ fun LibraryScreen(repository: FitFuelRepository) {
                         onClick = { activeFilter = chip },
                         label = { Text(chip, fontSize = 12.sp) },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = AccentLimeDim,
-                            selectedLabelColor = AccentLime
+                            selectedContainerColor = FitColors.primaryDim,
+                            selectedLabelColor = FitColors.primary
                         )
                     )
                 }
@@ -174,41 +179,54 @@ fun LibraryScreen(repository: FitFuelRepository) {
 
         if (selectedTab == 0) {
             items(filteredFoods, key = { it.id }) { food ->
+                val isIndian = food.category.startsWith("Indian", ignoreCase = true)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(SurfaceDark)
+                        .background(FitColors.surface)
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(food.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text(food.name, color = FitColors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             if (food.isCustom) {
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     "CUSTOM",
                                     fontSize = 9.sp,
-                                    color = AccentLime,
+                                    color = FitColors.primary,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(4.dp))
-                                        .background(AccentLimeDim)
+                                        .background(FitColors.primaryDim)
+                                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                                )
+                            } else if (isIndian) {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    "IN",
+                                    fontSize = 9.sp,
+                                    color = FitColors.carbs,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(FitColors.carbs.copy(alpha = 0.16f))
                                         .padding(horizontal = 4.dp, vertical = 1.dp)
                                 )
                             }
                         }
                         Text(
                             "${food.servingLabel} · P ${food.proteinG.roundToInt()}g · C ${food.carbsG.roundToInt()}g · F ${food.fatG.roundToInt()}g",
-                            color = TextSecondary,
+                            color = FitColors.textSecondary,
                             fontSize = 11.sp
                         )
                     }
-                    Text("${food.calories} kcal", color = AccentLime, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text("${food.calories} kcal", color = FitColors.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     if (food.isCustom) {
                         IconButton(onClick = { repository.deleteFood(food.id) }, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Rounded.Delete, contentDescription = "Delete custom food", tint = TextMuted, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.Delete, contentDescription = "Delete custom food", tint = FitColors.textMuted, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -219,32 +237,32 @@ fun LibraryScreen(repository: FitFuelRepository) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(SurfaceDark)
+                        .background(FitColors.surface)
                         .padding(horizontal = 14.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(ex.name, color = TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text(ex.name, color = FitColors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                             if (ex.isCustom) {
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     "CUSTOM",
                                     fontSize = 9.sp,
-                                    color = AccentLime,
+                                    color = FitColors.primary,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(4.dp))
-                                        .background(AccentLimeDim)
+                                        .background(FitColors.primaryDim)
                                         .padding(horizontal = 4.dp, vertical = 1.dp)
                                 )
                             }
                         }
-                        Text("${ex.muscleGroup} · ${ex.equipment}", color = AccentProtein, fontSize = 11.sp)
+                        Text("${ex.muscleGroup} · ${ex.equipment}", color = FitColors.protein, fontSize = 11.sp)
                     }
                     if (ex.isCustom) {
                         IconButton(onClick = { repository.deleteExercise(ex.id) }, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Rounded.Delete, contentDescription = "Delete custom exercise", tint = TextMuted, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.Delete, contentDescription = "Delete custom exercise", tint = FitColors.textMuted, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -281,7 +299,7 @@ private fun CreateFoodDialog(
     onCreate: (FoodItem) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("Custom") }
+    var category by remember { mutableStateOf("Indian Mains") }
     var grams by remember { mutableStateOf("100") }
     var kcal by remember { mutableStateOf("") }
     var protein by remember { mutableStateOf("") }
@@ -290,8 +308,8 @@ private fun CreateFoodDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = SurfaceDark,
-        title = { Text("New Custom Food", color = TextPrimary, fontWeight = FontWeight.Bold) },
+        containerColor = FitColors.surface,
+        title = { Text("New Custom Food", color = FitColors.textPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -373,13 +391,13 @@ private fun CreateFoodDialog(
                     )
                 },
                 enabled = name.isNotBlank() && (kcal.toIntOrNull() ?: -1) >= 0 && kcal.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = AccentLime, contentColor = Color(0xFF0F172A))
+                colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
             ) {
                 Text("Add Food")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) }
+            TextButton(onClick = onDismiss) { Text("Cancel", color = FitColors.textSecondary) }
         }
     )
 }
@@ -396,8 +414,8 @@ private fun CreateExerciseDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = SurfaceDark,
-        title = { Text("New Custom Exercise", color = TextPrimary, fontWeight = FontWeight.Bold) },
+        containerColor = FitColors.surface,
+        title = { Text("New Custom Exercise", color = FitColors.textPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -407,7 +425,7 @@ private fun CreateExerciseDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Text("Muscle group:", fontSize = 12.sp, color = TextSecondary)
+                Text("Muscle group:", fontSize = 12.sp, color = FitColors.textSecondary)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(groups) { group ->
                         FilterChip(
@@ -415,8 +433,8 @@ private fun CreateExerciseDialog(
                             onClick = { selectedGroup = group },
                             label = { Text(group, fontSize = 11.sp) },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = AccentLimeDim,
-                                selectedLabelColor = AccentLime
+                                selectedContainerColor = FitColors.primaryDim,
+                                selectedLabelColor = FitColors.primary
                             )
                         )
                     }
@@ -434,13 +452,13 @@ private fun CreateExerciseDialog(
             Button(
                 onClick = { onCreate(name, selectedGroup, equipment) },
                 enabled = name.isNotBlank(),
-                colors = ButtonDefaults.buttonColors(containerColor = AccentLime, contentColor = Color(0xFF0F172A))
+                colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
             ) {
                 Text("Add Exercise")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) }
+            TextButton(onClick = onDismiss) { Text("Cancel", color = FitColors.textSecondary) }
         }
     )
 }

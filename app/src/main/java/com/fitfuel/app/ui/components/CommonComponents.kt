@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,27 +17,38 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -44,18 +56,17 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fitfuel.app.data.RestTimerState
-import com.fitfuel.app.ui.theme.AccentLime
-import com.fitfuel.app.ui.theme.BorderDark
-import com.fitfuel.app.ui.theme.DangerRed
-import com.fitfuel.app.ui.theme.SurfaceDark
-import com.fitfuel.app.ui.theme.SurfaceElevated
-import com.fitfuel.app.ui.theme.TextPrimary
-import com.fitfuel.app.ui.theme.TextSecondary
+import com.fitfuel.app.data.UiPreferences
+import com.fitfuel.app.ui.theme.FitColors
+import com.fitfuel.app.ui.theme.FitFuelThemePreset
+import com.fitfuel.app.ui.theme.paletteFor
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -63,18 +74,60 @@ import kotlin.math.roundToInt
 @Composable
 fun FitCard(
     modifier: Modifier = Modifier,
-    backgroundColor: Color = SurfaceDark,
+    backgroundColor: Color = FitColors.surface,
+    borderColor: Color = FitColors.border,
     content: @Composable () -> Unit
 ) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(backgroundColor)
-            .border(1.dp, BorderDark, RoundedCornerShape(18.dp))
+            .border(1.dp, borderColor, RoundedCornerShape(20.dp))
             .padding(16.dp)
     ) {
         content()
+    }
+}
+
+@Composable
+fun GradientHeroCard(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val brush = Brush.linearGradient(
+        colors = listOf(FitColors.heroGlowStart, FitColors.heroGlowEnd)
+    )
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(22.dp))
+            .background(brush)
+            .border(1.dp, FitColors.primary.copy(alpha = 0.28f), RoundedCornerShape(22.dp))
+            .padding(18.dp)
+    ) {
+        content()
+    }
+}
+
+@Composable
+fun StatPill(
+    icon: ImageVector,
+    label: String,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(50.dp))
+            .background(accent.copy(alpha = 0.14f))
+            .border(1.dp, accent.copy(alpha = 0.28f), RoundedCornerShape(50.dp))
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = FitColors.textPrimary)
     }
 }
 
@@ -83,17 +136,18 @@ fun CalorieRing(
     consumed: Int,
     goal: Int,
     modifier: Modifier = Modifier,
-    size: Dp = 148.dp
+    size: Dp = 144.dp
 ) {
     val safeGoal = max(goal, 1)
     val rawProgress = consumed.toFloat() / safeGoal.toFloat()
     val animatedProgress by animateFloatAsState(
         targetValue = rawProgress.coerceIn(0f, 1f),
-        animationSpec = tween(durationMillis = 500),
+        animationSpec = tween(durationMillis = 600),
         label = "calorie_progress"
     )
     val isOver = consumed > goal
-    val ringColor = if (isOver) DangerRed else AccentLime
+    val ringColor = if (isOver) FitColors.danger else FitColors.primary
+    val trackColor = FitColors.surfaceElevated
     val remaining = goal - consumed
 
     Box(
@@ -103,11 +157,19 @@ fun CalorieRing(
         Canvas(modifier = Modifier.size(size)) {
             val strokeWidth = 14.dp.toPx()
             drawArc(
-                color = SurfaceElevated,
+                color = trackColor,
                 startAngle = 0f,
                 sweepAngle = 360f,
                 useCenter = false,
                 style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+            )
+            // Soft outer glow behind progress arc
+            drawArc(
+                color = ringColor.copy(alpha = 0.18f),
+                startAngle = -90f,
+                sweepAngle = 360f * animatedProgress,
+                useCenter = false,
+                style = Stroke(width = strokeWidth + 6.dp.toPx(), cap = StrokeCap.Round)
             )
             drawArc(
                 color = ringColor,
@@ -121,15 +183,58 @@ fun CalorieRing(
             Text(
                 text = if (isOver) "+${consumed - goal}" else "$remaining",
                 fontSize = 26.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isOver) DangerRed else TextPrimary
+                fontWeight = FontWeight.ExtraBold,
+                color = if (isOver) FitColors.danger else FitColors.textPrimary
             )
             Text(
                 text = if (isOver) "kcal over" else "kcal left",
-                fontSize = 12.sp,
-                color = TextSecondary
+                fontSize = 11.sp,
+                color = FitColors.textSecondary
             )
         }
+    }
+}
+
+@Composable
+fun StepRing(
+    steps: Int,
+    goal: Int,
+    modifier: Modifier = Modifier,
+    size: Dp = 74.dp
+) {
+    val safeGoal = max(goal, 1)
+    val progress by animateFloatAsState(
+        targetValue = (steps.toFloat() / safeGoal.toFloat()).coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 550),
+        label = "step_progress"
+    )
+    val ringColor = if (steps >= goal) FitColors.primary else FitColors.steps
+    val trackColor = FitColors.surfaceElevated
+
+    Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
+        Canvas(modifier = Modifier.size(size)) {
+            val strokeWidth = 8.dp.toPx()
+            drawArc(
+                color = trackColor,
+                startAngle = 0f,
+                sweepAngle = 360f,
+                useCenter = false,
+                style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+            )
+            drawArc(
+                color = ringColor,
+                startAngle = -90f,
+                sweepAngle = 360f * progress,
+                useCenter = false,
+                style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+            )
+        }
+        Icon(
+            imageVector = Icons.Rounded.DirectionsWalk,
+            contentDescription = "Steps",
+            tint = ringColor,
+            modifier = Modifier.size(26.dp)
+        )
     }
 }
 
@@ -142,29 +247,33 @@ fun MacroProgressBar(
     modifier: Modifier = Modifier
 ) {
     val safeGoal = max(goalG, 1)
-    val progress = (currentG / safeGoal.toFloat()).coerceIn(0f, 1f)
+    val animatedProgress by animateFloatAsState(
+        targetValue = (currentG / safeGoal.toFloat()).coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 450),
+        label = "macro_$label"
+    )
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(text = label, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = TextSecondary)
+            Text(text = label, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = FitColors.textSecondary)
             Text(
                 text = "${currentG.roundToInt()} / ${goalG}g",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = TextPrimary
+                color = FitColors.textPrimary
             )
         }
         Spacer(modifier = Modifier.height(5.dp))
         LinearProgressIndicator(
-            progress = { progress },
+            progress = { animatedProgress },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(7.dp)
+                .height(8.dp)
                 .clip(RoundedCornerShape(4.dp)),
             color = color,
-            trackColor = SurfaceElevated
+            trackColor = FitColors.surfaceElevated
         )
     }
 }
@@ -189,16 +298,16 @@ fun RestTimerBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(SurfaceElevated)
-            .border(1.dp, if (done) AccentLime else BorderDark)
+            .background(FitColors.surfaceElevated)
+            .border(1.dp, if (done) FitColors.primary else FitColors.border)
     ) {
         LinearProgressIndicator(
             progress = { progress },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(3.dp),
-            color = if (done) AccentLime else MaterialTheme.colorScheme.secondary,
-            trackColor = SurfaceDark
+            color = if (done) FitColors.primary else FitColors.protein,
+            trackColor = FitColors.surface
         )
         Row(
             modifier = Modifier
@@ -209,7 +318,7 @@ fun RestTimerBar(
             Icon(
                 imageVector = Icons.Rounded.Timer,
                 contentDescription = "Rest timer",
-                tint = AccentLime,
+                tint = FitColors.primary,
                 modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -217,31 +326,31 @@ fun RestTimerBar(
                 text = if (done) "Rest Done!" else timeText,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (done) AccentLime else TextPrimary
+                color = if (done) FitColors.primary else FitColors.textPrimary
             )
             Spacer(modifier = Modifier.weight(1f))
             TextButton(onClick = { onAddSeconds(15) }) {
-                Text("+15s", color = AccentLime, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text("+15s", color = FitColors.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
             IconButton(onClick = onTogglePause, modifier = Modifier.size(34.dp)) {
                 Icon(
                     imageVector = if (state.isRunning) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     contentDescription = "Pause or resume",
-                    tint = TextPrimary
+                    tint = FitColors.textPrimary
                 )
             }
             IconButton(onClick = onReset, modifier = Modifier.size(34.dp)) {
                 Icon(
                     imageVector = Icons.Rounded.Refresh,
                     contentDescription = "Reset timer",
-                    tint = TextSecondary
+                    tint = FitColors.textSecondary
                 )
             }
             IconButton(onClick = onDismiss, modifier = Modifier.size(34.dp)) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
                     contentDescription = "Dismiss timer",
-                    tint = TextSecondary
+                    tint = FitColors.textSecondary
                 )
             }
         }
@@ -262,7 +371,7 @@ fun SimpleLineChart(
                 .height(140.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text("No data yet", color = TextSecondary, fontSize = 13.sp)
+            Text("No data yet", color = FitColors.textSecondary, fontSize = 13.sp)
         }
         return
     }
@@ -273,7 +382,9 @@ fun SimpleLineChart(
     val span = if (rawMax - rawMin < 1f) 2f else (rawMax - rawMin)
     val minY = rawMin - span * 0.15f
     val maxY = rawMax + span * 0.15f
-    val labelPaintColor = TextSecondary.toArgb()
+    val labelPaintColor = FitColors.textSecondary.toArgb()
+    val gridColor = FitColors.border
+    val dotBg = FitColors.surface
 
     Canvas(
         modifier = modifier
@@ -295,14 +406,13 @@ fun SimpleLineChart(
             textAlign = Paint.Align.RIGHT
         }
 
-        // Horizontal gridlines & Y labels
         val steps = 3
         for (i in 0..steps) {
             val frac = i.toFloat() / steps
             val y = topPad + chartH * (1f - frac)
             val valAtLine = minY + (maxY - minY) * frac
             drawLine(
-                color = BorderDark,
+                color = gridColor,
                 start = Offset(leftPad, y),
                 end = Offset(size.width - rightPad, y),
                 strokeWidth = 1.dp.toPx(),
@@ -334,16 +444,15 @@ fun SimpleLineChart(
             drawPath(
                 path = path,
                 color = lineColor,
-                style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+                style = Stroke(width = 2.8.dp.toPx(), cap = StrokeCap.Round)
             )
         }
 
         coords.forEach { offset ->
-            drawCircle(color = SurfaceDark, radius = 5.5.dp.toPx(), center = offset)
+            drawCircle(color = dotBg, radius = 5.5.dp.toPx(), center = offset)
             drawCircle(color = lineColor, radius = 3.8.dp.toPx(), center = offset)
         }
 
-        // First & last X labels
         val xPaint = Paint().apply {
             isAntiAlias = true
             color = labelPaintColor
@@ -368,31 +477,33 @@ fun SimpleLineChart(
 }
 
 @Composable
-fun CalorieBarChart(
+fun MetricBarChart(
     bars: List<Pair<String, Int>>,
-    goalCalories: Int,
+    goalValue: Int,
+    barColor: Color,
+    overGoalColor: Color = barColor,
     modifier: Modifier = Modifier
 ) {
     if (bars.isEmpty()) return
-    val maxVal = max(bars.maxOf { it.second }, goalCalories).coerceAtLeast(500) * 1.1f
-    val labelPaintColor = TextSecondary.toArgb()
-    val goalColor = AccentLime
+    val maxVal = max(bars.maxOf { it.second }, goalValue).coerceAtLeast(100) * 1.12f
+    val labelPaintColor = FitColors.textSecondary.toArgb()
+    val valuePaintColor = FitColors.textPrimary.toArgb()
+    val emptyBarColor = FitColors.surfaceElevated
 
     Canvas(
         modifier = modifier
             .fillMaxWidth()
             .height(165.dp)
     ) {
-        val topPad = 14.dp.toPx()
+        val topPad = 16.dp.toPx()
         val bottomPad = 24.dp.toPx()
         val chartH = (size.height - topPad - bottomPad).coerceAtLeast(1f)
         val slotW = size.width / bars.size.toFloat()
         val barW = slotW * 0.56f
 
-        // Goal dashed line
-        val goalY = topPad + chartH * (1f - (goalCalories / maxVal).coerceIn(0f, 1f))
+        val goalY = topPad + chartH * (1f - (goalValue / maxVal).coerceIn(0f, 1f))
         drawLine(
-            color = goalColor.copy(alpha = 0.65f),
+            color = barColor.copy(alpha = 0.65f),
             start = Offset(0f, goalY),
             end = Offset(size.width, goalY),
             strokeWidth = 1.5.dp.toPx(),
@@ -407,29 +518,30 @@ fun CalorieBarChart(
         }
         val valPaint = Paint().apply {
             isAntiAlias = true
-            color = TextPrimary.toArgb()
-            textSize = 9.5.sp.toPx()
+            color = valuePaintColor
+            textSize = 9.sp.toPx()
             textAlign = Paint.Align.CENTER
         }
 
-        bars.forEachIndexed { idx, (label, kcal) ->
+        bars.forEachIndexed { idx, (label, value) ->
             val centerX = slotW * idx + slotW / 2f
-            val h = (kcal / maxVal).coerceIn(0f, 1f) * chartH
-            val barColor = when {
-                kcal == 0 -> SurfaceElevated
-                kcal > goalCalories -> DangerRed
-                else -> AccentLime
+            val h = (value / maxVal).coerceIn(0f, 1f) * chartH
+            val fill = when {
+                value == 0 -> emptyBarColor
+                value > goalValue -> overGoalColor
+                else -> barColor
             }
-            val barHeight = if (kcal == 0) 4.dp.toPx() else h.coerceAtLeast(4.dp.toPx())
+            val barHeight = if (value == 0) 4.dp.toPx() else h.coerceAtLeast(4.dp.toPx())
             drawRoundRect(
-                color = barColor,
+                color = fill,
                 topLeft = Offset(centerX - barW / 2f, topPad + chartH - barHeight),
                 size = Size(barW, barHeight),
-                cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+                cornerRadius = CornerRadius(7.dp.toPx(), 7.dp.toPx())
             )
-            if (kcal > 0) {
+            if (value > 0) {
+                val display = if (value >= 10000) String.format(Locale.US, "%.1fk", value / 1000f) else "$value"
                 drawContext.canvas.nativeCanvas.drawText(
-                    "$kcal",
+                    display,
                     centerX,
                     topPad + chartH - barHeight - 4.dp.toPx(),
                     valPaint
@@ -443,4 +555,110 @@ fun CalorieBarChart(
             )
         }
     }
+}
+
+@Composable
+fun ThemeCustomizeDialog(
+    current: UiPreferences,
+    onDismiss: () -> Unit,
+    onSave: (themePresetName: String, stepGoal: Int, displayName: String) -> Unit
+) {
+    var selectedPreset by remember { mutableStateOf(FitFuelThemePreset.fromName(current.themePresetName)) }
+    var stepGoalText by remember { mutableStateOf(current.stepGoal.toString()) }
+    var nameText by remember { mutableStateOf(current.displayName) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = FitColors.surface,
+        title = { Text("Customize FitFuel", color = FitColors.textPrimary, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Choose app vibe", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = FitColors.textSecondary)
+                FitFuelThemePreset.entries.forEach { preset ->
+                    val pal = paletteFor(preset)
+                    val isSelected = selectedPreset == preset
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (isSelected) FitColors.primaryDim else FitColors.surfaceElevated)
+                            .border(
+                                width = if (isSelected) 1.5.dp else 1.dp,
+                                color = if (isSelected) pal.primary else FitColors.border,
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            .clickable { selectedPreset = preset }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Color swatch preview
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clip(CircleShape)
+                                    .background(pal.bg)
+                                    .border(1.dp, pal.border, CircleShape)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clip(CircleShape)
+                                    .background(pal.primary)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clip(CircleShape)
+                                    .background(pal.protein)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(preset.label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = FitColors.textPrimary)
+                            Text(preset.tagline, fontSize = 11.sp, color = FitColors.textSecondary)
+                        }
+                        if (isSelected) {
+                            Icon(Icons.Rounded.Check, contentDescription = null, tint = pal.primary, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = nameText,
+                    onValueChange = { nameText = it.take(24) },
+                    label = { Text("Your name (for greeting)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = stepGoalText,
+                    onValueChange = { stepGoalText = it.filter(Char::isDigit) },
+                    label = { Text("Daily step goal") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onSave(
+                        selectedPreset.name,
+                        stepGoalText.toIntOrNull() ?: current.stepGoal,
+                        nameText
+                    )
+                },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = FitColors.primary,
+                    contentColor = FitColors.onPrimary
+                )
+            ) {
+                Text("Apply", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel", color = FitColors.textSecondary) }
+        }
+    )
 }
