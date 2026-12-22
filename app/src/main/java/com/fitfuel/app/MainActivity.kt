@@ -32,7 +32,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -132,9 +131,9 @@ fun FitFuelApp(repository: FitFuelRepository) {
     val view = LocalView.current
     val isLight = FitColors.isLight
 
-    // Sync status & navigation bar icon brightness with active theme preset
-    SideEffect {
-        val window = (view.context as? ComponentActivity)?.window ?: return@SideEffect
+    // Sync status & navigation bar icon brightness only when light/dark mode actually changes
+    LaunchedEffect(isLight) {
+        val window = (view.context as? ComponentActivity)?.window ?: return@LaunchedEffect
         val controller = WindowCompat.getInsetsController(window, view)
         controller.isAppearanceLightStatusBars = isLight
         controller.isAppearanceLightNavigationBars = isLight
@@ -167,7 +166,10 @@ fun FitFuelApp(repository: FitFuelRepository) {
                     }
                     repository.refreshSteps()
                 }
-                Lifecycle.Event.ON_PAUSE -> stepManager.stop()
+                Lifecycle.Event.ON_PAUSE -> {
+                    stepManager.stop()
+                    repository.flushPendingSteps()
+                }
                 else -> Unit
             }
         }

@@ -106,12 +106,26 @@ fun NutritionScreen(
     var showStepEditDialog by remember { mutableStateOf(false) }
     var activeMealPicker by remember { mutableStateOf<MealType?>(null) }
 
-    val totalCalories = entries.sumOf { it.calories }
-    val totalProtein = entries.sumOf { it.proteinG.toDouble() }.toFloat()
-    val totalCarbs = entries.sumOf { it.carbsG.toDouble() }.toFloat()
-    val totalFat = entries.sumOf { it.fatG.toDouble() }.toFloat()
-    val stepBurnKcal = repository.estimateStepCalories(todaySteps)
-    val stepDistKm = repository.estimateDistanceKm(todaySteps)
+    val totals = remember(entries) {
+        var kcal = 0
+        var p = 0.0
+        var c = 0.0
+        var f = 0.0
+        entries.forEach {
+            kcal += it.calories
+            p += it.proteinG
+            c += it.carbsG
+            f += it.fatG
+        }
+        listOf(kcal, p, c, f)
+    }
+    val totalCalories = totals[0] as Int
+    val totalProtein = (totals[1] as Double).toFloat()
+    val totalCarbs = (totals[2] as Double).toFloat()
+    val totalFat = (totals[3] as Double).toFloat()
+    val mealItemsByType = remember(entries) { entries.groupBy { it.mealType } }
+    val stepBurnKcal = remember(todaySteps) { repository.estimateStepCalories(todaySteps) }
+    val stepDistKm = remember(todaySteps) { repository.estimateDistanceKm(todaySteps) }
     val weeklyWorkouts = remember(sessions) { repository.workoutsThisWeekCount() }
 
     val greeting = remember(uiPrefs.displayName) {
@@ -312,8 +326,12 @@ fun NutritionScreen(
         }
 
         // Meal Sections
-        items(MealType.entries) { mealType ->
-            val mealItems = entries.filter { it.mealType == mealType }
+        items(
+            items = MealType.entries,
+            key = { it.name },
+            contentType = { "meal_section" }
+        ) { mealType ->
+            val mealItems = mealItemsByType[mealType].orEmpty()
             val mealKcal = mealItems.sumOf { it.calories }
             MealSectionCard(
                 mealType = mealType,

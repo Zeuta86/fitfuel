@@ -1,8 +1,10 @@
 package com.fitfuel.app.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -55,8 +58,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -579,21 +585,19 @@ private fun ActiveExerciseCard(
                         fontSize = 13.sp,
                         modifier = Modifier.width(28.dp)
                     )
-                    OutlinedTextField(
+                    CompactNumberInput(
                         value = set.weightKg,
+                        placeholder = "0",
+                        keyboardType = KeyboardType.Decimal,
                         onValueChange = { v -> onUpdateSet(set.id, v.filter { it.isDigit() || it == '.' }, null, null) },
-                        singleLine = true,
-                        placeholder = { Text("0", fontSize = 12.sp) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    OutlinedTextField(
+                    CompactNumberInput(
                         value = set.reps,
+                        placeholder = "0",
+                        keyboardType = KeyboardType.Number,
                         onValueChange = { v -> onUpdateSet(set.id, null, v.filter(Char::isDigit), null) },
-                        singleLine = true,
-                        placeholder = { Text("0", fontSize = 12.sp) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -611,6 +615,52 @@ private fun ActiveExerciseCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CompactNumberInput(
+    value: String,
+    placeholder: String,
+    keyboardType: KeyboardType,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val textColor = FitColors.textPrimary
+    val mutedColor = FitColors.textMuted
+    val cursorColor = FitColors.primary
+    Box(
+        modifier = modifier
+            .height(38.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(FitColors.surface)
+            .border(1.dp, FitColors.border, RoundedCornerShape(10.dp))
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        if (value.isEmpty()) {
+            Text(
+                text = placeholder,
+                color = mutedColor,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center
+            )
+        }
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            cursorBrush = SolidColor(cursorColor),
+            textStyle = TextStyle(
+                color = textColor,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 

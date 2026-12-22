@@ -12,8 +12,8 @@ android {
         applicationId = "com.fitfuel.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -30,6 +30,15 @@ android {
                 keyPassword = System.getenv("FITFUEL_KEY_PASSWORD")
             }
         }
+        create("release") {
+            val ksPath = System.getenv("FITFUEL_KEYSTORE_PATH")
+            if (!ksPath.isNullOrBlank()) {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("FITFUEL_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("FITFUEL_KEY_ALIAS")
+                keyPassword = System.getenv("FITFUEL_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -37,7 +46,13 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = if (!System.getenv("FITFUEL_KEYSTORE_PATH").isNullOrBlank()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

@@ -57,6 +57,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
@@ -376,15 +377,37 @@ fun SimpleLineChart(
         return
     }
 
-    val values = points.map { it.second }
-    val rawMin = values.minOrNull() ?: 0f
-    val rawMax = values.maxOrNull() ?: 1f
-    val span = if (rawMax - rawMin < 1f) 2f else (rawMax - rawMin)
-    val minY = rawMin - span * 0.15f
-    val maxY = rawMax + span * 0.15f
+    val stats = remember(points) {
+        val values = points.map { it.second }
+        val rawMin = values.minOrNull() ?: 0f
+        val rawMax = values.maxOrNull() ?: 1f
+        val span = if (rawMax - rawMin < 1f) 2f else (rawMax - rawMin)
+        (rawMin - span * 0.15f) to (rawMax + span * 0.15f)
+    }
+    val minY = stats.first
+    val maxY = stats.second
     val labelPaintColor = FitColors.textSecondary.toArgb()
     val gridColor = FitColors.border
     val dotBg = FitColors.surface
+    val density = LocalDensity.current
+
+    val yPaint = remember(labelPaintColor, density) {
+        Paint().apply {
+            isAntiAlias = true
+            color = labelPaintColor
+            textSize = with(density) { 10.sp.toPx() }
+            textAlign = Paint.Align.RIGHT
+        }
+    }
+    val xPaint = remember(labelPaintColor, density) {
+        Paint().apply {
+            isAntiAlias = true
+            color = labelPaintColor
+            textSize = with(density) { 10.sp.toPx() }
+            textAlign = Paint.Align.CENTER
+        }
+    }
+    val dashEffect = remember { PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f) }
 
     Canvas(
         modifier = modifier
@@ -399,13 +422,6 @@ fun SimpleLineChart(
         val chartW = (size.width - leftPad - rightPad).coerceAtLeast(1f)
         val chartH = (size.height - topPad - bottomPad).coerceAtLeast(1f)
 
-        val paint = Paint().apply {
-            isAntiAlias = true
-            color = labelPaintColor
-            textSize = 10.sp.toPx()
-            textAlign = Paint.Align.RIGHT
-        }
-
         val steps = 3
         for (i in 0..steps) {
             val frac = i.toFloat() / steps
@@ -416,13 +432,13 @@ fun SimpleLineChart(
                 start = Offset(leftPad, y),
                 end = Offset(size.width - rightPad, y),
                 strokeWidth = 1.dp.toPx(),
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
+                pathEffect = dashEffect
             )
             drawContext.canvas.nativeCanvas.drawText(
                 String.format(Locale.US, "%.1f", valAtLine) + unitSuffix,
                 leftPad - 6.dp.toPx(),
                 y + 3.dp.toPx(),
-                paint
+                yPaint
             )
         }
 
@@ -453,12 +469,6 @@ fun SimpleLineChart(
             drawCircle(color = lineColor, radius = 3.8.dp.toPx(), center = offset)
         }
 
-        val xPaint = Paint().apply {
-            isAntiAlias = true
-            color = labelPaintColor
-            textSize = 10.sp.toPx()
-            textAlign = Paint.Align.CENTER
-        }
         drawContext.canvas.nativeCanvas.drawText(
             points.first().first,
             coords.first().x,
@@ -485,10 +495,31 @@ fun MetricBarChart(
     modifier: Modifier = Modifier
 ) {
     if (bars.isEmpty()) return
-    val maxVal = max(bars.maxOf { it.second }, goalValue).coerceAtLeast(100) * 1.12f
+    val maxVal = remember(bars, goalValue) {
+        max(bars.maxOf { it.second }, goalValue).coerceAtLeast(100) * 1.12f
+    }
     val labelPaintColor = FitColors.textSecondary.toArgb()
     val valuePaintColor = FitColors.textPrimary.toArgb()
     val emptyBarColor = FitColors.surfaceElevated
+    val density = LocalDensity.current
+
+    val xPaint = remember(labelPaintColor, density) {
+        Paint().apply {
+            isAntiAlias = true
+            color = labelPaintColor
+            textSize = with(density) { 10.sp.toPx() }
+            textAlign = Paint.Align.CENTER
+        }
+    }
+    val valPaint = remember(valuePaintColor, density) {
+        Paint().apply {
+            isAntiAlias = true
+            color = valuePaintColor
+            textSize = with(density) { 9.sp.toPx() }
+            textAlign = Paint.Align.CENTER
+        }
+    }
+    val goalDash = remember { PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f) }
 
     Canvas(
         modifier = modifier
@@ -507,21 +538,8 @@ fun MetricBarChart(
             start = Offset(0f, goalY),
             end = Offset(size.width, goalY),
             strokeWidth = 1.5.dp.toPx(),
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
+            pathEffect = goalDash
         )
-
-        val xPaint = Paint().apply {
-            isAntiAlias = true
-            color = labelPaintColor
-            textSize = 10.sp.toPx()
-            textAlign = Paint.Align.CENTER
-        }
-        val valPaint = Paint().apply {
-            isAntiAlias = true
-            color = valuePaintColor
-            textSize = 9.sp.toPx()
-            textAlign = Paint.Align.CENTER
-        }
 
         bars.forEachIndexed { idx, (label, value) ->
             val centerX = slotW * idx + slotW / 2f

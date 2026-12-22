@@ -94,8 +94,16 @@ fun ProgressScreen(repository: FitFuelRepository) {
             d.format(DateTimeFormatter.ofPattern("M/d", Locale.US)) to entry.weightKg
         }
     }
-    val totalWeeklySteps = weeklySteps.sumOf { it.steps }
-    val totalWeeklyDistKm = repository.estimateDistanceKm(totalWeeklySteps)
+    val totalWeeklySteps = remember(weeklySteps) { weeklySteps.sumOf { it.steps } }
+    val totalWeeklyDistKm = remember(totalWeeklySteps) { repository.estimateDistanceKm(totalWeeklySteps) }
+    val selectedExerciseChartPoints = remember(selectedPrExercise, sessions) {
+        selectedPrExercise?.let { exName ->
+            repository.getExerciseHistory(exName).map { h ->
+                val d = LocalDate.parse(h.date, DateTimeFormatter.ISO_LOCAL_DATE)
+                d.format(DateTimeFormatter.ofPattern("M/d", Locale.US)) to h.topWeightKg
+            }
+        }.orEmpty()
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -242,9 +250,8 @@ fun ProgressScreen(repository: FitFuelRepository) {
 
         // Selected Exercise Progression Chart
         selectedPrExercise?.let { exName ->
-            val history = repository.getExerciseHistory(exName)
-            if (history.isNotEmpty()) {
-                item {
+            if (selectedExerciseChartPoints.isNotEmpty()) {
+                item(key = "selected_pr_chart") {
                     FitCard {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
@@ -262,10 +269,7 @@ fun ProgressScreen(repository: FitFuelRepository) {
                                 }
                             }
                             SimpleLineChart(
-                                points = history.map { h ->
-                                    val d = LocalDate.parse(h.date, DateTimeFormatter.ISO_LOCAL_DATE)
-                                    d.format(DateTimeFormatter.ofPattern("M/d", Locale.US)) to h.topWeightKg
-                                },
+                                points = selectedExerciseChartPoints,
                                 lineColor = FitColors.primary,
                                 unitSuffix = ""
                             )

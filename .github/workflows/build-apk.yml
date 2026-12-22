@@ -9,7 +9,7 @@ on:
 
 jobs:
   build:
-    name: Build Debug APK
+    name: Build Optimized Release APK
     runs-on: ubuntu-latest
 
     steps:
@@ -33,7 +33,7 @@ jobs:
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           fi
 
-      - name: Restore persistent debug signing keystore
+      - name: Restore persistent signing keystore
         env:
           FITFUEL_KEYSTORE_BASE64: ${{ secrets.FITFUEL_KEYSTORE_BASE64 }}
         run: |
@@ -45,20 +45,20 @@ jobs:
             echo "No FITFUEL_KEYSTORE_BASE64 secret set; falling back to default debug keystore"
           fi
 
-      - name: Build Debug APK
+      - name: Build Optimized Release APK (R8)
         env:
           FITFUEL_KEYSTORE_PASSWORD: ${{ secrets.FITFUEL_KEYSTORE_PASSWORD }}
           FITFUEL_KEY_ALIAS: ${{ secrets.FITFUEL_KEY_ALIAS }}
           FITFUEL_KEY_PASSWORD: ${{ secrets.FITFUEL_KEY_PASSWORD }}
-        run: gradle assembleDebug --stacktrace --no-daemon
+        run: gradle assembleRelease --stacktrace --no-daemon
 
       - name: Cleanup keystore
         if: always()
         run: rm -f "$RUNNER_TEMP/fitfuel-debug.keystore"
 
-      - name: Upload Debug APK
+      - name: Upload Optimized APK
         uses: actions/upload-artifact@v4
         with:
-          name: FitFuel-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: FitFuel-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
           retention-days: 30

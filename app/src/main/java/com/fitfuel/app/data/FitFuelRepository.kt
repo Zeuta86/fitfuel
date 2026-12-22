@@ -1,9 +1,13 @@
 package com.fitfuel.app.data
 
 import android.content.Context
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.max
@@ -13,6 +17,12 @@ class FitFuelRepository(context: Context) {
     private val db = FitFuelDatabase(context.applicationContext)
     private val prefs = context.applicationContext.getSharedPreferences("fitfuel_prefs", Context.MODE_PRIVATE)
     private val dateFormatter = DateTimeFormatter.ISO_LOCAL_DATE
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @Volatile
+    private var lastStepPersistMillis = 0L
+    @Volatile
+    private var pendingStepPersist = false
 
     private val _selectedDate = MutableStateFlow(todayString())
     val selectedDate: StateFlow<String> = _selectedDate.asStateFlow()
@@ -183,6 +193,7 @@ class FitFuelRepository(context: Context) {
 
     fun recordSensorSteps(rawCumulativeSinceBoot: Long) {
         val today = todayString()
+        val savedDate = prefs.getString("step_sensor_date", null)
         val lastRaw = prefs.getLong("step_last_raw", -1L)
         if (lastRaw < 0L) {
             // First ever reading: store baseline without adding old pre-install boot steps
@@ -204,11 +215,35 @@ class FitFuelRepository(context: Context) {
             .apply()
 
         if (delta > 0L) {
-            val goal = _uiPrefs.value.stepGoal
-            val current = db.getStepsForDate(today, goal).steps
-            val next = (current + delta.coerceAtMost(100_000L).toInt()).coerceAtLeast(0)
-            db.upsertSteps(today, next, goal)
-            refreshSteps()
+            val baseSteps = if (savedDate != null && savedDate != today) {
+                db.getStepsForDate(today, _uiPrefs.value.stepGoal).steps
+            } else {
+                _todaySteps.value
+            }
+            val next = (baseSteps + delta.coerceAtMost(100_000L).toInt()).coerceAtLeast(0)
+            _todaySteps.value = next
+            pendingStepPersist = true
+            val now = System.currentTimeMillis()
+            // Throttle SQLite writes to at most once every 5s while walking (flushed immediately on pause)
+            if (now - lastStepPersistMillis >= 5000L) {
+                flushPendingSteps()
+            }
+        }
+    }
+
+    fun flushPendingSteps() {
+        if (!pendingStepPersist) return
+        pendingStepPersist = false
+        lastStepPersistMillis = System.currentTimeMillis()
+        val stepsSnapshot = _todaySteps.value
+        val goalSnapshot = _uiPrefs.value.stepGoal
+        val today = todayString()
+        ioScope.launch {
+            db.upsertSteps(today, stepsSnapshot, goalSnapshot)
+            val last7Days = (6 downTo 0).map { offset ->
+                LocalDate.now().minusDays(offset.toLong()).format(dateFormatter)
+            }
+            _weeklySteps.value = db.getStepEntries(last7Days, goalSnapshot)
             refreshStreak()
         }
     }
