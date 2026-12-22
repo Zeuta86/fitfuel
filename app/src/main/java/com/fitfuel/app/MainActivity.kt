@@ -19,6 +19,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -67,10 +69,10 @@ import com.fitfuel.app.ui.theme.FitFuelThemePreset
 import kotlinx.coroutines.delay
 
 enum class AppTab(val label: String, val icon: ImageVector) {
-    NUTRITION("Nutrition", Icons.Rounded.Restaurant),
+    NUTRITION("Journal", Icons.Rounded.Restaurant),
     WORKOUTS("Workouts", Icons.Rounded.FitnessCenter),
     PROGRESS("Progress", Icons.AutoMirrored.Rounded.ShowChart),
-    LIBRARY("Library", Icons.Rounded.MenuBook)
+    LIBRARY("Discover", Icons.Rounded.MenuBook)
 }
 
 class MainActivity : ComponentActivity() {
@@ -214,15 +216,18 @@ fun FitFuelApp(repository: FitFuelRepository) {
                         onDismiss = { repository.dismissRestTimer() }
                     )
                 }
-                Box(
+                Column(
                     modifier = Modifier
-                        .navigationBarsPadding()
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                        .clip(RoundedCornerShape(28.dp))
                         .background(FitColors.surface)
-                        .border(1.dp, FitColors.border, RoundedCornerShape(28.dp))
+                        .navigationBarsPadding()
                 ) {
-                    NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(FitColors.border)
+                    )
+                    NavigationBar(containerColor = FitColors.surface, tonalElevation = 0.dp) {
                         AppTab.entries.forEach { tab ->
                             val selected = currentTab == tab
                             NavigationBarItem(
@@ -231,9 +236,9 @@ fun FitFuelApp(repository: FitFuelRepository) {
                                 icon = { Icon(tab.icon, contentDescription = tab.label) },
                                 label = { Text(tab.label) },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = FitColors.primary,
-                                    selectedTextColor = FitColors.primary,
-                                    indicatorColor = FitColors.primaryDim,
+                                    selectedIconColor = FitColors.textPrimary,
+                                    selectedTextColor = FitColors.textPrimary,
+                                    indicatorColor = FitColors.surfaceElevated,
                                     unselectedIconColor = FitColors.textMuted,
                                     unselectedTextColor = FitColors.textMuted
                                 )
@@ -258,7 +263,8 @@ fun FitFuelApp(repository: FitFuelRepository) {
                     AppTab.NUTRITION -> NutritionScreen(
                         repository = repository,
                         onRequestStepPermission = requestStepPermission,
-                        onOpenFitApp = { openGoogleFitOrHealthConnect(context) }
+                        onOpenFitApp = { openGoogleFitOrHealthConnect(context) },
+                        onNavigateTab = { currentTab = it }
                     )
                     AppTab.WORKOUTS -> WorkoutsScreen(repository = repository)
                     AppTab.PROGRESS -> ProgressScreen(repository = repository)

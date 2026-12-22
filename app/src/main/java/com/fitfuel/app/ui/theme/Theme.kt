@@ -42,6 +42,7 @@ private val FitFuelTypography = Typography(
 )
 
 enum class FitFuelThemePreset(val label: String, val tagline: String) {
+    INK_PARCHMENT("Ink & Parchment", "Woodblock botanical editorial"),
     MATCHA_CREAM("Matcha Cream", "Warm linen, sage & terracotta"),
     BLUSH_BERRY("Blush Berry", "Soft rose cream & plum"),
     ESPRESSO_SAGE("Espresso Sage", "Cozy cocoa dark & sage"),
@@ -52,7 +53,7 @@ enum class FitFuelThemePreset(val label: String, val tagline: String) {
         fun fromName(name: String): FitFuelThemePreset = when (name) {
             "CLEAN_LIGHT" -> MATCHA_CREAM
             "SUNSET_PULSE" -> BLUSH_BERRY
-            else -> entries.firstOrNull { it.name == name } ?: MATCHA_CREAM
+            else -> entries.firstOrNull { it.name == name } ?: INK_PARCHMENT
         }
     }
 }
@@ -83,6 +84,31 @@ data class FitFuelPalette(
 )
 
 fun paletteFor(preset: FitFuelThemePreset): FitFuelPalette = when (preset) {
+    FitFuelThemePreset.INK_PARCHMENT -> FitFuelPalette(
+        bg = Color(0xFFEFE7D8),
+        surface = Color(0xFFF8F3E9),
+        surfaceElevated = Color(0xFFE2D4BD),
+        border = Color(0xFFCBBBA0),
+        primary = Color(0xFF586A47),
+        primaryDim = Color(0xFFDCE1D2),
+        onPrimary = Color(0xFFF8F3E9),
+        protein = Color(0xFF455E6B),
+        carbs = Color(0xFFC68E53),
+        fat = Color(0xFFB34232),
+        steps = Color(0xFF586A47),
+        danger = Color(0xFFB34232),
+        textPrimary = Color(0xFF1F1B17),
+        textSecondary = Color(0xFF5A5146),
+        textMuted = Color(0xFF877A6B),
+        heroGlowStart = Color(0xFFF5EFE2),
+        heroGlowEnd = Color(0xFFE9DEC9),
+        cardTintWarm = Color(0xFFE4D3BA),
+        cardTintCool = Color(0xFFDBD3C4),
+        cardTintRose = Color(0xFFE8D3C8),
+        cardTintSage = Color(0xFFD8DFCE),
+        isLight = true
+    )
+
     FitFuelThemePreset.MATCHA_CREAM -> FitFuelPalette(
         bg = Color(0xFFFAF6F0),
         surface = Color(0xFFFFFFFF),
@@ -209,7 +235,7 @@ fun paletteFor(preset: FitFuelThemePreset): FitFuelPalette = when (preset) {
     )
 }
 
-val LocalFitFuelPalette = compositionLocalOf { paletteFor(FitFuelThemePreset.MATCHA_CREAM) }
+val LocalFitFuelPalette = compositionLocalOf { paletteFor(FitFuelThemePreset.INK_PARCHMENT) }
 
 object FitColors {
     val bg: Color @Composable @ReadOnlyComposable get() = LocalFitFuelPalette.current.bg
@@ -238,7 +264,7 @@ object FitColors {
 
 @Composable
 fun FitFuelTheme(
-    preset: FitFuelThemePreset = FitFuelThemePreset.MATCHA_CREAM,
+    preset: FitFuelThemePreset = FitFuelThemePreset.INK_PARCHMENT,
     content: @Composable () -> Unit
 ) {
     val palette = paletteFor(preset)

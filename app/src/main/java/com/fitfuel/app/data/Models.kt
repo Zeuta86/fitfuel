@@ -15,7 +15,7 @@ data class DailyGoals(
 )
 
 data class UiPreferences(
-    val themePresetName: String = "MATCHA_CREAM",
+    val themePresetName: String = "INK_PARCHMENT",
     val stepGoal: Int = 8000,
     val displayName: String = ""
 )
