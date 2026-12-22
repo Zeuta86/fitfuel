@@ -20,7 +20,22 @@ android {
         }
     }
 
+    signingConfigs {
+        getByName("debug") {
+            val ksPath = System.getenv("FITFUEL_KEYSTORE_PATH")
+            if (!ksPath.isNullOrBlank()) {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("FITFUEL_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("FITFUEL_KEY_ALIAS")
+                keyPassword = System.getenv("FITFUEL_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
