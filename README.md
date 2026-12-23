@@ -1,47 +1,100 @@
-# FitFuel — Calorie Counter & Gym Workout Logger (Android)
+# FitFuel
 
-Native **Kotlin + Jetpack Compose + SQLite** Android app using metric units (`kg`, `kcal`). Built to compile in the cloud via **GitHub Actions** so you don't need the Android SDK installed on your phone.
+**An offline-first Android wellness companion** for calorie & Indian meal tracking, gym workouts & attendance, daily skincare checklists, supplements, and Health Connect steps — built in native **Kotlin + Jetpack Compose** and optimized with R8 to a **~2.0 MB APK**.
+
+[![Latest Release](https://img.shields.io/github/v/release/Zeuta86/fitfuel?label=Download%20APK&color=3B6B4F)](https://github.com/Zeuta86/fitfuel/releases/latest)
+[![Platform](https://img.shields.io/badge/Android-8.0%2B%20(API%2026–35)-3DDC84?logo=android&logoColor=white)](https://github.com/Zeuta86/fitfuel/releases/latest)
+[![APK Size](https://img.shields.io/badge/APK%20Size-~2.0%20MB%20(R8)-4B5563)](https://github.com/Zeuta86/fitfuel/releases/latest)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
+
+> **Download the latest signed APK:** [FitFuel v1.5.1](https://github.com/Zeuta86/fitfuel/releases/latest) — installs directly over previous releases without losing your local data.
+
+---
+
+## Navigation & Design
+
+- **Sticky Editorial Navbar** — left `FitFuel` wordmark always returns to **Today**; five journey-named sections (**Today**, **Train**, **Skin**, **Supps**, **Trends**) with a spring-animated sliding accent underline; single context-aware primary CTA (`Meal`, `Start`, `Scan`, `Add`, `Log`).
+- **Accessible Side Drawer (`Menu`)** — `≥48 dp` tap targets with quick access to all sections, **Hydration & Meal Bowls**, **Theme & Appearance**, and **About & Data Credits**.
+- **Smooth Transitions & Typography** — directional `AnimatedContent` slide + fade transitions paired with bundled **DM Serif Display** and **Plus Jakarta Sans** fonts.
+- **5 Curated Color Palettes** — *Matcha Cream*, *Blush Berry*, *Espresso Sage*, *Electric Lime*, and *Ocean Mint*.
+
+---
 
 ## Features
-- **Nutrition Tracker**
-  - Daily calorie ring (consumed / remaining vs. daily goal)
-  - Protein, Carbs, and Fat macro progress bars
-  - Date switcher (view/log previous days)
-  - Grouped meal logging: Breakfast, Lunch, Dinner, Snacks
-  - Quantity scaling in grams (`g`) or servings
-  - Built-in food database + custom food creation & deletion
-  - Editable daily calorie & macro goals
-- **Gym Workout Logger**
-  - Starter routines included (**Push Day**, **Pull Day**, **Leg Day**)
-  - Create & delete custom routines
-  - Live workout session logger with sets, reps, weight (`kg`), completion checkboxes, and previous best hint
-  - Built-in **Rest Timer** floating bar (persists across tabs, with pause/resume, `+15s`, reset, dismiss)
-  - Workout history with total sets & volume (`kg`)
-- **Progress Tracking**
-  - Body weight logging with interactive line trend chart
-  - 7-day calorie intake bar chart with daily goal line
-  - Exercise Personal Records (best weight & estimated 1RM via Epley formula)
-  - Per-exercise weight/volume progression chart
-- **Library**
-  - Searchable Foods & Exercises databases with muscle group / category filters
-  - Add or delete custom foods and custom exercises
 
-## Build APK in the Cloud (GitHub Actions)
-1. Create a new GitHub repository (public or private).
-2. Push this `fitfuel/` folder as the repository root:
-   ```bash
-   cd /data/user/0/ai.antigem/files/home/projects/fitfuel
-   git init -b main
-   git add .
-   git commit -m "Initial FitFuel Android app"
-   git remote add origin https://github.com/<your-username>/<your-repo>.git
-   git push -u origin main
-   ```
-3. Open the **Actions** tab on GitHub. The **Build FitFuel Android APK** workflow runs automatically (and can also be triggered manually via *Run workflow*).
-4. Once it finishes, click the completed run and download **`FitFuel-debug-apk`** under **Artifacts**.
-5. Unzip and install `app-debug.apk` on your Android phone.
+### Today — Nutrition, Macros & Steps
+- **Calorie Ring & Macro Bars** — live protein, carbs, and fat progress with macro-split balance and editable daily goals.
+- **Indian Homemade Foods & Barcode Scanner** — scan packaged foods via Google Play Services Code Scanner (Open Food Facts + India mirror, automatic `kJ → kcal` handling, Nutri-Score, NOVA group, allergens, and name search fallback) or search USDA FoodData Central and homemade dishes measured per gram and per katori.
+- **Free-Text Meal Logging** — describe meals naturally; numbers and macro totals are always computed locally from SQLite.
+- **Real Step Sync** — connects to **Google Fit / Samsung Health / Fitbit** via **Android Health Connect** (`connect-client:1.1.0`) with hardware pedometer fallback, daily distance, calorie burn estimate, and streak counter.
+- **Meal Board** — Breakfast, Lunch, Dinner, and Snack bento cards with date switching.
+
+### Train — Workouts & Gym Sessions
+- **Segmented Sub-Tabs (`Routines | Sessions`)** keeping the top navbar clean at five items.
+- **Routines Studio** — starter *Push / Pull / Leg Day* routines, custom routine builder, live set/rep/weight (`kg`) logger with previous-best hints, and a floating **Rest Timer** that persists across sections.
+- **Gym Sessions & Attendance Tab** — 1-tap **Check in Gym Visit** button (with undo), **This Month**, **Last 7 Days**, **Gym Streak**, and **Best Streak** stat tiles, plus an **interactive monthly calendar heatmap** distinguishing logged workouts from quick check-ins. Tap any past or current day to toggle attendance.
+- **Open Exercise Library** — local import adapters for **RepDB**, **MoveKit** (JSON/CSV), and optional self-hosted **ExerciseDB** schema with zero runtime rate limits.
+
+### Skin — Simple Daily AM / PM Checklist
+- **Daily Check-off Routine** — morning/night segmented toggle, circular completion checkboxes, strikethrough styling, and animated progress bars.
+- **1-Tap Starter Templates** — *Simple 3-Step*, *Glow & Clarity*, and *Acne Care* for instant setup.
+- **Quick-Add Chips** (*Cleanser*, *Vitamin C*, *Niacinamide*, *Retinol*, *Salicylic Acid*, *Glycolic Acid*, *Moisturizer*, *SPF 50*), **Camera Barcode Scan** (Open Beauty Facts), or **Type / Paste** ingredients.
+- **Daily Skin Check-in** — quick mood chips (`Calm`, `Dry`, `Oily`, `Breakout`, `Redness`).
+- **Active Clash Checks** — 11 curated active-ingredient rules flag harsh layering combinations in plain English, alongside an Ingredient Guide and a calm dermatologist notice.
+
+### Supps — Daily Checklist & Reference Guides
+- **Morning / With Meal / Night Checklist** — 1-tap check-offs, daily completion bar, and quick-add presets.
+- **8 Built-in Offline Reference Guides** — instant summaries for *Vitamin D*, *Magnesium*, *Creatine*, *Omega-3*, *Vitamin B12*, *Iron*, *Zinc*, and *Calcium*, plus live **NIH ODS Fact Sheet** caching and **DSLD** reference support.
+- **Q&A Log** — grounded strictly in cached NIH sources and your logged stack (with 1-tap delete).
+
+### Trends — Progress & Personal Records
+- **2×2 KPI Bento Grid** — current weight, 7-day average calories, 7-day steps, and top PR.
+- **Interactive Charts** — body weight trend line, 7-day steps & calorie bar charts, and per-exercise weight progression.
+- **Personal Records** — automatic best weight and estimated 1RM (Epley formula) across logged workouts.
+
+### Wellness Hub (Hydration, Sleep & Indian Meal Bowls)
+- **Daily Wellness Score** combining meals, water, steps, and sleep/supplements.
+- **Water Intake Tracker** (`-250 / +250 / +500 ml`) and **Last Night's Sleep** check-in (`±0.5h`).
+- **10 Curated 1-Tap Indian Meal Bowls** — *Dal Tadka + Rice + Curd*, *Paneer Bhurji + Phulkas*, *Chicken Tikka Rice Bowl*, *Kanda Poha + Eggs*, *Moong Dal Chillas*, *Soya Chunks*, *Sprouts Chaat*, *Whey Shake*, and more — logged with full macros in one tap.
+
+---
+
+## Privacy & Open Data
+
+- **Offline-first & local storage:** meals, workouts, gym check-ins, steps, water, sleep, skincare routines, supplements, and weight logs stay privately on your device (SQLite + `SharedPreferences`).
+- **No public API key UI:** optional developer keys (`GEMINI_API_KEY`, `USDA_FDC_API_KEY`, `EXERCISEDB_BASE_URL`) are injected at build time via `.env` or GitHub Actions Secrets — never exposed to end users.
+- **Non-diagnostic notice:** nutrition, skincare, and supplement insights are for general wellness tracking and educational reference only — not medical advice.
+
+### Open Data Attribution
+- **USDA FoodData Central** (public domain)
+- **Open Food Facts** & **Open Beauty Facts** (zero-key, ODbL)
+- **RepDB Free Exercise Dataset** (repdb.app)
+- **MoveKit Open Exercise Database**
+- **ExerciseDB** self-hosted schema adapter (AGPL-3.0, optional)
+- **NIH Office of Dietary Supplements (ODS)** Fact Sheets & **DSLD** (U.S. reference data)
+
+---
+
+## Build in the Cloud (GitHub Actions)
+
+FitFuel builds completely in the cloud via `.github/workflows/build-apk.yml` — no local Android SDK required.
+
+1. Fork or push to a GitHub repository (`main`, `master`, or `feat/**`).
+2. *(Optional)* Add signing secrets (`FITFUEL_KEYSTORE_BASE64`, `FITFUEL_KEYSTORE_PASSWORD`, `FITFUEL_KEY_ALIAS`, `FITFUEL_KEY_PASSWORD`) so updates install seamlessly over previous APKs.
+3. *(Optional)* Add build-time API secrets (`GEMINI_API_KEY`, `USDA_FDC_API_KEY`, `EXERCISEDB_BASE_URL`) or copy `.env.example` → `.env` for local builds.
+4. Open the **Actions** tab and download **`FitFuel-release-apk`** from the completed **Build Optimized Release APK** run.
+
+---
 
 ## Tech Stack
-- Kotlin `2.0.21` + Jetpack Compose (`compose-bom:2024.09.00`) + Material 3
-- Local SQLite persistence (`SQLiteOpenHelper`) — works 100% offline
-- AGP `8.7.3` · Gradle `8.9` · JDK `17` · `minSdk 26` · `targetSdk 35`
+
+| Layer | Technology |
+|---|---|
+| Language & UI | Kotlin `2.0.21` · Jetpack Compose (`compose-bom:2024.09.00`) · Material 3 |
+| Storage | Local SQLite (`SQLiteOpenHelper`) + `SharedPreferences` |
+| Integrations | Health Connect `1.1.0` · ML Kit Play Services Code Scanner `16.1.0` |
+| Build & Optimization | AGP `8.9.1` · Gradle `8.11.1` · JDK `17` · R8 full-mode + resource shrinking |
+| SDK Targets | `minSdk 26` · `targetSdk 35` · `compileSdk 36` |
+
+## Versioning Note
+Download pre-built signed APKs from the [Releases page](https://github.com/Zeuta86/fitfuel/releases). All releases from `v1.1.0` onward share the same persistent signing key so upgrades preserve your local data.
