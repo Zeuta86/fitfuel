@@ -1320,6 +1320,21 @@ class FitFuelRepository(context: Context) {
         Result.success(Unit)
     }
 
+    suspend fun signInWithGoogleCloud(idToken: String): Result<Unit> = withContext(Dispatchers.IO) {
+        val res = cloudSync.signInWithGoogleIdToken(idToken)
+        if (res.isFailure) return@withContext Result.failure(res.exceptionOrNull() ?: Exception("Google Sign-In failed"))
+        val localUpdatedAt = prefs.getLong("local_updated_at", 0L)
+        val cloud = cloudSync.downloadSections()
+        if (cloud != null && cloud.second.isNotEmpty() && cloud.first > localUpdatedAt) {
+            withContext(Dispatchers.Main) {
+                applyBackupSections(cloud.second, cloud.first)
+            }
+        } else {
+            syncNow()
+        }
+        Result.success(Unit)
+    }
+
     fun signOutCloud() {
         autoSyncJob?.cancel()
         cloudSync.signOut()

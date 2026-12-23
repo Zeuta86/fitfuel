@@ -39,6 +39,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -291,6 +298,85 @@ fun AccountSyncScreen(repository: FitFuelRepository) {
                                 lineHeight = 17.sp,
                                 color = FitColors.textSecondary
                             )
+
+                            // 1-Tap Google Sign-In (Android Credential Manager)
+                            OutlinedButton(
+                                onClick = {
+                                    val webClientIdRes = context.resources.getIdentifier(
+                                        "default_web_client_id",
+                                        "string",
+                                        context.packageName
+                                    )
+                                    val webClientId = if (webClientIdRes != 0) context.getString(webClientIdRes) else ""
+                                    if (webClientId.isBlank()) {
+                                        feedback = "Enable Google Sign-In in Firebase Auth & update google-services.json to turn on 1-tap Google login."
+                                        return@OutlinedButton
+                                    }
+                                    busy = true
+                                    feedback = null
+                                    scope.launch {
+                                        try {
+                                            val credentialManager = CredentialManager.create(context)
+                                            val googleOption = GetGoogleIdOption.Builder()
+                                                .setFilterByAuthorizedAccounts(false)
+                                                .setServerClientId(webClientId)
+                                                .setAutoSelectEnabled(false)
+                                                .build()
+                                            val request = GetCredentialRequest.Builder()
+                                                .addCredentialOption(googleOption)
+                                                .build()
+                                            val response = credentialManager.getCredential(context = context, request = request)
+                                            val cred = response.credential
+                                            if (cred is CustomCredential && cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                                                val tokenCred = GoogleIdTokenCredential.createFrom(cred.data)
+                                                val res = repository.signInWithGoogleCloud(tokenCred.idToken)
+                                                feedback = res.exceptionOrNull()?.message ?: "Signed in with Google! Syncing..."
+                                            } else {
+                                                feedback = "Could not read Google account credentials."
+                                            }
+                                        } catch (_: GetCredentialCancellationException) {
+                                            feedback = null
+                                        } catch (e: GetCredentialException) {
+                                            feedback = "Google Sign-In unavailable: ${e.localizedMessage ?: "check SHA-1 & Google Auth in Firebase"}."
+                                        } catch (e: Exception) {
+                                            feedback = e.localizedMessage ?: "Google Sign-In failed."
+                                        } finally {
+                                            busy = false
+                                        }
+                                    }
+                                },
+                                enabled = !busy,
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
+                                shape = RoundedCornerShape(50.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(22.dp)
+                                        .clip(CircleShape)
+                                        .background(FitColors.primaryDim),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text("G", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = FitColors.primary)
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = if (busy) "Connecting..." else "Continue with Google",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.sp,
+                                    color = FitColors.textPrimary
+                                )
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                HorizontalDivider(modifier = Modifier.weight(1f), color = FitColors.border)
+                                Text("or with email", fontSize = 10.sp, color = FitColors.textMuted)
+                                HorizontalDivider(modifier = Modifier.weight(1f), color = FitColors.border)
+                            }
+
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
