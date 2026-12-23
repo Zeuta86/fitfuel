@@ -24,8 +24,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
+import androidx.compose.material.icons.rounded.FaceRetouchingNatural
 import androidx.compose.material.icons.rounded.FitnessCenter
-import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Medication
 import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -56,10 +57,12 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.fitfuel.app.data.FitFuelRepository
 import com.fitfuel.app.data.StepCounterManager
+import com.fitfuel.app.ui.components.ApiSettingsDialog
 import com.fitfuel.app.ui.components.RestTimerBar
-import com.fitfuel.app.ui.screens.LibraryScreen
 import com.fitfuel.app.ui.screens.NutritionScreen
 import com.fitfuel.app.ui.screens.ProgressScreen
+import com.fitfuel.app.ui.screens.SkincareScreen
+import com.fitfuel.app.ui.screens.SupplementsScreen
 import com.fitfuel.app.ui.screens.WorkoutsScreen
 import com.fitfuel.app.ui.theme.FitColors
 import com.fitfuel.app.ui.theme.FitFuelTheme
@@ -67,10 +70,11 @@ import com.fitfuel.app.ui.theme.FitFuelThemePreset
 import kotlinx.coroutines.delay
 
 enum class AppTab(val label: String, val icon: ImageVector) {
-    NUTRITION("Nutrition", Icons.Rounded.Restaurant),
+    FOOD("Food", Icons.Rounded.Restaurant),
     WORKOUTS("Workouts", Icons.Rounded.FitnessCenter),
-    PROGRESS("Progress", Icons.AutoMirrored.Rounded.ShowChart),
-    LIBRARY("Library", Icons.Rounded.MenuBook)
+    SKINCARE("Skincare", Icons.Rounded.FaceRetouchingNatural),
+    SUPPS("Supps", Icons.Rounded.Medication),
+    PROGRESS("Progress", Icons.AutoMirrored.Rounded.ShowChart)
 }
 
 class MainActivity : ComponentActivity() {
@@ -131,7 +135,9 @@ private fun openGoogleFitOrHealthConnect(context: Context) {
 
 @Composable
 fun FitFuelApp(repository: FitFuelRepository) {
-    var currentTab by rememberSaveable { mutableStateOf(AppTab.NUTRITION) }
+    var currentTab by rememberSaveable { mutableStateOf(AppTab.FOOD) }
+    var showApiSettings by remember { mutableStateOf(false) }
+    val apiSettings by repository.apiSettings.collectAsState()
     val restTimer by repository.restTimer.collectAsState()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -255,16 +261,32 @@ fun FitFuelApp(repository: FitFuelRepository) {
                 label = "tab_crossfade"
             ) { tab ->
                 when (tab) {
-                    AppTab.NUTRITION -> NutritionScreen(
+                    AppTab.FOOD -> NutritionScreen(
                         repository = repository,
                         onRequestStepPermission = requestStepPermission,
-                        onOpenFitApp = { openGoogleFitOrHealthConnect(context) }
+                        onOpenFitApp = { openGoogleFitOrHealthConnect(context) },
+                        onOpenApiSettings = { showApiSettings = true }
                     )
-                    AppTab.WORKOUTS -> WorkoutsScreen(repository = repository)
+                    AppTab.WORKOUTS -> WorkoutsScreen(
+                        repository = repository,
+                        onOpenApiSettings = { showApiSettings = true }
+                    )
+                    AppTab.SKINCARE -> SkincareScreen(repository = repository)
+                    AppTab.SUPPS -> SupplementsScreen(repository = repository)
                     AppTab.PROGRESS -> ProgressScreen(repository = repository)
-                    AppTab.LIBRARY -> LibraryScreen(repository = repository)
                 }
             }
         }
+    }
+
+    if (showApiSettings) {
+        ApiSettingsDialog(
+            current = apiSettings,
+            onDismiss = { showApiSettings = false },
+            onSave = { gKey, gModel, uKey, edbUrl ->
+                repository.saveApiSettings(gKey, gModel, uKey, edbUrl)
+                showApiSettings = false
+            }
+        )
     }
 }

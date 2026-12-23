@@ -1,0 +1,32 @@
+{
+  "attribution": "RepDB Free Exercise Dataset (https://repdb.app) — static open exercise dataset",
+  "exercises": [
+    {
+      "id": "repdb_barbell_rdl",
+      "name": "Barbell Romanian Deadlift",
+      "primaryMuscles": ["Hamstrings", "Glutes"],
+      "secondaryMuscles": ["Lower Back", "Forearms"],
+      "equipment": "Barbell",
+      "instructions": "Hinge at the hips with a flat back, lower the bar along your shins until a hamstring stretch, then drive hips forward to stand.",
+      "image": "romanian_deadlift_512.png"
+    },
+    {
+      "id": "repdb_db_goblet_squat",
+      "name": "Dumbbell Goblet Squat",
+      "primaryMuscles": ["Legs"],
+      "secondaryMuscles": ["Core", "Glutes"],
+      "equipment": "Dumbbell",
+      "instructions": "Hold a dumbbell vertically at chest height, keep chest upright, squat deep between knees, and stand through mid-foot.",
+      "image": "goblet_squat_512.png"
+    },
+    {
+      "id": "repdb_cable_fly",
+      "name": "Low-to-High Cable Fly",
+      "primaryMuscles": ["Chest"],
+      "secondaryMuscles": ["Shoulders"],
+      "equipment": "Cable",
+      "instructions": "Set pulleys low, keep slight elbow bend, sweep hands up and together at upper-chest height with controlled eccentric.",
+      "image": "low_high_fly_512.png"
+    }
+  ]
+}

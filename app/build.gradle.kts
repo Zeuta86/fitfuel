@@ -1,7 +1,30 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// Load optional .env file locally (never committed) without failing when absent
+val dotEnv = Properties().apply {
+    val f = rootProject.file(".env")
+    if (f.exists()) {
+        f.readLines().forEach { line ->
+            val trimmed = line.trim()
+            if (trimmed.isNotEmpty() && !trimmed.startsWith("#") && trimmed.contains("=")) {
+                val idx = trimmed.indexOf("=")
+                val key = trimmed.substring(0, idx).trim()
+                val value = trimmed.substring(idx + 1).trim().removeSurrounding("\"")
+                setProperty(key, value)
+            }
+        }
+    }
+}
+
+fun envOrDotEnv(key: String, defaultValue: String = ""): String {
+    val v = System.getenv(key)?.takeIf { it.isNotBlank() } ?: dotEnv.getProperty(key, defaultValue)
+    return v.replace("\\", "\\\\").replace("\"", "\\\"")
 }
 
 android {
@@ -12,12 +35,18 @@ android {
         applicationId = "com.fitfuel.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 6
+        versionName = "1.4.0"
 
         vectorDrawables {
             useSupportLibrary = true
         }
+
+        buildConfigField("String", "GEMINI_API_KEY", "\"${envOrDotEnv("GEMINI_API_KEY")}\"")
+        buildConfigField("String", "GEMINI_MODEL", "\"${envOrDotEnv("GEMINI_MODEL", "gemini-2.0-flash")}\"")
+        buildConfigField("String", "USDA_FDC_API_KEY", "\"${envOrDotEnv("USDA_FDC_API_KEY")}\"")
+        buildConfigField("String", "EXERCISEDB_BASE_URL", "\"${envOrDotEnv("EXERCISEDB_BASE_URL")}\"")
+        buildConfigField("String", "OPEN_FACTS_USER_AGENT", "\"${envOrDotEnv("OPEN_FACTS_USER_AGENT", "FitFuel/1.4.0 (Android; offline-first wellness tracker)")}\"")
     }
 
     signingConfigs {
@@ -71,6 +100,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {

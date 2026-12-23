@@ -21,7 +21,7 @@ data class UiPreferences(
 )
 
 data class StepEntry(
-    val date: String,         // yyyy-MM-dd
+    val date: String,
     val steps: Int,
     val goal: Int
 )
@@ -30,18 +30,28 @@ data class FoodItem(
     val id: Long = 0,
     val name: String,
     val category: String,
-    val servingLabel: String, // e.g., "100 g" or "1 large egg (50 g)"
-    val servingGrams: Float,  // base unit weight in grams
-    val calories: Int,        // per serving
-    val proteinG: Float,      // per serving
-    val carbsG: Float,        // per serving
-    val fatG: Float,          // per serving
-    val isCustom: Boolean = false
+    val servingLabel: String,
+    val servingGrams: Float,
+    val calories: Int,
+    val proteinG: Float,
+    val carbsG: Float,
+    val fatG: Float,
+    val isCustom: Boolean = false,
+    val source: String = "seed",          // seed | indian_homemade | usda_fdc | off | custom
+    val externalId: String = "",
+    val katoriGrams: Float = 150f,
+    val servingUnit: String = "g",        // g | katori | piece | ml
+    val micronutrientsJson: String = "",
+    val nutriscore: String = "",
+    val novaGroup: Int = 0,
+    val additives: String = "",
+    val allergens: String = "",
+    val barcode: String = ""
 )
 
 data class MealEntry(
     val id: Long = 0,
-    val date: String,         // yyyy-MM-dd
+    val date: String,
     val mealType: MealType,
     val foodName: String,
     val grams: Float,
@@ -59,12 +69,36 @@ data class DailyNutritionSummary(
     val fatG: Float
 )
 
+data class ParsedMealIntent(
+    val query: String,
+    val amountValue: Float,
+    val amountUnit: String                // katori | g | piece | ml
+)
+
+data class ResolvedMealSuggestion(
+    val intent: ParsedMealIntent,
+    val matchedFood: FoodItem,
+    val computedGrams: Float,
+    val computedCalories: Int,
+    val computedProteinG: Float,
+    val computedCarbsG: Float,
+    val computedFatG: Float
+)
+
 data class ExerciseItem(
     val id: Long = 0,
     val name: String,
     val muscleGroup: String,
     val equipment: String,
-    val isCustom: Boolean = false
+    val isCustom: Boolean = false,
+    val source: String = "seed",          // seed | repdb | movekit | exercisedb | custom
+    val externalId: String = "",
+    val secondaryMuscles: String = "",
+    val aliases: String = "",
+    val instructions: String = "",
+    val imageRef: String = "",
+    val mediaUrl: String = "",
+    val attribution: String = ""
 )
 
 data class WorkoutRoutine(
@@ -105,7 +139,7 @@ data class WorkoutSetLog(
 
 data class WorkoutSession(
     val id: Long = 0,
-    val date: String,         // yyyy-MM-dd
+    val date: String,
     val routineName: String,
     val durationMinutes: Int,
     val totalVolumeKg: Float,
@@ -114,7 +148,7 @@ data class WorkoutSession(
 
 data class WeightEntry(
     val id: Long = 0,
-    val date: String,         // yyyy-MM-dd
+    val date: String,
     val weightKg: Float
 )
 
@@ -137,4 +171,84 @@ data class RestTimerState(
     val totalSeconds: Int = 90,
     val isRunning: Boolean = false,
     val isVisible: Boolean = false
+)
+
+// --- Module 3: Skincare & Ingredient Analysis ---
+data class SkincareRule(
+    val id: String,
+    val ingredientKey: String,
+    val displayName: String,
+    val synonyms: List<String>,
+    val typicalRange: String,
+    val irritationRisk: String,
+    val conflicts: List<String>,
+    val notes: String
+)
+
+data class SkincareProduct(
+    val id: Long = 0,
+    val barcode: String = "",
+    val brand: String = "",
+    val name: String,
+    val inciRaw: String,
+    val allergens: String = "",
+    val labels: String = "",
+    val source: String = "manual",        // obf | manual | ocr_paste
+    val routineSlot: String = "PM",       // AM | PM | BOTH
+    val matchedRuleIds: List<String> = emptyList()
+)
+
+data class SkincareConflict(
+    val firstProduct: String,
+    val firstActive: String,
+    val secondProduct: String,
+    val secondActive: String,
+    val detail: String
+)
+
+data class SkincareAnalysisResult(
+    val matchedRulesByProduct: Map<Long, List<SkincareRule>>,
+    val conflicts: List<SkincareConflict>,
+    val summaryText: String,
+    val usedLlm: Boolean
+)
+
+// --- Module 4: Supplements & Health Facts ---
+data class SupplementEntry(
+    val id: Long = 0,
+    val name: String,
+    val form: String = "",
+    val doseAmount: Float = 0f,
+    val doseUnit: String = "mg",
+    val timing: String = "Morning",
+    val source: String = "manual",        // manual | dsld
+    val dsldId: String = "",
+    val isUsRef: Boolean = false,
+    val notes: String = ""
+)
+
+data class NihOdsSheet(
+    val resourceName: String,
+    val title: String,
+    val plainText: String,
+    val sourceUrl: String,
+    val fetchedAt: Long = System.currentTimeMillis()
+)
+
+data class DsldLabelRecord(
+    val id: String,
+    val productName: String,
+    val brand: String,
+    val servingSize: String,
+    val ingredientsSummary: String,
+    val statements: String,
+    val isUsMarketed: Boolean = true
+)
+
+data class SupplementQaEntry(
+    val id: Long = 0,
+    val question: String,
+    val answer: String,
+    val citations: String,
+    val usedLlm: Boolean = false
 )

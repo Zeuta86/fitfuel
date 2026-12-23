@@ -1,0 +1,116 @@
+{
+  "version": "1.0.0",
+  "disclaimer": "Educational reference rules only—not medical advice. Consult a dermatologist for persistent irritation, allergies, or prescription actives.",
+  "rules": [
+    {
+      "id": "retinoid",
+      "ingredient_key": "retinol",
+      "display_name": "Retinoids (Retinol / Retinal / Adapalene)",
+      "synonyms": ["retinol", "retinaldehyde", "retinal", "retinyl palmitate", "adapalene", "tretinoin", "granactive retinoid", "hydroxypinacolone retinoate"],
+      "typical_range": "0.025% – 1.0% OTC (Rx varies)",
+      "irritation_risk": "High",
+      "conflicts": ["aha", "bha", "benzoyl_peroxide", "vitamin_c_low_ph"],
+      "notes": "Introduce slowly (2–3 nights/week). Pair with moisturizer and daily broad-spectrum sunscreen. Avoid layering strong exfoliating acids or benzoyl peroxide in the same routine unless directed by a dermatologist."
+    },
+    {
+      "id": "aha",
+      "ingredient_key": "aha",
+      "display_name": "AHAs (Glycolic / Lactic / Mandelic Acid)",
+      "synonyms": ["glycolic acid", "lactic acid", "mandelic acid"],
+      "typical_range": "5% – 10% leave-on",
+      "irritation_risk": "Moderate–High",
+      "conflicts": ["retinoid", "bha", "benzoyl_peroxide", "vitamin_c_low_ph"],
+      "notes": "Chemical exfoliants that increase sun sensitivity. Avoid stacking multiple strong acids together; separate from retinoids on alternate nights."
+    },
+    {
+      "id": "bha",
+      "ingredient_key": "bha",
+      "display_name": "BHA (Salicylic Acid)",
+      "synonyms": ["salicylic acid", "betaine salicylate", "willow bark"],
+      "typical_range": "0.5% – 2%",
+      "irritation_risk": "Moderate",
+      "conflicts": ["retinoid", "aha", "benzoyl_peroxide"],
+      "notes": "Oil-soluble exfoliant for clogged pores. Alternating nights with retinoids reduces dryness and barrier irritation."
+    },
+    {
+      "id": "vitamin_c_low_ph",
+      "ingredient_key": "vitamin_c",
+      "display_name": "Vitamin C (L-Ascorbic Acid)",
+      "synonyms": ["ascorbic acid", "l-ascorbic acid"],
+      "typical_range": "10% – 20%",
+      "irritation_risk": "Moderate",
+      "conflicts": ["retinoid", "aha", "benzoyl_peroxide"],
+      "notes": "Commonly used in AM routines under sunscreen. Low-pH L-ascorbic acid can sting when layered with strong acids or retinoids; benzoyl peroxide may oxidize vitamin C."
+    },
+    {
+      "id": "benzoyl_peroxide",
+      "ingredient_key": "benzoyl_peroxide",
+      "display_name": "Benzoyl Peroxide",
+      "synonyms": ["benzoyl peroxide"],
+      "typical_range": "2.5% – 5%",
+      "irritation_risk": "High",
+      "conflicts": ["retinoid", "aha", "bha", "vitamin_c_low_ph"],
+      "notes": "Can cause significant dryness and bleaching of fabrics. Often best used as a short-contact wash or in a separate routine from retinoids and vitamin C."
+    },
+    {
+      "id": "niacinamide",
+      "ingredient_key": "niacinamide",
+      "display_name": "Niacinamide (Vitamin B3)",
+      "synonyms": ["niacinamide", "nicotinamide"],
+      "typical_range": "2% – 5% (up to 10%)",
+      "irritation_risk": "Low",
+      "conflicts": [],
+      "notes": "Generally gentle and compatible with most actives including retinoids, hyaluronic acid, and ceramides. High percentages (10%+) may irritate sensitive skin."
+    },
+    {
+      "id": "azelaic_acid",
+      "ingredient_key": "azelaic_acid",
+      "display_name": "Azelaic Acid",
+      "synonyms": ["azelaic acid", "potassium azeloyl diglycinate"],
+      "typical_range": "5% – 10% OTC (15–20% Rx)",
+      "irritation_risk": "Low–Moderate",
+      "conflicts": ["aha", "bha"],
+      "notes": "Helpful for uneven tone and redness; can mildly tingle when combined with strong exfoliants."
+    },
+    {
+      "id": "hyaluronic_acid",
+      "ingredient_key": "hyaluronic_acid",
+      "display_name": "Hyaluronic Acid / Humectants",
+      "synonyms": ["hyaluronic acid", "sodium hyaluronate", "hydrolyzed hyaluronic acid", "glycerin", "panthenol"],
+      "typical_range": "0.1% – 2%",
+      "irritation_risk": "Low",
+      "conflicts": [],
+      "notes": "Safe barrier-supporting hydrator; apply on slightly damp skin and seal with a moisturizer."
+    },
+    {
+      "id": "ceramides",
+      "ingredient_key": "ceramides",
+      "display_name": "Ceramides",
+      "synonyms": ["ceramide np", "ceramide ap", "ceramide eop", "ceramide"],
+      "typical_range": "Formulation dependent",
+      "irritation_risk": "Low",
+      "conflicts": [],
+      "notes": "Supports the skin barrier and pairs well alongside retinoids and exfoliating acids."
+    },
+    {
+      "id": "fragrance",
+      "ingredient_key": "fragrance",
+      "display_name": "Added Fragrance / Essential Oils",
+      "synonyms": ["parfum", "fragrance", "linalool", "limonene", "geraniol", "citronellol", "eugenol", "lavender oil", "peppermint oil"],
+      "typical_range": "Leave-on sensitizer",
+      "irritation_risk": "Moderate (sensitive skin)",
+      "conflicts": [],
+      "notes": "Common trigger for stinging or contact dermatitis, especially when paired with compromised barrier or retinoids."
+    },
+    {
+      "id": "alcohol_denat",
+      "ingredient_key": "alcohol_denat",
+      "display_name": "Drying Alcohol (Alcohol Denat.)",
+      "synonyms": ["alcohol denat", "alcohol denat.", "sd alcohol", "isopropyl alcohol"],
+      "typical_range": "Solvent",
+      "irritation_risk": "Moderate (dry/sensitive)",
+      "conflicts": ["retinoid"],
+      "notes": "Different from fatty alcohols (cetyl/cetearyl). Can increase dryness alongside retinoids or benzoyl peroxide."
+    }
+  ]
+}

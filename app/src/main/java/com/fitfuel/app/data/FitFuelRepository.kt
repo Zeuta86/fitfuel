@@ -1,6 +1,19 @@
 package com.fitfuel.app.data
 
 import android.content.Context
+import com.fitfuel.app.data.core.ApiKeyStore
+import com.fitfuel.app.data.core.ApiResult
+import com.fitfuel.app.data.core.ApiSettings
+import com.fitfuel.app.data.core.JsonAssetLoader
+import com.fitfuel.app.data.remote.ExerciseDatasetAdapters
+import com.fitfuel.app.data.remote.GeminiClient
+import com.fitfuel.app.data.remote.NihDsldClient
+import com.fitfuel.app.data.remote.NihOdsClient
+import com.fitfuel.app.data.remote.OpenBeautyFactsClient
+import com.fitfuel.app.data.remote.OpenFoodFactsClient
+import com.fitfuel.app.data.remote.UsdaFdcClient
+import com.fitfuel.app.data.rules.SkincareRuleEngine
+import com.fitfuel.app.data.rules.SupplementContextBuilder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -8,21 +21,22 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.max
 import kotlin.math.roundToInt
 
 class FitFuelRepository(context: Context) {
-    private val db = FitFuelDatabase(context.applicationContext)
-    private val prefs = context.applicationContext.getSharedPreferences("fitfuel_prefs", Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val db = FitFuelDatabase(appContext)
+    private val keyStore = ApiKeyStore(appContext)
+    private val prefs = appContext.getSharedPreferences("fitfuel_prefs", Context.MODE_PRIVATE)
     private val dateFormatter = DateTimeFormatter.ISO_LOCAL_DATE
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    @Volatile
-    private var lastStepPersistMillis = 0L
-    @Volatile
-    private var pendingStepPersist = false
+    @Volatile private var lastStepPersistMillis = 0L
+    @Volatile private var pendingStepPersist = false
 
     private val _selectedDate = MutableStateFlow(todayString())
     val selectedDate: StateFlow<String> = _selectedDate.asStateFlow()
@@ -32,6 +46,9 @@ class FitFuelRepository(context: Context) {
 
     private val _uiPrefs = MutableStateFlow(loadUiPrefs())
     val uiPrefs: StateFlow<UiPreferences> = _uiPrefs.asStateFlow()
+
+    private val _apiSettings = MutableStateFlow(keyStore.load())
+    val apiSettings: StateFlow<ApiSettings> = _apiSettings.asStateFlow()
 
     private val _foods = MutableStateFlow<List<FoodItem>>(emptyList())
     val foods: StateFlow<List<FoodItem>> = _foods.asStateFlow()
@@ -75,6 +92,26 @@ class FitFuelRepository(context: Context) {
     private val _restTimer = MutableStateFlow(RestTimerState())
     val restTimer: StateFlow<RestTimerState> = _restTimer.asStateFlow()
 
+    // Module 3: Skincare
+    private val _skincareRules = MutableStateFlow<List<SkincareRule>>(emptyList())
+    val skincareRules: StateFlow<List<SkincareRule>> = _skincareRules.asStateFlow()
+
+    private val _skincareProducts = MutableStateFlow<List<SkincareProduct>>(emptyList())
+    val skincareProducts: StateFlow<List<SkincareProduct>> = _skincareProducts.asStateFlow()
+
+    // Module 4: Supplements
+    private val _supplements = MutableStateFlow<List<SupplementEntry>>(emptyList())
+    val supplements: StateFlow<List<SupplementEntry>> = _supplements.asStateFlow()
+
+    private val _nihOdsSheets = MutableStateFlow<List<NihOdsSheet>>(emptyList())
+    val nihOdsSheets: StateFlow<List<NihOdsSheet>> = _nihOdsSheets.asStateFlow()
+
+    private val _dsldLabels = MutableStateFlow<List<DsldLabelRecord>>(emptyList())
+    val dsldLabels: StateFlow<List<DsldLabelRecord>> = _dsldLabels.asStateFlow()
+
+    private val _supplementQaLogs = MutableStateFlow<List<SupplementQaEntry>>(emptyList())
+    val supplementQaLogs: StateFlow<List<SupplementQaEntry>> = _supplementQaLogs.asStateFlow()
+
     private var nextSetTempId = 1L
 
     init {
@@ -95,6 +132,11 @@ class FitFuelRepository(context: Context) {
         stepGoal = prefs.getInt("step_goal", 8000),
         displayName = prefs.getString("display_name", "") ?: ""
     )
+
+    fun saveApiSettings(geminiKey: String, geminiModel: String, usdaKey: String, exerciseDbUrl: String) {
+        keyStore.save(geminiKey, geminiModel, usdaKey, exerciseDbUrl)
+        _apiSettings.value = keyStore.load()
+    }
 
     fun saveGoals(goals: DailyGoals) {
         val clean = DailyGoals(
@@ -125,7 +167,6 @@ class FitFuelRepository(context: Context) {
             .putString("display_name", updated.displayName)
             .apply()
         _uiPrefs.value = updated
-        // Update today's stored goal so charts reflect latest target
         val today = todayString()
         val currentSteps = db.getStepsForDate(today, updated.stepGoal).steps
         db.upsertSteps(today, currentSteps, updated.stepGoal)
@@ -139,6 +180,12 @@ class FitFuelRepository(context: Context) {
         _routines.value = db.getAllRoutines()
         _sessions.value = db.getAllWorkoutSessions()
         _weights.value = db.getWeightEntries()
+        _skincareRules.value = db.getAllSkincareRules()
+        _skincareProducts.value = db.getAllSkincareProducts()
+        _supplements.value = db.getAllSupplements()
+        _nihOdsSheets.value = db.getAllNihOdsSheets()
+        _dsldLabels.value = db.getAllDsldLabels()
+        _supplementQaLogs.value = db.getSupplementQaLogs()
         refreshNutrition()
         refreshSteps()
         refreshStreak()
@@ -146,9 +193,7 @@ class FitFuelRepository(context: Context) {
 
     fun refreshNutrition() {
         _mealEntries.value = db.getMealsForDate(_selectedDate.value)
-        val last7Days = (6 downTo 0).map { offset ->
-            LocalDate.now().minusDays(offset.toLong()).format(dateFormatter)
-        }
+        val last7Days = (6 downTo 0).map { LocalDate.now().minusDays(it.toLong()).format(dateFormatter) }
         _weeklyCalories.value = db.getRecentDailySummaries(last7Days)
         refreshStreak()
     }
@@ -157,9 +202,7 @@ class FitFuelRepository(context: Context) {
         val goal = _uiPrefs.value.stepGoal
         val today = todayString()
         _todaySteps.value = db.getStepsForDate(today, goal).steps
-        val last7Days = (6 downTo 0).map { offset ->
-            LocalDate.now().minusDays(offset.toLong()).format(dateFormatter)
-        }
+        val last7Days = (6 downTo 0).map { LocalDate.now().minusDays(it.toLong()).format(dateFormatter) }
         _weeklySteps.value = db.getStepEntries(last7Days, goal)
     }
 
@@ -168,16 +211,11 @@ class FitFuelRepository(context: Context) {
         activeDates.addAll(db.getAllDatesWithMeals())
         activeDates.addAll(_sessions.value.map { it.date })
         val stepThreshold = (_uiPrefs.value.stepGoal * 0.5f).roundToInt()
-        _weeklySteps.value.filter { it.steps >= stepThreshold && it.steps > 0 }.forEach {
-            activeDates.add(it.date)
-        }
+        _weeklySteps.value.filter { it.steps >= stepThreshold && it.steps > 0 }.forEach { activeDates.add(it.date) }
 
         var streak = 0
         var day = LocalDate.now()
-        // If today has no log yet, still check streak ending yesterday
-        if (!activeDates.contains(day.format(dateFormatter))) {
-            day = day.minusDays(1)
-        }
+        if (!activeDates.contains(day.format(dateFormatter))) day = day.minusDays(1)
         while (activeDates.contains(day.format(dateFormatter))) {
             streak++
             day = day.minusDays(1)
@@ -185,7 +223,7 @@ class FitFuelRepository(context: Context) {
         _streakDays.value = streak
     }
 
-    // Step Counter Sensor State
+    // Step Counter
     fun setStepSensorState(available: Boolean, permissionGranted: Boolean) {
         _hasStepSensor.value = available
         _stepPermissionGranted.value = permissionGranted
@@ -196,38 +234,16 @@ class FitFuelRepository(context: Context) {
         val savedDate = prefs.getString("step_sensor_date", null)
         val lastRaw = prefs.getLong("step_last_raw", -1L)
         if (lastRaw < 0L) {
-            // First ever reading: store baseline without adding old pre-install boot steps
-            prefs.edit()
-                .putString("step_sensor_date", today)
-                .putLong("step_last_raw", rawCumulativeSinceBoot)
-                .apply()
+            prefs.edit().putString("step_sensor_date", today).putLong("step_last_raw", rawCumulativeSinceBoot).apply()
             return
         }
-        val delta = if (rawCumulativeSinceBoot >= lastRaw) {
-            rawCumulativeSinceBoot - lastRaw
-        } else {
-            // Device rebooted since last reading
-            rawCumulativeSinceBoot
-        }
-        prefs.edit()
-            .putString("step_sensor_date", today)
-            .putLong("step_last_raw", rawCumulativeSinceBoot)
-            .apply()
-
+        val delta = if (rawCumulativeSinceBoot >= lastRaw) rawCumulativeSinceBoot - lastRaw else rawCumulativeSinceBoot
+        prefs.edit().putString("step_sensor_date", today).putLong("step_last_raw", rawCumulativeSinceBoot).apply()
         if (delta > 0L) {
-            val baseSteps = if (savedDate != null && savedDate != today) {
-                db.getStepsForDate(today, _uiPrefs.value.stepGoal).steps
-            } else {
-                _todaySteps.value
-            }
-            val next = (baseSteps + delta.coerceAtMost(100_000L).toInt()).coerceAtLeast(0)
-            _todaySteps.value = next
+            val baseSteps = if (savedDate != null && savedDate != today) db.getStepsForDate(today, _uiPrefs.value.stepGoal).steps else _todaySteps.value
+            _todaySteps.value = (baseSteps + delta.coerceAtMost(100_000L).toInt()).coerceAtLeast(0)
             pendingStepPersist = true
-            val now = System.currentTimeMillis()
-            // Throttle SQLite writes to at most once every 5s while walking (flushed immediately on pause)
-            if (now - lastStepPersistMillis >= 5000L) {
-                flushPendingSteps()
-            }
+            if (System.currentTimeMillis() - lastStepPersistMillis >= 5000L) flushPendingSteps()
         }
     }
 
@@ -240,9 +256,7 @@ class FitFuelRepository(context: Context) {
         val today = todayString()
         ioScope.launch {
             db.upsertSteps(today, stepsSnapshot, goalSnapshot)
-            val last7Days = (6 downTo 0).map { offset ->
-                LocalDate.now().minusDays(offset.toLong()).format(dateFormatter)
-            }
+            val last7Days = (6 downTo 0).map { LocalDate.now().minusDays(it.toLong()).format(dateFormatter) }
             _weeklySteps.value = db.getStepEntries(last7Days, goalSnapshot)
             refreshStreak()
         }
@@ -251,8 +265,7 @@ class FitFuelRepository(context: Context) {
     fun addManualSteps(delta: Int) {
         val today = todayString()
         val goal = _uiPrefs.value.stepGoal
-        val current = db.getStepsForDate(today, goal).steps
-        val next = (current + delta).coerceAtLeast(0)
+        val next = (db.getStepsForDate(today, goal).steps + delta).coerceAtLeast(0)
         db.upsertSteps(today, next, goal)
         refreshSteps()
         refreshStreak()
@@ -260,8 +273,7 @@ class FitFuelRepository(context: Context) {
 
     fun setStepsForToday(steps: Int) {
         val today = todayString()
-        val goal = _uiPrefs.value.stepGoal
-        db.upsertSteps(today, steps.coerceAtLeast(0), goal)
+        db.upsertSteps(today, steps.coerceAtLeast(0), _uiPrefs.value.stepGoal)
         refreshSteps()
         refreshStreak()
     }
@@ -279,8 +291,7 @@ class FitFuelRepository(context: Context) {
     }
 
     fun shiftSelectedDate(deltaDays: Long) {
-        val current = LocalDate.parse(_selectedDate.value, dateFormatter)
-        _selectedDate.value = current.plusDays(deltaDays).format(dateFormatter)
+        _selectedDate.value = LocalDate.parse(_selectedDate.value, dateFormatter).plusDays(deltaDays).format(dateFormatter)
         refreshNutrition()
     }
 
@@ -289,10 +300,16 @@ class FitFuelRepository(context: Context) {
         refreshNutrition()
     }
 
-    // Foods & Meals
+    // --- Module 1: Foods, OFF, USDA FDC & NL Meal Parser ---
     fun addCustomFood(food: FoodItem) {
-        db.insertFood(food.copy(isCustom = true))
+        db.insertFood(food.copy(isCustom = true, source = "custom"))
         _foods.value = db.getAllFoods()
+    }
+
+    fun saveImportedFood(food: FoodItem): Long {
+        val id = db.insertFood(food)
+        _foods.value = db.getAllFoods()
+        return id
     }
 
     fun deleteFood(id: Long) {
@@ -338,15 +355,181 @@ class FitFuelRepository(context: Context) {
         refreshNutrition()
     }
 
-    // Exercises & Routines
+    suspend fun lookupOffBarcode(barcode: String): ApiResult<FoodItem> = withContext(Dispatchers.IO) {
+        val clean = barcode.trim()
+        if (clean.isNotEmpty()) {
+            db.getCachedFoodBarcode(clean)?.let { cachedJson ->
+                val parsed = OpenFoodFactsClient.parseProductResponse(cachedJson, clean)
+                if (parsed is ApiResult.Success) return@withContext ApiResult.Success(parsed.data, fromCache = true)
+            }
+        }
+        when (val res = OpenFoodFactsClient.lookupBarcode(clean, _apiSettings.value.userAgent)) {
+            is ApiResult.Success -> {
+                val (item, rawJson) = res.data
+                if (item.barcode.isNotBlank()) db.cacheFoodBarcode(item.barcode, "off", rawJson)
+                ApiResult.Success(item)
+            }
+            is ApiResult.InvalidCode -> res
+            is ApiResult.Offline -> res
+            is ApiResult.RateLimited -> res
+            is ApiResult.Error -> res
+        }
+    }
+
+    fun loadOffFixture(valid: Boolean): ApiResult<FoodItem> {
+        val path = if (valid) "data/fixtures/off_sample_ok.json" else "data/fixtures/off_sample_invalid.json"
+        return OpenFoodFactsClient.parseProductResponse(JsonAssetLoader.readAssetText(appContext, path))
+    }
+
+    suspend fun searchUsdaFoods(query: String): ApiResult<List<FoodItem>> = withContext(Dispatchers.IO) {
+        UsdaFdcClient.searchFoods(query, _apiSettings.value.effectiveUsdaKey)
+    }
+
+    fun loadUsdaFixture(): ApiResult<List<FoodItem>> {
+        val raw = JsonAssetLoader.readAssetText(appContext, "data/fixtures/usda_sample.json")
+        return UsdaFdcClient.parseFoodsJson(raw)
+    }
+
+    suspend fun importFoodsText(rawText: String, isCsv: Boolean): ApiResult<Int> = withContext(Dispatchers.IO) {
+        val parsed = if (isCsv) UsdaFdcClient.parseFoodsCsv(rawText) else UsdaFdcClient.parseFoodsJson(rawText)
+        when (parsed) {
+            is ApiResult.Success -> {
+                val added = db.upsertFoodsBulk(parsed.data)
+                _foods.value = db.getAllFoods()
+                ApiResult.Success(added)
+            }
+            is ApiResult.InvalidCode -> parsed
+            is ApiResult.Offline -> parsed
+            is ApiResult.RateLimited -> parsed
+            is ApiResult.Error -> parsed
+        }
+    }
+
+    /**
+     * Parses free-text meal descriptions using Gemini (when key set) or a local regex fallback,
+     * then matches items strictly against SQLite and computes ALL calories/macros in Kotlin.
+     */
+    suspend fun parseAndMatchMealText(text: String): Pair<List<ResolvedMealSuggestion>, String> = withContext(Dispatchers.IO) {
+        val settings = _apiSettings.value
+        val intentsResult = if (settings.hasGeminiKey) GeminiClient.parseMealText(settings, text) else null
+        val (intents, modeNote) = when (intentsResult) {
+            is ApiResult.Success -> intentsResult.data to "Parsed by Gemini · numbers computed locally from SQLite"
+            else -> parseMealTextOffline(text) to if (settings.hasGeminiKey) "Fallback local parser · numbers from SQLite" else "Offline local parser · numbers from SQLite"
+        }
+        val catalog = _foods.value
+        val resolved = intents.mapNotNull { intent ->
+            val matched = findBestFoodMatch(intent.query, catalog) ?: return@mapNotNull null
+            val grams = when (intent.amountUnit.lowercase()) {
+                "katori", "bowl" -> intent.amountValue * matched.katoriGrams.coerceAtLeast(50f)
+                "piece", "roti", "phulka", "paratha", "egg", "idli", "dosa" -> intent.amountValue * matched.servingGrams.coerceAtLeast(15f)
+                "ml" -> intent.amountValue
+                else -> if (intent.amountValue <= 6f && matched.servingGrams > 15f) intent.amountValue * matched.servingGrams else intent.amountValue
+            }.coerceAtLeast(1f)
+            val ratio = grams / matched.servingGrams.coerceAtLeast(1f)
+            ResolvedMealSuggestion(
+                intent = intent,
+                matchedFood = matched,
+                computedGrams = grams,
+                computedCalories = (matched.calories * ratio).roundToInt(),
+                computedProteinG = matched.proteinG * ratio,
+                computedCarbsG = matched.carbsG * ratio,
+                computedFatG = matched.fatG * ratio
+            )
+        }
+        resolved to modeNote
+    }
+
+    private fun parseMealTextOffline(text: String): List<ParsedMealIntent> {
+        val chunks = text.split(Regex("[,;\\n]|\\band\\b|\\+", RegexOption.IGNORE_CASE))
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+        val pattern = Regex("^(\\d+(?:\\.\\d+)?)\\s*(katori|bowl|g|gm|grams|ml|piece|roti|phulka|paratha|idli|dosa|eggs?)?\\s*(.*)$", RegexOption.IGNORE_CASE)
+        return chunks.mapNotNull { chunk ->
+            val m = pattern.find(chunk)
+            if (m != null) {
+                val qty = m.groupValues[1].toFloatOrNull() ?: 1f
+                val unit = m.groupValues[2].lowercase().ifEmpty { "piece" }
+                val q = m.groupValues[3].trim().ifEmpty { chunk }
+                ParsedMealIntent(q, qty, unit)
+            } else {
+                ParsedMealIntent(chunk, 1f, "katori")
+            }
+        }
+    }
+
+    private fun findBestFoodMatch(query: String, catalog: List<FoodItem>): FoodItem? {
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) return null
+        val tokens = q.split(Regex("\\s+")).filter { it.length >= 2 }
+        return catalog.maxByOrNull { f ->
+            val name = f.name.lowercase()
+            var score = 0
+            if (name == q) score += 100
+            if (name.contains(q)) score += 40
+            if (f.source == "indian_homemade") score += 8
+            tokens.forEach { t -> if (name.contains(t)) score += 12 }
+            score
+        }?.takeIf { f ->
+            val name = f.name.lowercase()
+            name.contains(q) || tokens.any { name.contains(it) }
+        }
+    }
+
+    // --- Module 2: Exercises, Datasets & Routines ---
     fun addCustomExercise(name: String, muscleGroup: String, equipment: String) {
-        db.insertExercise(ExerciseItem(name = name, muscleGroup = muscleGroup, equipment = equipment, isCustom = true))
+        db.insertExercise(ExerciseItem(name = name, muscleGroup = muscleGroup, equipment = equipment, isCustom = true, source = "custom"))
         _exercises.value = db.getAllExercises()
     }
 
     fun deleteExercise(id: Long) {
         db.deleteExercise(id)
         _exercises.value = db.getAllExercises()
+    }
+
+    suspend fun importExerciseDataset(source: String, rawText: String, isCsv: Boolean = false): ApiResult<Int> = withContext(Dispatchers.IO) {
+        val parsed = when (source) {
+            "repdb" -> ExerciseDatasetAdapters.parseRepDbJson(rawText)
+            "movekit" -> if (isCsv) ExerciseDatasetAdapters.parseMoveKitCsv(rawText) else ExerciseDatasetAdapters.parseMoveKitJson(rawText)
+            "exercisedb" -> ExerciseDatasetAdapters.parseExerciseDbJson(rawText)
+            else -> ApiResult.InvalidCode("Unknown exercise dataset source.")
+        }
+        when (parsed) {
+            is ApiResult.Success -> {
+                val added = db.upsertExercisesBulk(parsed.data)
+                _exercises.value = db.getAllExercises()
+                ApiResult.Success(added)
+            }
+            is ApiResult.InvalidCode -> parsed
+            is ApiResult.Offline -> parsed
+            is ApiResult.RateLimited -> parsed
+            is ApiResult.Error -> parsed
+        }
+    }
+
+    suspend fun loadExerciseFixtures(): Int = withContext(Dispatchers.IO) {
+        var added = 0
+        val rep = ExerciseDatasetAdapters.parseRepDbJson(JsonAssetLoader.readAssetText(appContext, "data/fixtures/repdb_sample.json"))
+        if (rep is ApiResult.Success) added += db.upsertExercisesBulk(rep.data)
+        val mk = ExerciseDatasetAdapters.parseMoveKitJson(JsonAssetLoader.readAssetText(appContext, "data/fixtures/movekit_sample.json"))
+        if (mk is ApiResult.Success) added += db.upsertExercisesBulk(mk.data)
+        val edb = ExerciseDatasetAdapters.parseExerciseDbJson(JsonAssetLoader.readAssetText(appContext, "data/fixtures/exercisedb_sample.json"))
+        if (edb is ApiResult.Success) added += db.upsertExercisesBulk(edb.data)
+        _exercises.value = db.getAllExercises()
+        added
+    }
+
+    suspend fun fetchSelfHostedExerciseDb(query: String): ApiResult<Int> = withContext(Dispatchers.IO) {
+        when (val res = ExerciseDatasetAdapters.fetchSelfHostedExerciseDb(_apiSettings.value.exerciseDbBaseUrl, query)) {
+            is ApiResult.Success -> {
+                val added = db.upsertExercisesBulk(res.data)
+                _exercises.value = db.getAllExercises()
+                ApiResult.Success(added)
+            }
+            is ApiResult.InvalidCode -> res
+            is ApiResult.Offline -> res
+            is ApiResult.RateLimited -> res
+            is ApiResult.Error -> res
+        }
     }
 
     fun addRoutine(name: String, description: String, exerciseNames: List<String>) {
@@ -362,60 +545,32 @@ class FitFuelRepository(context: Context) {
 
     // Active Workout Session
     private fun findPreviousBestText(exerciseName: String): Pair<String?, Pair<Float, Int>?> {
-        val sets = _sessions.value
-            .flatMap { it.sets }
-            .filter { it.exerciseName.equals(exerciseName, ignoreCase = true) }
+        val sets = _sessions.value.flatMap { it.sets }.filter { it.exerciseName.equals(exerciseName, ignoreCase = true) }
         if (sets.isEmpty()) return null to null
         val best = sets.maxByOrNull { it.weightKg * (1f + it.reps / 30f) } ?: return null to null
-        val label = "${formatWeight(best.weightKg)} kg × ${best.reps}"
-        return label to (best.weightKg to best.reps)
+        return "${formatWeight(best.weightKg)} kg × ${best.reps}" to (best.weightKg to best.reps)
     }
 
-    private fun muscleGroupFor(exerciseName: String): String {
-        return _exercises.value.firstOrNull { it.name.equals(exerciseName, ignoreCase = true) }?.muscleGroup ?: "Other"
-    }
+    private fun muscleGroupFor(exerciseName: String): String =
+        _exercises.value.firstOrNull { it.name.equals(exerciseName, ignoreCase = true) }?.muscleGroup ?: "Other"
 
     fun startWorkout(routineName: String, exerciseNames: List<String>) {
         val activeExercises = exerciseNames.map { exName ->
             val (hint, bestPair) = findPreviousBestText(exName)
             val defaultW = bestPair?.first?.let { formatWeight(it) } ?: ""
             val defaultR = bestPair?.second?.toString() ?: "10"
-            ActiveExercise(
-                exerciseName = exName,
-                muscleGroup = muscleGroupFor(exName),
-                sets = (1..3).map {
-                    ActiveSet(
-                        id = nextSetTempId++,
-                        weightKg = defaultW,
-                        reps = defaultR,
-                        completed = false,
-                        previousBest = hint
-                    )
-                }
-            )
+            ActiveExercise(exName, muscleGroupFor(exName), (1..3).map { ActiveSet(nextSetTempId++, defaultW, defaultR, false, hint) })
         }
-        _activeWorkout.value = ActiveWorkout(
-            routineName = routineName,
-            startedAtMillis = System.currentTimeMillis(),
-            exercises = activeExercises
-        )
+        _activeWorkout.value = ActiveWorkout(routineName, System.currentTimeMillis(), activeExercises)
     }
 
     fun addExerciseToActiveWorkout(exercise: ExerciseItem) {
         val current = _activeWorkout.value ?: return
         val (hint, bestPair) = findPreviousBestText(exercise.name)
         val newEx = ActiveExercise(
-            exerciseName = exercise.name,
-            muscleGroup = exercise.muscleGroup,
-            sets = listOf(
-                ActiveSet(
-                    id = nextSetTempId++,
-                    weightKg = bestPair?.first?.let { formatWeight(it) } ?: "",
-                    reps = bestPair?.second?.toString() ?: "10",
-                    completed = false,
-                    previousBest = hint
-                )
-            )
+            exercise.name,
+            exercise.muscleGroup,
+            listOf(ActiveSet(nextSetTempId++, bestPair?.first?.let { formatWeight(it) } ?: "", bestPair?.second?.toString() ?: "10", false, hint))
         )
         _activeWorkout.value = current.copy(exercises = current.exercises + newEx)
     }
@@ -426,14 +581,7 @@ class FitFuelRepository(context: Context) {
         if (exerciseIndex !in list.indices) return
         val target = list[exerciseIndex]
         val last = target.sets.lastOrNull()
-        val newSet = ActiveSet(
-            id = nextSetTempId++,
-            weightKg = last?.weightKg.orEmpty(),
-            reps = last?.reps ?: "10",
-            completed = false,
-            previousBest = last?.previousBest
-        )
-        list[exerciseIndex] = target.copy(sets = target.sets + newSet)
+        list[exerciseIndex] = target.copy(sets = target.sets + ActiveSet(nextSetTempId++, last?.weightKg.orEmpty(), last?.reps ?: "10", false, last?.previousBest))
         _activeWorkout.value = current.copy(exercises = list)
     }
 
@@ -443,11 +591,7 @@ class FitFuelRepository(context: Context) {
         if (exerciseIndex !in list.indices) return
         val target = list[exerciseIndex]
         val updatedSets = target.sets.filterNot { it.id == setId }
-        if (updatedSets.isEmpty()) {
-            list.removeAt(exerciseIndex)
-        } else {
-            list[exerciseIndex] = target.copy(sets = updatedSets)
-        }
+        if (updatedSets.isEmpty()) list.removeAt(exerciseIndex) else list[exerciseIndex] = target.copy(sets = updatedSets)
         _activeWorkout.value = current.copy(exercises = list)
     }
 
@@ -456,21 +600,11 @@ class FitFuelRepository(context: Context) {
         val list = current.exercises.toMutableList()
         if (exerciseIndex !in list.indices) return
         val target = list[exerciseIndex]
-        val updatedSets = target.sets.map { s ->
-            if (s.id == setId) {
-                s.copy(
-                    weightKg = weightKg ?: s.weightKg,
-                    reps = reps ?: s.reps,
-                    completed = completed ?: s.completed
-                )
-            } else s
-        }
-        list[exerciseIndex] = target.copy(sets = updatedSets)
+        list[exerciseIndex] = target.copy(sets = target.sets.map { s ->
+            if (s.id == setId) s.copy(weightKg = weightKg ?: s.weightKg, reps = reps ?: s.reps, completed = completed ?: s.completed) else s
+        })
         _activeWorkout.value = current.copy(exercises = list)
-
-        if (completed == true) {
-            startRestTimer(_restTimer.value.totalSeconds.coerceAtLeast(30))
-        }
+        if (completed == true) startRestTimer(_restTimer.value.totalSeconds.coerceAtLeast(30))
     }
 
     fun finishActiveWorkout(): Boolean {
@@ -481,32 +615,13 @@ class FitFuelRepository(context: Context) {
             ex.sets.forEach { s ->
                 val w = s.weightKg.toFloatOrNull() ?: 0f
                 val r = s.reps.toIntOrNull() ?: 0
-                if (s.completed && r > 0) {
-                    completedLogs.add(
-                        WorkoutSetLog(
-                            exerciseName = ex.exerciseName,
-                            setNumber = setNum++,
-                            weightKg = w.coerceAtLeast(0f),
-                            reps = r
-                        )
-                    )
-                }
+                if (s.completed && r > 0) completedLogs.add(WorkoutSetLog(exerciseName = ex.exerciseName, setNumber = setNum++, weightKg = w.coerceAtLeast(0f), reps = r))
             }
         }
-        if (completedLogs.isEmpty()) {
-            return false
-        }
+        if (completedLogs.isEmpty()) return false
         val durationMin = max(1, ((System.currentTimeMillis() - current.startedAtMillis) / 60000L).toInt())
         val totalVolume = completedLogs.sumOf { (it.weightKg * it.reps).toDouble() }.toFloat()
-        db.insertWorkoutSession(
-            WorkoutSession(
-                date = todayString(),
-                routineName = current.routineName,
-                durationMinutes = durationMin,
-                totalVolumeKg = totalVolume,
-                sets = completedLogs
-            )
-        )
+        db.insertWorkoutSession(WorkoutSession(date = todayString(), routineName = current.routineName, durationMinutes = durationMin, totalVolumeKg = totalVolume, sets = completedLogs))
         _activeWorkout.value = null
         dismissRestTimer()
         _sessions.value = db.getAllWorkoutSessions()
@@ -528,43 +643,25 @@ class FitFuelRepository(context: Context) {
     // Rest Timer
     fun startRestTimer(seconds: Int = _restTimer.value.totalSeconds) {
         val clamped = seconds.coerceIn(15, 600)
-        _restTimer.value = RestTimerState(
-            remainingSeconds = clamped,
-            totalSeconds = clamped,
-            isRunning = true,
-            isVisible = true
-        )
+        _restTimer.value = RestTimerState(clamped, clamped, true, true)
     }
 
     fun tickRestTimer() {
         val t = _restTimer.value
         if (!t.isRunning) return
-        if (t.remainingSeconds <= 1) {
-            _restTimer.value = t.copy(remainingSeconds = 0, isRunning = false)
-        } else {
-            _restTimer.value = t.copy(remainingSeconds = t.remainingSeconds - 1)
-        }
+        _restTimer.value = if (t.remainingSeconds <= 1) t.copy(remainingSeconds = 0, isRunning = false) else t.copy(remainingSeconds = t.remainingSeconds - 1)
     }
 
     fun toggleRestTimerPause() {
         val t = _restTimer.value
         if (!t.isVisible) return
-        if (t.remainingSeconds == 0) {
-            _restTimer.value = t.copy(remainingSeconds = t.totalSeconds, isRunning = true)
-        } else {
-            _restTimer.value = t.copy(isRunning = !t.isRunning)
-        }
+        _restTimer.value = if (t.remainingSeconds == 0) t.copy(remainingSeconds = t.totalSeconds, isRunning = true) else t.copy(isRunning = !t.isRunning)
     }
 
     fun adjustRestTimer(deltaSeconds: Int) {
         val t = _restTimer.value
-        val nextRemaining = (t.remainingSeconds + deltaSeconds).coerceIn(0, 600)
-        val nextTotal = max(t.totalSeconds, nextRemaining)
-        _restTimer.value = t.copy(
-            remainingSeconds = nextRemaining,
-            totalSeconds = nextTotal.coerceAtLeast(15),
-            isVisible = true
-        )
+        val next = (t.remainingSeconds + deltaSeconds).coerceIn(0, 600)
+        _restTimer.value = t.copy(remainingSeconds = next, totalSeconds = max(t.totalSeconds, next).coerceAtLeast(15), isVisible = true)
     }
 
     fun resetRestTimer() {
@@ -576,7 +673,7 @@ class FitFuelRepository(context: Context) {
         _restTimer.value = _restTimer.value.copy(isRunning = false, isVisible = false)
     }
 
-    // Weight Tracking
+    // Weight & PRs
     fun logWeight(weightKg: Float, date: String = todayString()) {
         if (weightKg <= 0f) return
         db.upsertWeightEntry(date, weightKg)
@@ -588,7 +685,6 @@ class FitFuelRepository(context: Context) {
         _weights.value = db.getWeightEntries()
     }
 
-    // Progress & PRs
     fun computePersonalRecords(): List<ExercisePR> {
         val byExercise = mutableMapOf<String, ExercisePR>()
         _sessions.value.forEach { session ->
@@ -596,13 +692,7 @@ class FitFuelRepository(context: Context) {
                 val e1rm = if (s.reps <= 1) s.weightKg else s.weightKg * (1f + s.reps / 30f)
                 val existing = byExercise[s.exerciseName]
                 if (existing == null || s.weightKg > existing.maxWeightKg || (s.weightKg == existing.maxWeightKg && s.reps > existing.maxWeightReps)) {
-                    byExercise[s.exerciseName] = ExercisePR(
-                        exerciseName = s.exerciseName,
-                        maxWeightKg = s.weightKg,
-                        maxWeightReps = s.reps,
-                        estimatedOneRmKg = max(e1rm, existing?.estimatedOneRmKg ?: 0f),
-                        bestDate = session.date
-                    )
+                    byExercise[s.exerciseName] = ExercisePR(s.exerciseName, s.weightKg, s.reps, max(e1rm, existing?.estimatedOneRmKg ?: 0f), session.date)
                 } else if (e1rm > existing.estimatedOneRmKg) {
                     byExercise[s.exerciseName] = existing.copy(estimatedOneRmKg = e1rm)
                 }
@@ -612,23 +702,146 @@ class FitFuelRepository(context: Context) {
     }
 
     fun getExerciseHistory(exerciseName: String): List<ExerciseHistoryPoint> {
-        return _sessions.value
-            .sortedBy { it.id }
-            .mapNotNull { session ->
-                val sets = session.sets.filter { it.exerciseName == exerciseName }
-                if (sets.isEmpty()) null
-                else ExerciseHistoryPoint(
-                    date = session.date,
-                    topWeightKg = sets.maxOf { it.weightKg },
-                    totalVolumeKg = sets.sumOf { (it.weightKg * it.reps).toDouble() }.toFloat()
-                )
+        return _sessions.value.sortedBy { it.id }.mapNotNull { session ->
+            val sets = session.sets.filter { it.exerciseName == exerciseName }
+            if (sets.isEmpty()) null else ExerciseHistoryPoint(session.date, sets.maxOf { it.weightKg }, sets.sumOf { (it.weightKg * it.reps).toDouble() }.toFloat())
+        }
+    }
+
+    // --- Module 3: Skincare ---
+    suspend fun lookupObfBarcode(barcode: String): ApiResult<SkincareProduct> = withContext(Dispatchers.IO) {
+        OpenBeautyFactsClient.lookupBarcode(barcode, _apiSettings.value.userAgent)
+    }
+
+    fun loadObfFixture(valid: Boolean): ApiResult<SkincareProduct> {
+        val path = if (valid) "data/fixtures/obf_sample_ok.json" else "data/fixtures/obf_sample_invalid.json"
+        return OpenBeautyFactsClient.parseProductResponse(JsonAssetLoader.readAssetText(appContext, path))
+    }
+
+    fun saveSkincareProduct(product: SkincareProduct) {
+        val matched = SkincareRuleEngine.matchRules(product.inciRaw, _skincareRules.value)
+        db.insertSkincareProduct(product.copy(matchedRuleIds = matched.map { it.id }))
+        _skincareProducts.value = db.getAllSkincareProducts()
+    }
+
+    fun updateSkincareSlot(id: Long, slot: String) {
+        db.updateSkincareSlot(id, slot)
+        _skincareProducts.value = db.getAllSkincareProducts()
+    }
+
+    fun deleteSkincareProduct(id: Long) {
+        db.deleteSkincareProduct(id)
+        _skincareProducts.value = db.getAllSkincareProducts()
+    }
+
+    suspend fun analyzeSkincareRoutine(): SkincareAnalysisResult = withContext(Dispatchers.IO) {
+        val products = _skincareProducts.value
+        val rules = _skincareRules.value
+        val (matchedMap, conflicts) = SkincareRuleEngine.detectConflicts(products, rules)
+        val uniqueRules = matchedMap.values.flatten().distinctBy { it.id }
+        val settings = _apiSettings.value
+        if (settings.hasGeminiKey && products.isNotEmpty()) {
+            val productText = products.joinToString("\n") { p -> "- [${p.routineSlot}] ${p.brand} ${p.name}: ${p.inciRaw}" }
+            val llmRes = GeminiClient.summarizeSkincareRoutine(settings, productText, uniqueRules, conflicts)
+            if (llmRes is ApiResult.Success) {
+                return@withContext SkincareAnalysisResult(matchedMap, conflicts, llmRes.data, usedLlm = true)
             }
+        }
+        SkincareAnalysisResult(matchedMap, conflicts, SkincareRuleEngine.buildOfflineSummary(matchedMap, products, conflicts), usedLlm = false)
+    }
+
+    // --- Module 4: Supplements, NIH ODS & DSLD ---
+    fun addSupplement(entry: SupplementEntry) {
+        db.insertSupplement(entry)
+        _supplements.value = db.getAllSupplements()
+    }
+
+    fun deleteSupplement(id: Long) {
+        db.deleteSupplement(id)
+        _supplements.value = db.getAllSupplements()
+    }
+
+    suspend fun fetchAndCacheNihOds(resourceName: String): ApiResult<NihOdsSheet> = withContext(Dispatchers.IO) {
+        when (val res = NihOdsClient.fetchFactSheet(resourceName)) {
+            is ApiResult.Success -> {
+                db.upsertNihOdsSheet(res.data)
+                _nihOdsSheets.value = db.getAllNihOdsSheets()
+                res
+            }
+            is ApiResult.InvalidCode -> res
+            is ApiResult.Offline -> res
+            is ApiResult.RateLimited -> res
+            is ApiResult.Error -> res
+        }
+    }
+
+    fun loadNihOdsFixture(): ApiResult<NihOdsSheet> {
+        val xml = JsonAssetLoader.readAssetText(appContext, "data/fixtures/nih_ods_sample.xml")
+        val res = NihOdsClient.parseXml(xml, "VitaminD")
+        if (res is ApiResult.Success) {
+            db.upsertNihOdsSheet(res.data)
+            _nihOdsSheets.value = db.getAllNihOdsSheets()
+        }
+        return res
+    }
+
+    suspend fun searchAndCacheDsld(query: String): ApiResult<List<DsldLabelRecord>> = withContext(Dispatchers.IO) {
+        when (val res = NihDsldClient.searchLabels(query)) {
+            is ApiResult.Success -> {
+                db.upsertDsldLabels(res.data)
+                _dsldLabels.value = db.getAllDsldLabels()
+                res
+            }
+            is ApiResult.InvalidCode -> res
+            is ApiResult.Offline -> res
+            is ApiResult.RateLimited -> res
+            is ApiResult.Error -> res
+        }
+    }
+
+    fun loadDsldFixture(): ApiResult<List<DsldLabelRecord>> {
+        val json = JsonAssetLoader.readAssetText(appContext, "data/fixtures/nih_dsld_sample.json")
+        val res = NihDsldClient.parseSearchJson(json)
+        if (res is ApiResult.Success) {
+            db.upsertDsldLabels(res.data)
+            _dsldLabels.value = db.getAllDsldLabels()
+        }
+        return res
+    }
+
+    suspend fun askSupplementQuestion(question: String): SupplementQaEntry = withContext(Dispatchers.IO) {
+        val cleanQ = question.trim()
+        val stack = _supplements.value
+        val sheets = _nihOdsSheets.value
+        val dsld = _dsldLabels.value
+        val (context, citations) = SupplementContextBuilder.buildContext(stack, sheets, dsld)
+        val settings = _apiSettings.value
+
+        val entry = if (settings.hasGeminiKey && (sheets.isNotEmpty() || dsld.isNotEmpty() || stack.isNotEmpty())) {
+            when (val llm = GeminiClient.answerSupplementQuestion(settings, cleanQ, context)) {
+                is ApiResult.Success -> SupplementQaEntry(
+                    question = cleanQ,
+                    answer = llm.data,
+                    citations = citations.distinct().joinToString(" · "),
+                    usedLlm = true
+                )
+                else -> {
+                    val (ans, cit) = SupplementContextBuilder.offlineAnswer(cleanQ, stack, sheets, dsld)
+                    SupplementQaEntry(question = cleanQ, answer = ans, citations = cit, usedLlm = false)
+                }
+            }
+        } else {
+            val (ans, cit) = SupplementContextBuilder.offlineAnswer(cleanQ, stack, sheets, dsld)
+            SupplementQaEntry(question = cleanQ, answer = ans, citations = cit, usedLlm = false)
+        }
+        db.insertSupplementQa(entry)
+        _supplementQaLogs.value = db.getSupplementQaLogs()
+        entry
     }
 
     companion object {
-        fun formatWeight(value: Float): String {
-            return if (value % 1f == 0f) value.toInt().toString()
+        fun formatWeight(value: Float): String =
+            if (value % 1f == 0f) value.toInt().toString()
             else String.format(java.util.Locale.US, "%.1f", value)
-        }
     }
 }

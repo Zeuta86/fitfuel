@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Optional network access for free public APIs (OFF, OBF, USDA FDC, NIH ODS/DSLD, Gemini free tier).
+         All screens remain fully functional offline with local SQLite & sample fixtures. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Required for Android 10+ (API 29+) inbuilt hardware step counter -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 

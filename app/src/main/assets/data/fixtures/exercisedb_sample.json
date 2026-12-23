@@ -1,0 +1,15 @@
+[
+  {
+    "exerciseId": "edb_001",
+    "name": "Seated Dumbbell Lateral Raise",
+    "targetMuscles": ["Shoulders"],
+    "secondaryMuscles": ["Traps"],
+    "equipments": ["Dumbbell"],
+    "instructions": [
+      "Sit tall holding dumbbells at your sides.",
+      "Raise arms slightly forward in the scapular plane to shoulder height.",
+      "Pause briefly and lower with control."
+    ],
+    "gifUrl": "https://example.invalid/exercisedb/lateral_raise.gif"
+  }
+]

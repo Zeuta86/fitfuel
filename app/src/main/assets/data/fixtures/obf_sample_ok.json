@@ -1,0 +1,12 @@
+{
+  "code": "8906087771234",
+  "status": 1,
+  "status_verbose": "product found",
+  "product": {
+    "product_name": "Minimalist Niacinamide 5% Serum",
+    "brands": "Minimalist",
+    "ingredients_text": "Aqua, Niacinamide, Dimethyl Isosorbide, Glycereth-26, Propanediol, Sodium Hyaluronate, Bifida Ferment Lysate, Phenoxyethanol",
+    "allergens_tags": [],
+    "labels_tags": ["en:fragrance-free"]
+  }
+}

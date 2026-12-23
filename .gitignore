@@ -12,3 +12,6 @@
 *.jks
 *.apk
 *.aab
+.env
+.env.local
+.stitch.json

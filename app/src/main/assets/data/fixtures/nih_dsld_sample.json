@@ -1,0 +1,30 @@
+{
+  "hits": [
+    {
+      "_id": "dsld_sample_101",
+      "productName": "Magnesium Glycinate 200 mg (U.S. Reference Label)",
+      "brandName": "Reference Lab",
+      "servingSize": "2 Capsules",
+      "ingredientRows": [
+        { "name": "Magnesium", "form": "Magnesium Glycinate", "quantity": 200, "unit": "mg", "percentDailyValue": 48 }
+      ],
+      "statements": [
+        "Supports muscle relaxation and normal nerve function.",
+        "U.S.-marketed reference label from NIH DSLD; compare serving size and form carefully against local product labels."
+      ]
+    },
+    {
+      "_id": "dsld_sample_102",
+      "productName": "Vitamin D3 2000 IU Softgels (U.S. Reference Label)",
+      "brandName": "Reference Lab",
+      "servingSize": "1 Softgel",
+      "ingredientRows": [
+        { "name": "Vitamin D", "form": "Cholecalciferol (D3)", "quantity": 50, "unit": "mcg", "percentDailyValue": 250 }
+      ],
+      "statements": [
+        "Supports bone health and immune function.",
+        "U.S.-marketed reference label from NIH DSLD; consult a clinician before exceeding daily upper limits."
+      ]
+    }
+  ]
+}

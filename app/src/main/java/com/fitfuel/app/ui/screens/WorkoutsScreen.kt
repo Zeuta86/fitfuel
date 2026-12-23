@@ -1,5 +1,7 @@
 package com.fitfuel.app.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -54,7 +56,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -73,6 +78,9 @@ import com.fitfuel.app.data.ExerciseItem
 import com.fitfuel.app.data.FitFuelRepository
 import com.fitfuel.app.data.WorkoutRoutine
 import com.fitfuel.app.data.WorkoutSession
+import com.fitfuel.app.data.core.ApiResult
+import com.fitfuel.app.data.core.JsonAssetLoader
+import com.fitfuel.app.data.remote.ExerciseDatasetAdapters
 import com.fitfuel.app.ui.components.FitCard
 import com.fitfuel.app.ui.components.GradientHeroCard
 import com.fitfuel.app.ui.components.StatPill
@@ -99,16 +107,22 @@ private fun routineMood(name: String): Pair<Color, Color> = when {
 }
 
 @Composable
-fun WorkoutsScreen(repository: FitFuelRepository) {
+fun WorkoutsScreen(
+    repository: FitFuelRepository,
+    onOpenApiSettings: () -> Unit
+) {
     val activeWorkout by repository.activeWorkout.collectAsState()
     val routines by repository.routines.collectAsState()
     val sessions by repository.sessions.collectAsState()
     val exercises by repository.exercises.collectAsState()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     var showCreateRoutine by remember { mutableStateOf(false) }
     var showAddExerciseDialog by remember { mutableStateOf(false) }
     var showFinishEmptyWarning by remember { mutableStateOf(false) }
     var showRestPresetDialog by remember { mutableStateOf(false) }
+    var showDatasetDialog by remember { mutableStateOf(false) }
 
     if (activeWorkout != null) {
         ActiveWorkoutView(
@@ -215,6 +229,18 @@ fun WorkoutsScreen(repository: FitFuelRepository) {
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("New Routine", color = FitColors.textPrimary, fontSize = 13.sp)
                             }
+                        }
+                        OutlinedButton(
+                            onClick = { showDatasetDialog = true },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(50.dp)
+                        ) {
+                            Text(
+                                "Exercise Library (${exercises.size}) · RepDB / MoveKit / Import",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = FitColors.textPrimary
+                            )
                         }
                     }
                 }
@@ -339,6 +365,132 @@ fun WorkoutsScreen(repository: FitFuelRepository) {
                 repository.startRestTimer(seconds)
                 showRestPresetDialog = false
             }
+        )
+    }
+
+    if (showDatasetDialog) {
+        var importSource by remember { mutableStateOf("repdb") }
+        var statusMsg by remember { mutableStateOf<String?>(null) }
+        var searchAlias by remember { mutableStateOf("") }
+        val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            scope.launch {
+                when (val f = JsonAssetLoader.readUriText(context, uri)) {
+                    is ApiResult.Success -> {
+                        val isCsv = importSource == "movekit" && f.data.trimStart().firstOrNull() !in listOf('{', '[')
+                        statusMsg = when (val imp = repository.importExerciseDataset(importSource, f.data, isCsv)) {
+                            is ApiResult.Success -> "Imported ${imp.data} exercise(s) from ${importSource.uppercase()}!"
+                            is ApiResult.InvalidCode -> imp.message
+                            is ApiResult.Offline -> imp.message
+                            is ApiResult.RateLimited -> imp.message
+                            is ApiResult.Error -> imp.message
+                        }
+                    }
+                    is ApiResult.InvalidCode -> statusMsg = f.message
+                    is ApiResult.Offline -> statusMsg = f.message
+                    is ApiResult.RateLimited -> statusMsg = f.message
+                    is ApiResult.Error -> statusMsg = f.message
+                }
+            }
+        }
+        val filteredEx = remember(exercises, searchAlias) {
+            if (searchAlias.isBlank()) exercises.take(25)
+            else exercises.filter {
+                it.name.contains(searchAlias, true) ||
+                    it.muscleGroup.contains(searchAlias, true) ||
+                    it.equipment.contains(searchAlias, true) ||
+                    it.aliases.contains(searchAlias, true)
+            }.take(30)
+        }
+        AlertDialog(
+            onDismissRequest = { showDatasetDialog = false },
+            containerColor = FitColors.surface,
+            title = { Text("Exercise Datasets", fontFamily = FitFonts.display, fontSize = 22.sp, color = FitColors.textPrimary) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Static open datasets with zero runtime rate limits. Attribution: ${ExerciseDatasetAdapters.REPDB_ATTRIBUTION}",
+                        fontSize = 10.sp,
+                        color = FitColors.textSecondary
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("repdb" to "RepDB", "movekit" to "MoveKit", "exercisedb" to "ExerciseDB").forEach { (k, lbl) ->
+                            FilterChip(
+                                selected = importSource == k,
+                                onClick = { importSource = k },
+                                label = { Text(lbl, fontSize = 10.sp) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = FitColors.primaryDim,
+                                    selectedLabelColor = FitColors.primary
+                                )
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Button(
+                            onClick = {
+                                scope.launch {
+                                    val added = repository.loadExerciseFixtures()
+                                    statusMsg = "Loaded $added sample exercise(s) from RepDB/MoveKit/ExerciseDB fixtures."
+                                }
+                            },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            shape = RoundedCornerShape(50.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
+                        ) { Text("Load Samples", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                        OutlinedButton(
+                            onClick = { picker.launch(arrayOf("application/json", "text/csv", "text/*")) },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            shape = RoundedCornerShape(50.dp)
+                        ) { Text("Import File", fontSize = 10.sp) }
+                    }
+                    if (importSource == "exercisedb") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            TextButton(onClick = {
+                                scope.launch {
+                                    statusMsg = when (val r = repository.fetchSelfHostedExerciseDb(searchAlias)) {
+                                        is ApiResult.Success -> "Synced ${r.data} exercise(s) from self-hosted server."
+                                        is ApiResult.InvalidCode -> r.message
+                                        is ApiResult.Offline -> r.message
+                                        is ApiResult.RateLimited -> r.message
+                                        is ApiResult.Error -> r.message
+                                    }
+                                }
+                            }) { Text("Sync Self-Hosted", fontSize = 11.sp, color = FitColors.primary) }
+                            TextButton(onClick = onOpenApiSettings) { Text("Set URL", fontSize = 11.sp, color = FitColors.textSecondary) }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = searchAlias,
+                        onValueChange = { searchAlias = it },
+                        placeholder = { Text("Filter muscle, equipment, or alias...") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    statusMsg?.let { Text(it, fontSize = 10.sp, color = FitColors.primary) }
+                    LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 180.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        items(filteredEx, key = { it.id }) { ex ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(FitColors.surfaceElevated)
+                                    .padding(8.dp)
+                            ) {
+                                Text(ex.name, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = FitColors.textPrimary)
+                                Text(
+                                    "${ex.muscleGroup} · ${ex.equipment} · ${ex.source.uppercase()}" +
+                                        if (ex.aliases.isNotBlank()) " · alias: ${ex.aliases}" else "",
+                                    fontSize = 10.sp,
+                                    color = FitColors.textSecondary
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { showDatasetDialog = false }) { Text("Close", color = FitColors.textSecondary) } }
         )
     }
 }
@@ -708,7 +860,9 @@ private fun PickExerciseDialog(
         if (query.isBlank()) exercises
         else exercises.filter {
             it.name.contains(query, ignoreCase = true) ||
-                it.muscleGroup.contains(query, ignoreCase = true)
+                it.muscleGroup.contains(query, ignoreCase = true) ||
+                it.equipment.contains(query, ignoreCase = true) ||
+                it.aliases.contains(query, ignoreCase = true)
         }
     }
 

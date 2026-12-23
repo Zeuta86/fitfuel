@@ -35,8 +35,10 @@ import androidx.compose.material.icons.rounded.LunchDining
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -46,6 +48,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,6 +57,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +74,8 @@ import com.fitfuel.app.data.FitFuelRepository
 import com.fitfuel.app.data.FoodItem
 import com.fitfuel.app.data.MealEntry
 import com.fitfuel.app.data.MealType
+import com.fitfuel.app.data.ResolvedMealSuggestion
+import com.fitfuel.app.data.core.ApiResult
 import com.fitfuel.app.ui.components.CalorieRing
 import com.fitfuel.app.ui.components.FitCard
 import com.fitfuel.app.ui.components.GradientHeroCard
@@ -79,6 +85,7 @@ import com.fitfuel.app.ui.components.StepRing
 import com.fitfuel.app.ui.components.ThemeCustomizeDialog
 import com.fitfuel.app.ui.theme.FitColors
 import com.fitfuel.app.ui.theme.FitFonts
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -89,7 +96,8 @@ import kotlin.math.roundToInt
 fun NutritionScreen(
     repository: FitFuelRepository,
     onRequestStepPermission: () -> Unit,
-    onOpenFitApp: () -> Unit
+    onOpenFitApp: () -> Unit,
+    onOpenApiSettings: () -> Unit
 ) {
     val selectedDate by repository.selectedDate.collectAsState()
     val goals by repository.goals.collectAsState()
@@ -101,10 +109,12 @@ fun NutritionScreen(
     val stepPermissionGranted by repository.stepPermissionGranted.collectAsState()
     val streakDays by repository.streakDays.collectAsState()
     val sessions by repository.sessions.collectAsState()
+    val scope = rememberCoroutineScope()
 
     var showGoalsDialog by remember { mutableStateOf(false) }
     var showCustomizeDialog by remember { mutableStateOf(false) }
     var showStepEditDialog by remember { mutableStateOf(false) }
+    var showSmartFoodTools by remember { mutableStateOf(false) }
     var activeMealPicker by remember { mutableStateOf<MealType?>(null) }
     var inspectingMeal by remember { mutableStateOf<MealType?>(null) }
 
@@ -178,10 +188,26 @@ fun NutritionScreen(
                         color = FitColors.textPrimary
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(FitColors.surface)
+                            .border(1.dp, FitColors.border, CircleShape)
+                            .clickable { onOpenApiSettings() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Rounded.Tune,
+                            contentDescription = "Free API keys & attribution",
+                            tint = FitColors.textSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
                             .clip(CircleShape)
                             .background(FitColors.primaryDim)
                             .border(1.dp, FitColors.primary.copy(alpha = 0.25f), CircleShape)
@@ -192,12 +218,12 @@ fun NutritionScreen(
                             Icons.Rounded.Palette,
                             contentDescription = "Customize aesthetic",
                             tint = FitColors.primary,
-                            modifier = Modifier.size(19.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(38.dp)
                             .clip(CircleShape)
                             .background(FitColors.surface)
                             .border(1.dp, FitColors.border, CircleShape)
@@ -208,7 +234,7 @@ fun NutritionScreen(
                             Icons.Rounded.Settings,
                             contentDescription = "Edit goals",
                             tint = FitColors.textSecondary,
-                            modifier = Modifier.size(19.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
@@ -369,6 +395,28 @@ fun NutritionScreen(
             }
         }
 
+        // Smart Lookup & Meal Parser Bar (USDA FDC · Open Food Facts · Homemade Indian · Gemini)
+        item(key = "smart_food_bar") {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = { showSmartFoodTools = true },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(50.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = FitColors.primaryDim,
+                        contentColor = FitColors.primary
+                    )
+                ) {
+                    Icon(Icons.Rounded.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Barcode / USDA / Smart Meal", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
         // Section Title for Meals Board
         item(key = "meals_heading") {
             Row(
@@ -489,6 +537,14 @@ fun NutritionScreen(
                 activeMealPicker = mealType
             },
             onDeleteEntry = { repository.deleteMealEntry(it) }
+        )
+    }
+
+    if (showSmartFoodTools) {
+        SmartFoodToolsDialog(
+            repository = repository,
+            scope = scope,
+            onDismiss = { showSmartFoodTools = false }
         )
     }
 
@@ -926,13 +982,16 @@ private fun AddFoodDialog(
     var qCarbs by remember { mutableStateOf("") }
     var qFat by remember { mutableStateOf("") }
 
-    val quickCategories = listOf("All", "Indian", "Protein", "Carbs", "Fruit", "Snack")
+    val quickCategories = listOf("All", "Homemade", "Indian", "USDA", "Packaged", "Protein", "Carbs", "Snack")
 
     val filteredFoods = remember(foods, searchQuery, categoryChip) {
         foods.filter { f ->
             val catOk = when (categoryChip) {
                 "All" -> true
-                "Indian" -> f.category.startsWith("Indian", ignoreCase = true)
+                "Homemade" -> f.source == "indian_homemade"
+                "Indian" -> f.category.contains("Indian", ignoreCase = true)
+                "USDA" -> f.source == "usda_fdc"
+                "Packaged" -> f.source == "off"
                 else -> f.category.contains(categoryChip, ignoreCase = true)
             }
             val qOk = searchQuery.isBlank() ||
@@ -1053,6 +1112,23 @@ private fun AddFoodDialog(
                             fontWeight = FontWeight.SemiBold,
                             color = FitColors.primary
                         )
+                        if (food.source == "indian_homemade" && food.servingUnit == "katori") {
+                            TextButton(onClick = { gramsText = FitFuelRepository.formatWeight(food.katoriGrams) }) {
+                                Text("Set 1 katori (${food.katoriGrams.roundToInt()} g)", fontSize = 11.sp, color = FitColors.primary)
+                            }
+                        }
+                        if (food.nutriscore.isNotBlank() || food.novaGroup > 0 || food.allergens.isNotBlank()) {
+                            Text(
+                                buildString {
+                                    if (food.nutriscore.isNotBlank()) append("Nutri-Score ${food.nutriscore} ")
+                                    if (food.novaGroup > 0) append("· NOVA ${food.novaGroup} ")
+                                    if (food.allergens.isNotBlank()) append("· Allergens: ${food.allergens}")
+                                    if (food.additives.isNotBlank()) append("· Additives: ${food.additives}")
+                                }.trim(),
+                                fontSize = 10.sp,
+                                color = FitColors.carbs
+                            )
+                        }
                         TextButton(onClick = { selectedFood = null }) {
                             Text("Choose different food", color = FitColors.textSecondary, fontSize = 12.sp)
                         }

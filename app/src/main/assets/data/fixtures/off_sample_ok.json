@@ -1,0 +1,20 @@
+{
+  "code": "8901491101837",
+  "status": 1,
+  "status_verbose": "product found",
+  "product": {
+    "product_name": "Amul Taaza Toned Milk",
+    "brands": "Amul",
+    "serving_size": "200 ml",
+    "nutriscore_grade": "b",
+    "nova_group": 1,
+    "additives_tags": [],
+    "allergens_tags": ["en:milk"],
+    "nutriments": {
+      "energy-kcal_100g": 60,
+      "proteins_100g": 3.0,
+      "carbohydrates_100g": 4.7,
+      "fat_100g": 3.0
+    }
+  }
+}

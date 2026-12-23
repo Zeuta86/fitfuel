@@ -1,0 +1,42 @@
+{
+  "foods": [
+    {
+      "fdcId": 171077,
+      "description": "Chicken, broilers or fryers, breast, meat only, cooked, roasted",
+      "dataType": "SR Legacy",
+      "foodNutrients": [
+        { "nutrientName": "Energy", "unitName": "KCAL", "value": 165 },
+        { "nutrientName": "Protein", "unitName": "G", "value": 31.0 },
+        { "nutrientName": "Carbohydrate, by difference", "unitName": "G", "value": 0.0 },
+        { "nutrientName": "Total lipid (fat)", "unitName": "G", "value": 3.57 },
+        { "nutrientName": "Iron, Fe", "unitName": "MG", "value": 1.04 },
+        { "nutrientName": "Potassium, K", "unitName": "MG", "value": 256 }
+      ]
+    },
+    {
+      "fdcId": 173424,
+      "description": "Egg, whole, cooked, scrambled",
+      "dataType": "SR Legacy",
+      "foodNutrients": [
+        { "nutrientName": "Energy", "unitName": "KCAL", "value": 149 },
+        { "nutrientName": "Protein", "unitName": "G", "value": 9.99 },
+        { "nutrientName": "Carbohydrate, by difference", "unitName": "G", "value": 1.61 },
+        { "nutrientName": "Total lipid (fat)", "unitName": "G", "value": 11.0 },
+        { "nutrientName": "Vitamin D (D2 + D3)", "unitName": "UG", "value": 1.8 }
+      ]
+    },
+    {
+      "fdcId": 168917,
+      "description": "Lentils, mature seeds, cooked, boiled, without salt",
+      "dataType": "Foundation",
+      "foodNutrients": [
+        { "nutrientName": "Energy", "unitName": "KCAL", "value": 116 },
+        { "nutrientName": "Protein", "unitName": "G", "value": 9.02 },
+        { "nutrientName": "Carbohydrate, by difference", "unitName": "G", "value": 20.1 },
+        { "nutrientName": "Total lipid (fat)", "unitName": "G", "value": 0.38 },
+        { "nutrientName": "Fiber, total dietary", "unitName": "G", "value": 7.9 },
+        { "nutrientName": "Iron, Fe", "unitName": "MG", "value": 3.33 }
+      ]
+    }
+  ]
+}

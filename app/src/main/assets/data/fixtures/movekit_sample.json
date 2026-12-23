@@ -1,0 +1,20 @@
+[
+  {
+    "id": "mk_lat_pulldown",
+    "name": "Wide-Grip Lat Pulldown",
+    "muscle_group": "Back",
+    "equipment": "Cable",
+    "aliases": ["pulldown", "lat pull", "cable pulldown"],
+    "video_url": "https://example.invalid/movekit/lat_pulldown_3d.mp4",
+    "instructions": "Pull bar to upper chest by driving elbows down and slightly back; avoid swinging torso."
+  },
+  {
+    "id": "mk_incline_smith",
+    "name": "Incline Smith Machine Press",
+    "muscle_group": "Chest",
+    "equipment": "Machine",
+    "aliases": ["smith incline", "incline press machine"],
+    "video_url": "https://example.invalid/movekit/incline_smith_3d.mp4",
+    "instructions": "Set bench to 30 degrees, lower bar smoothly to upper chest, press without flaring elbows excessively."
+  }
+]
