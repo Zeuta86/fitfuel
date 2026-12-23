@@ -38,7 +38,6 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.AlertDialog
@@ -99,7 +98,6 @@ fun NutritionScreen(
     repository: FitFuelRepository,
     onRequestStepPermission: () -> Unit,
     onOpenFitApp: () -> Unit,
-    onOpenApiSettings: () -> Unit,
     ctaTrigger: Int = 0,
     onOpenWellnessHub: () -> Unit = {}
 ) {
@@ -200,22 +198,6 @@ fun NutritionScreen(
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(FitColors.surface)
-                            .border(1.dp, FitColors.border, CircleShape)
-                            .clickable { onOpenApiSettings() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Rounded.Tune,
-                            contentDescription = "Free API keys & attribution",
-                            tint = FitColors.textSecondary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
                     Box(
                         modifier = Modifier
                             .size(38.dp)

@@ -138,6 +138,10 @@ class FitFuelRepository(context: Context) {
     private val _sleepHoursToday = MutableStateFlow(7.0f)
     val sleepHoursToday: StateFlow<Float> = _sleepHoursToday.asStateFlow()
 
+    // v1.5.1: Quick 1-tap gym visit check-ins (counted alongside logged workout sessions)
+    private val _gymCheckInDates = MutableStateFlow<Set<String>>(emptySet())
+    val gymCheckInDates: StateFlow<Set<String>> = _gymCheckInDates.asStateFlow()
+
     private var nextSetTempId = 1L
 
     init {
@@ -218,6 +222,7 @@ class FitFuelRepository(context: Context) {
         _waterMlToday.value = prefs.getInt("water_ml_${todayString()}", 0)
         _waterGoalMl.value = prefs.getInt("water_goal_ml", 2500)
         _sleepHoursToday.value = prefs.getFloat("sleep_hrs_${todayString()}", 7.0f)
+        _gymCheckInDates.value = loadGymCheckInDates()
         refreshNutrition()
         refreshSteps()
         refreshStreak()
@@ -242,6 +247,7 @@ class FitFuelRepository(context: Context) {
         val activeDates = mutableSetOf<String>()
         activeDates.addAll(db.getAllDatesWithMeals())
         activeDates.addAll(_sessions.value.map { it.date })
+        activeDates.addAll(_gymCheckInDates.value)
         val stepThreshold = (_uiPrefs.value.stepGoal * 0.5f).roundToInt()
         _weeklySteps.value.filter { it.steps >= stepThreshold && it.steps > 0 }.forEach { activeDates.add(it.date) }
 
@@ -352,7 +358,23 @@ class FitFuelRepository(context: Context) {
 
     fun workoutsThisWeekCount(): Int {
         val cutoff = LocalDate.now().minusDays(6).format(dateFormatter)
-        return _sessions.value.count { it.date >= cutoff }
+        val sessionDates = _sessions.value.filter { it.date >= cutoff }.map { it.date }.toSet()
+        val checkIns = _gymCheckInDates.value.filter { it >= cutoff }.toSet()
+        return (sessionDates + checkIns).size
+    }
+
+    private fun loadGymCheckInDates(): Set<String> {
+        val raw = prefs.getString("gym_check_in_dates", "").orEmpty()
+        if (raw.isBlank()) return emptySet()
+        return raw.split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    }
+
+    fun toggleGymCheckIn(date: String = todayString()) {
+        val next = _gymCheckInDates.value.toMutableSet()
+        if (!next.add(date)) next.remove(date)
+        _gymCheckInDates.value = next
+        prefs.edit().putString("gym_check_in_dates", next.sorted().joinToString(",")).apply()
+        refreshStreak()
     }
 
     fun shiftSelectedDate(deltaDays: Long) {

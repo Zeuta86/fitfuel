@@ -2,6 +2,8 @@ package com.fitfuel.app.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,6 +29,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
@@ -54,6 +57,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +70,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -110,16 +115,17 @@ private fun routineMood(name: String): Pair<Color, Color> = when {
 @Composable
 fun WorkoutsScreen(
     repository: FitFuelRepository,
-    onOpenApiSettings: () -> Unit,
     ctaTrigger: Int = 0
 ) {
     val activeWorkout by repository.activeWorkout.collectAsState()
     val routines by repository.routines.collectAsState()
     val sessions by repository.sessions.collectAsState()
+    val checkInDates by repository.gymCheckInDates.collectAsState()
     val exercises by repository.exercises.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    var selectedSubTab by remember { mutableIntStateOf(0) } // 0 = Routines, 1 = Sessions
     var showCreateRoutine by remember { mutableStateOf(false) }
     var showAddExerciseDialog by remember { mutableStateOf(false) }
     var showFinishEmptyWarning by remember { mutableStateOf(false) }
@@ -153,15 +159,12 @@ fun WorkoutsScreen(
         )
     } else {
         val totalVolume = remember(sessions) { sessions.sumOf { it.totalVolumeKg.toDouble() }.roundToInt() }
-        val weekCount = remember(sessions) { repository.workoutsThisWeekCount() }
+        val weekCount = remember(sessions, checkInDates) { repository.workoutsThisWeekCount() }
+        val totalGymDays = remember(sessions, checkInDates) { (sessions.map { it.date }.toSet() + checkInDates).size }
         val routineRows = remember(routines) { routines.chunked(2) }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            item(key = "header") {
+        val subTabHeader: @Composable () -> Unit = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -169,7 +172,7 @@ fun WorkoutsScreen(
                 ) {
                     Column {
                         Text(
-                            text = "MOVEMENT STUDIO",
+                            text = if (selectedSubTab == 0) "MOVEMENT STUDIO" else "GYM ATTENDANCE",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.2.sp,
@@ -194,7 +197,65 @@ fun WorkoutsScreen(
                         Icon(Icons.Rounded.Timer, contentDescription = "Rest timer", tint = FitColors.primary, modifier = Modifier.size(19.dp))
                     }
                 }
+
+                // Segmented Sub-tab Switch: Routines | Sessions
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(50.dp))
+                        .background(FitColors.surfaceElevated)
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    listOf(
+                        Triple(0, "Routines", Icons.Rounded.FitnessCenter),
+                        Triple(1, "Sessions ($totalGymDays)", Icons.Rounded.CalendarMonth)
+                    ).forEach { (idx, label, icon) ->
+                        val active = selectedSubTab == idx
+                        val bg by animateColorAsState(if (active) FitColors.surface else Color.Transparent, tween(200), label = "train_sub_$idx")
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp)
+                                .clip(RoundedCornerShape(50.dp))
+                                .background(bg)
+                                .clickable(role = Role.Tab) { selectedSubTab = idx },
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                icon,
+                                contentDescription = null,
+                                tint = if (active) FitColors.primary else FitColors.textMuted,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = label,
+                                fontSize = 13.sp,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                color = if (active) FitColors.textPrimary else FitColors.textSecondary
+                            )
+                        }
+                    }
+                }
             }
+        }
+
+        if (selectedSubTab == 1) {
+            GymSessionsTabContent(
+                repository = repository,
+                sessions = sessions,
+                checkInDates = checkInDates,
+                subTabHeader = subTabHeader
+            )
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                item(key = "header") { subTabHeader() }
 
             item(key = "hero") {
                 GradientHeroCard {
@@ -325,6 +386,7 @@ fun WorkoutsScreen(
             }
 
             item(key = "bottom_pad") { Spacer(modifier = Modifier.height(6.dp)) }
+        }
         }
     }
 
@@ -468,7 +530,6 @@ fun WorkoutsScreen(
                                     }
                                 }
                             }) { Text("Sync Self-Hosted", fontSize = 11.sp, color = FitColors.primary) }
-                            TextButton(onClick = onOpenApiSettings) { Text("Set URL", fontSize = 11.sp, color = FitColors.textSecondary) }
                         }
                     }
                     OutlinedTextField(
@@ -575,7 +636,7 @@ private fun RoutineBentoCard(
 }
 
 @Composable
-private fun SessionHistoryCard(
+internal fun SessionHistoryCard(
     session: WorkoutSession,
     onDelete: () -> Unit
 ) {

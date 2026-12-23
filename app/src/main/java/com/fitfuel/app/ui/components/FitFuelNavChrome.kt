@@ -28,9 +28,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -257,7 +257,7 @@ fun FitFuelDrawerContent(
     onSelectTab: (AppTab) -> Unit,
     onOpenWellnessHub: () -> Unit,
     onOpenThemePicker: () -> Unit,
-    onOpenApiSettings: () -> Unit,
+    onOpenAboutCredits: () -> Unit,
     onCloseDrawer: () -> Unit
 ) {
     Column(
@@ -358,16 +358,16 @@ fun FitFuelDrawerContent(
             onClick = onOpenThemePicker
         )
         DrawerNavItem(
-            icon = Icons.Rounded.Tune,
-            label = "Free API Keys & Credits",
-            subtitle = "Optional keys & open-data licenses",
+            icon = Icons.Rounded.Info,
+            label = "About & Data Credits",
+            subtitle = "Version info & open data sources",
             active = false,
-            onClick = onOpenApiSettings
+            onClick = onOpenAboutCredits
         )
 
         Spacer(modifier = Modifier.weight(1f))
         Text(
-            text = "FitFuel v1.5.0 · Offline-first",
+            text = "FitFuel v1.5.1 · Offline-first",
             fontSize = 10.sp,
             color = FitColors.textMuted,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)

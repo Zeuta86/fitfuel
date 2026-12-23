@@ -64,7 +64,7 @@ import com.fitfuel.app.data.FitFuelRepository
 import com.fitfuel.app.data.HealthConnectStatus
 import com.fitfuel.app.data.HealthConnectStepsManager
 import com.fitfuel.app.data.StepCounterManager
-import com.fitfuel.app.ui.components.ApiSettingsDialog
+import com.fitfuel.app.ui.components.AboutCreditsDialog
 import com.fitfuel.app.ui.components.FitFuelDrawerContent
 import com.fitfuel.app.ui.components.FitFuelStickyNavbar
 import com.fitfuel.app.ui.components.RestTimerBar
@@ -156,7 +156,7 @@ private fun openGoogleFitOrHealthConnect(context: Context) {
 fun FitFuelApp(repository: FitFuelRepository) {
     var currentTab by rememberSaveable { mutableStateOf(AppTab.FOOD) }
     var showWellnessHub by rememberSaveable { mutableStateOf(false) }
-    var showApiSettings by remember { mutableStateOf(false) }
+    var showAboutCredits by remember { mutableStateOf(false) }
     var showThemePicker by remember { mutableStateOf(false) }
 
     // Trigger counters so the single context-aware CTA in the sticky navbar drives each screen
@@ -167,7 +167,6 @@ fun FitFuelApp(repository: FitFuelRepository) {
     var progressCtaTrigger by remember { mutableIntStateOf(0) }
 
     val drawerState = rememberDrawerState(DrawerValue.Closed)
-    val apiSettings by repository.apiSettings.collectAsState()
     val uiPrefs by repository.uiPrefs.collectAsState()
     val restTimer by repository.restTimer.collectAsState()
     val waterMlToday by repository.waterMlToday.collectAsState()
@@ -311,9 +310,9 @@ fun FitFuelApp(repository: FitFuelRepository) {
                         scope.launch { drawerState.close() }
                         showThemePicker = true
                     },
-                    onOpenApiSettings = {
+                    onOpenAboutCredits = {
                         scope.launch { drawerState.close() }
-                        showApiSettings = true
+                        showAboutCredits = true
                     },
                     onCloseDrawer = { scope.launch { drawerState.close() } }
                 )
@@ -398,13 +397,11 @@ fun FitFuelApp(repository: FitFuelRepository) {
                                 repository = repository,
                                 onRequestStepPermission = requestStepPermission,
                                 onOpenFitApp = { syncOrConnectGoogleFit() },
-                                onOpenApiSettings = { showApiSettings = true },
                                 ctaTrigger = foodCtaTrigger,
                                 onOpenWellnessHub = { showWellnessHub = true }
                             )
                             AppTab.WORKOUTS -> WorkoutsScreen(
                                 repository = repository,
-                                onOpenApiSettings = { showApiSettings = true },
                                 ctaTrigger = workoutCtaTrigger
                             )
                             AppTab.SKINCARE -> SkincareScreen(
@@ -441,14 +438,7 @@ fun FitFuelApp(repository: FitFuelRepository) {
         )
     }
 
-    if (showApiSettings) {
-        ApiSettingsDialog(
-            current = apiSettings,
-            onDismiss = { showApiSettings = false },
-            onSave = { gKey, gModel, uKey, edbUrl ->
-                repository.saveApiSettings(gKey, gModel, uKey, edbUrl)
-                showApiSettings = false
-            }
-        )
+    if (showAboutCredits) {
+        AboutCreditsDialog(onDismiss = { showAboutCredits = false })
     }
 }
