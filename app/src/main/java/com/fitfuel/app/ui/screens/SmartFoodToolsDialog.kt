@@ -74,6 +74,8 @@ fun SmartFoodToolsDialog(
 
     var barcode by remember { mutableStateOf("") }
     var showManualCode by remember { mutableStateOf(false) }
+    var offNameQuery by remember { mutableStateOf("") }
+    var offSearchResults by remember { mutableStateOf<List<FoodItem>>(emptyList()) }
     var offResult by remember { mutableStateOf<FoodItem?>(null) }
 
     var usdaQuery by remember { mutableStateOf("") }
@@ -90,7 +92,8 @@ fun SmartFoodToolsDialog(
                 }
                 is ApiResult.InvalidCode -> {
                     offResult = null
-                    statusMsg = "Product not found for that barcode — try Describe or search USDA."
+                    showManualCode = true
+                    statusMsg = "Barcode not found — search by brand/name below or use Describe."
                 }
                 is ApiResult.Offline -> statusMsg = "You're offline — connect once to look up barcodes."
                 is ApiResult.RateLimited -> statusMsg = "Busy right now — try again in a moment."
@@ -271,6 +274,64 @@ fun SmartFoodToolsDialog(
                                     colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
                                 ) {
                                     Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                OutlinedTextField(
+                                    value = offNameQuery,
+                                    onValueChange = { offNameQuery = it },
+                                    label = { Text("Or search packaged brand/name") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Button(
+                                    onClick = {
+                                        isBusy = true
+                                        scope.launch {
+                                            when (val res = repository.searchOffByName(offNameQuery)) {
+                                                is ApiResult.Success -> {
+                                                    offSearchResults = res.data
+                                                    statusMsg = "Found ${res.data.size} packaged product(s)."
+                                                }
+                                                is ApiResult.InvalidCode -> statusMsg = res.message
+                                                is ApiResult.Offline -> statusMsg = res.message
+                                                is ApiResult.RateLimited -> statusMsg = res.message
+                                                is ApiResult.Error -> statusMsg = res.message
+                                            }
+                                            isBusy = false
+                                        }
+                                    },
+                                    enabled = !isBusy && offNameQuery.isNotBlank(),
+                                    shape = RoundedCornerShape(50.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = FitColors.primaryDim, contentColor = FitColors.primary)
+                                ) {
+                                    Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                            if (offSearchResults.isNotEmpty()) {
+                                LazyColumn(
+                                    modifier = Modifier.fillMaxWidth().heightIn(max = 130.dp),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    items(offSearchResults) { f ->
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(FitColors.surfaceElevated)
+                                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(f.name, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = FitColors.textPrimary, maxLines = 1)
+                                                Text("${f.calories} kcal/100g", fontSize = 10.sp, color = FitColors.textSecondary)
+                                            }
+                                            TextButton(onClick = {
+                                                offResult = f
+                                                offSearchResults = emptyList()
+                                            }) { Text("Pick", fontSize = 11.sp, color = FitColors.primary, fontWeight = FontWeight.Bold) }
+                                        }
+                                    }
                                 }
                             }
                         }

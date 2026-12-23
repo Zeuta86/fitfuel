@@ -17,14 +17,14 @@ object NihOdsClient {
         "VitaminB12" to "Vitamin B12",
         "Zinc" to "Zinc",
         "Calcium" to "Calcium",
-        "Creatine" to "Exercise & Athletic Performance (Creatine)"
+        "ExerciseAndAthleticPerformance" to "Creatine & Performance"
     )
 
     fun fetchFactSheet(resourceName: String): ApiResult<NihOdsSheet> {
         val clean = resourceName.trim()
         if (clean.isEmpty()) return ApiResult.InvalidCode("Select a supplement fact sheet name.")
         val encoded = URLEncoder.encode(clean, "UTF-8")
-        val url = "https://ods.od.nih.gov/api/?resourcename=$encoded&outputformat=XML"
+        val url = "https://ods.od.nih.gov/api/?resourcename=$encoded&readinglevel=Consumer&outputformat=XML"
         return when (val res = HttpClient.get(url)) {
             is ApiResult.Success -> parseXml(res.data, clean)
             is ApiResult.InvalidCode -> res

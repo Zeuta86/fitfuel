@@ -41,8 +41,11 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.health.connect.client.PermissionController
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -56,6 +59,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.fitfuel.app.data.FitFuelRepository
+import com.fitfuel.app.data.HealthConnectStatus
+import com.fitfuel.app.data.HealthConnectStepsManager
 import com.fitfuel.app.data.StepCounterManager
 import com.fitfuel.app.ui.components.ApiSettingsDialog
 import com.fitfuel.app.ui.components.RestTimerBar
@@ -141,6 +146,7 @@ fun FitFuelApp(repository: FitFuelRepository) {
     val restTimer by repository.restTimer.collectAsState()
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
     val view = LocalView.current
     val isLight = FitColors.isLight
 
@@ -167,7 +173,41 @@ fun FitFuelApp(repository: FitFuelRepository) {
         }
     }
 
-    // Start/stop hardware step counter on app lifecycle resume/pause
+    val healthConnectLauncher = rememberLauncherForActivityResult(
+        contract = PermissionController.createRequestPermissionResultContract()
+    ) { grantedPermissions ->
+        if (grantedPermissions.containsAll(HealthConnectStepsManager.readStepsPermissions)) {
+            scope.launch {
+                repository.syncHealthConnectSteps()
+            }
+        } else {
+            Toast.makeText(context, "Allow Steps access in Health Connect to sync Google Fit.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val syncOrConnectGoogleFit = {
+        when (HealthConnectStepsManager.status(context)) {
+            HealthConnectStatus.AVAILABLE -> {
+                scope.launch {
+                    if (HealthConnectStepsManager.hasPermission(context)) {
+                        val ok = repository.syncHealthConnectSteps()
+                        if (ok) Toast.makeText(context, "Steps synced from Google Fit / Health Connect!", Toast.LENGTH_SHORT).show()
+                    } else {
+                        healthConnectLauncher.launch(HealthConnectStepsManager.readStepsPermissions)
+                    }
+                }
+            }
+            HealthConnectStatus.UPDATE_REQUIRED -> {
+                Toast.makeText(context, "Please update Health Connect from Play Store to sync Google Fit.", Toast.LENGTH_LONG).show()
+                openGoogleFitOrHealthConnect(context)
+            }
+            HealthConnectStatus.UNAVAILABLE -> {
+                openGoogleFitOrHealthConnect(context)
+            }
+        }
+    }
+
+    // Start/stop hardware step counter & auto-sync Health Connect on resume
     DisposableEffect(lifecycleOwner, stepManager) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -178,6 +218,13 @@ fun FitFuelApp(repository: FitFuelRepository) {
                         stepManager.start()
                     }
                     repository.refreshSteps()
+                    scope.launch {
+                        if (HealthConnectStepsManager.hasPermission(context)) {
+                            repository.syncHealthConnectSteps()
+                        } else {
+                            repository.setHealthConnectConnected(false)
+                        }
+                    }
                 }
                 Lifecycle.Event.ON_PAUSE -> {
                     stepManager.stop()
@@ -264,7 +311,7 @@ fun FitFuelApp(repository: FitFuelRepository) {
                     AppTab.FOOD -> NutritionScreen(
                         repository = repository,
                         onRequestStepPermission = requestStepPermission,
-                        onOpenFitApp = { openGoogleFitOrHealthConnect(context) },
+                        onOpenFitApp = { syncOrConnectGoogleFit() },
                         onOpenApiSettings = { showApiSettings = true }
                     )
                     AppTab.WORKOUTS -> WorkoutsScreen(

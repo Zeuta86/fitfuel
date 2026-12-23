@@ -1056,4 +1056,9 @@ class FitFuelDatabase(private val appContext: Context) :
         }
         return list
     }
+
+    @Synchronized
+    fun deleteSupplementQa(id: Long) {
+        writableDatabase.delete(T_SUPP_QA, "id = ?", arrayOf(id.toString()))
+    }
 }

@@ -107,6 +107,7 @@ fun NutritionScreen(
     val todaySteps by repository.todaySteps.collectAsState()
     val hasStepSensor by repository.hasStepSensor.collectAsState()
     val stepPermissionGranted by repository.stepPermissionGranted.collectAsState()
+    val healthConnectConnected by repository.healthConnectConnected.collectAsState()
     val streakDays by repository.streakDays.collectAsState()
     val sessions by repository.sessions.collectAsState()
     val scope = rememberCoroutineScope()
@@ -335,6 +336,7 @@ fun NutritionScreen(
                     burnKcal = stepBurnKcal,
                     hasSensor = hasStepSensor,
                     permissionGranted = stepPermissionGranted,
+                    healthConnectConnected = healthConnectConnected,
                     onRequestPermission = onRequestStepPermission,
                     onAddSteps = { repository.addManualSteps(it) },
                     onEditClick = { showStepEditDialog = true },
@@ -573,6 +575,7 @@ private fun BentoStepTile(
     burnKcal: Int,
     hasSensor: Boolean,
     permissionGranted: Boolean,
+    healthConnectConnected: Boolean,
     onRequestPermission: () -> Unit,
     onAddSteps: (Int) -> Unit,
     onEditClick: () -> Unit,
@@ -595,7 +598,12 @@ private fun BentoStepTile(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Steps", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = FitColors.textSecondary)
                     Spacer(modifier = Modifier.width(6.dp))
-                    val badge = if (hasSensor && permissionGranted) "LIVE" else if (!hasSensor) "MANUAL" else "OFF"
+                    val badge = when {
+                        healthConnectConnected -> "FIT"
+                        hasSensor && permissionGranted -> "LIVE"
+                        !hasSensor -> "MANUAL"
+                        else -> "OFF"
+                    }
                     Text(
                         badge,
                         fontSize = 8.sp,
@@ -636,7 +644,7 @@ private fun BentoStepTile(
                 )
             }
 
-            if (hasSensor && !permissionGranted) {
+            if (hasSensor && !permissionGranted && !healthConnectConnected) {
                 Button(
                     onClick = onRequestPermission,
                     modifier = Modifier.fillMaxWidth(),
@@ -674,7 +682,12 @@ private fun BentoStepTile(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.OpenInNew, contentDescription = null, tint = FitColors.protein, modifier = Modifier.size(11.dp))
                             Spacer(modifier = Modifier.width(3.dp))
-                            Text("Fit", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = FitColors.textPrimary)
+                            Text(
+                                if (healthConnectConnected) "Sync" else "Fit",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = FitColors.textPrimary
+                            )
                         }
                     }
                 }

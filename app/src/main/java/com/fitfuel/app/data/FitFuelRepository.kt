@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import kotlin.math.max
@@ -70,6 +71,12 @@ class FitFuelRepository(context: Context) {
 
     private val _stepPermissionGranted = MutableStateFlow(false)
     val stepPermissionGranted: StateFlow<Boolean> = _stepPermissionGranted.asStateFlow()
+
+    private val _healthConnectConnected = MutableStateFlow(false)
+    val healthConnectConnected: StateFlow<Boolean> = _healthConnectConnected.asStateFlow()
+
+    private val _stepSyncStatus = MutableStateFlow<String?>(null)
+    val stepSyncStatus: StateFlow<String?> = _stepSyncStatus.asStateFlow()
 
     private val _streakDays = MutableStateFlow(0)
     val streakDays: StateFlow<Int> = _streakDays.asStateFlow()
@@ -233,7 +240,40 @@ class FitFuelRepository(context: Context) {
         _stepPermissionGranted.value = permissionGranted
     }
 
+    fun setHealthConnectConnected(connected: Boolean) {
+        _healthConnectConnected.value = connected
+    }
+
+    /**
+     * Pulls exact deduplicated daily step counts from Google Fit / Samsung Health /
+     * Fitbit via Android Health Connect and persists them into SQLite for charts.
+     */
+    suspend fun syncHealthConnectSteps(): Boolean = withContext(Dispatchers.IO) {
+        val map = HealthConnectStepsManager.readLast7DaysSteps(appContext)
+        if (map == null) {
+            _healthConnectConnected.value = false
+            return@withContext false
+        }
+        _healthConnectConnected.value = true
+        val goal = _uiPrefs.value.stepGoal
+        map.forEach { (date, count) ->
+            // Keep whichever is higher on today if user added manual steps, else trust Health Connect
+            db.upsertSteps(date, count, goal)
+        }
+        refreshSteps()
+        refreshStreak()
+        val todayCount = map[todayString()] ?: 0
+        _stepSyncStatus.value = "Synced $todayCount steps from Health Connect"
+        true
+    }
+
+    fun clearStepSyncStatus() {
+        _stepSyncStatus.value = null
+    }
+
     fun recordSensorSteps(rawCumulativeSinceBoot: Long) {
+        // When Health Connect is actively syncing steps from Google Fit, avoid double-counting hardware deltas
+        if (_healthConnectConnected.value) return
         val today = todayString()
         val savedDate = prefs.getString("step_sensor_date", null)
         val lastRaw = prefs.getLong("step_last_raw", -1L)
@@ -383,6 +423,10 @@ class FitFuelRepository(context: Context) {
     fun loadOffFixture(valid: Boolean): ApiResult<FoodItem> {
         val path = if (valid) "data/fixtures/off_sample_ok.json" else "data/fixtures/off_sample_invalid.json"
         return OpenFoodFactsClient.parseProductResponse(JsonAssetLoader.readAssetText(appContext, path))
+    }
+
+    suspend fun searchOffByName(query: String): ApiResult<List<FoodItem>> = withContext(Dispatchers.IO) {
+        OpenFoodFactsClient.searchByName(query, _apiSettings.value.userAgent)
     }
 
     suspend fun searchUsdaFoods(query: String): ApiResult<List<FoodItem>> = withContext(Dispatchers.IO) {
@@ -717,6 +761,10 @@ class FitFuelRepository(context: Context) {
         OpenBeautyFactsClient.lookupBarcode(barcode, _apiSettings.value.userAgent)
     }
 
+    suspend fun searchObfByName(query: String): ApiResult<List<SkincareProduct>> = withContext(Dispatchers.IO) {
+        OpenBeautyFactsClient.searchByName(query, _apiSettings.value.userAgent)
+    }
+
     fun loadObfFixture(valid: Boolean): ApiResult<SkincareProduct> {
         val path = if (valid) "data/fixtures/obf_sample_ok.json" else "data/fixtures/obf_sample_invalid.json"
         return OpenBeautyFactsClient.parseProductResponse(JsonAssetLoader.readAssetText(appContext, path))
@@ -826,30 +874,105 @@ class FitFuelRepository(context: Context) {
         return res
     }
 
+    fun deleteSupplementQa(id: Long) {
+        db.deleteSupplementQa(id)
+        _supplementQaLogs.value = db.getSupplementQaLogs()
+    }
+
+    private data class BuiltInGuide(
+        val resourceName: String,
+        val title: String,
+        val keywords: List<String>,
+        val summary: String
+    )
+
+    private fun loadBuiltInSupplementGuides(): List<BuiltInGuide> {
+        return try {
+            val raw = JsonAssetLoader.readAssetText(appContext, "data/supplement_guides.json")
+            val arr = JSONObject(raw).optJSONArray("guides") ?: return emptyList()
+            val out = mutableListOf<BuiltInGuide>()
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val kwArr = o.optJSONArray("keywords")
+                val kws = mutableListOf<String>()
+                if (kwArr != null) {
+                    for (j in 0 until kwArr.length()) kws.add(kwArr.optString(j).lowercase())
+                }
+                out.add(
+                    BuiltInGuide(
+                        resourceName = o.optString("resource_name"),
+                        title = o.optString("title"),
+                        keywords = kws,
+                        summary = o.optString("summary")
+                    )
+                )
+            }
+            out
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun getBuiltInGuideForResource(resourceName: String): NihOdsSheet? {
+        val g = loadBuiltInSupplementGuides().firstOrNull { it.resourceName.equals(resourceName, ignoreCase = true) } ?: return null
+        return NihOdsSheet(
+            resourceName = g.resourceName,
+            title = g.title,
+            plainText = g.summary,
+            sourceUrl = "https://ods.od.nih.gov/factsheets/${g.resourceName}-Consumer/"
+        )
+    }
+
     suspend fun askSupplementQuestion(question: String): SupplementQaEntry = withContext(Dispatchers.IO) {
         val cleanQ = question.trim()
+        val lowerQ = cleanQ.lowercase()
+        val builtIns = loadBuiltInSupplementGuides()
+
+        // 1. Seed any matching built-in offline summary & auto-fetch full NIH ODS sheet if online
+        val matchedBuiltIn = builtIns.filter { g ->
+            g.keywords.any { kw -> lowerQ.contains(kw) } || lowerQ.contains(g.title.lowercase().substringBefore(" "))
+        }
+        matchedBuiltIn.forEach { g ->
+            val alreadyCached = _nihOdsSheets.value.any { it.resourceName.equals(g.resourceName, ignoreCase = true) }
+            if (!alreadyCached) {
+                val live = NihOdsClient.fetchFactSheet(g.resourceName)
+                if (live is ApiResult.Success) {
+                    db.upsertNihOdsSheet(live.data)
+                    _nihOdsSheets.value = db.getAllNihOdsSheets()
+                }
+            }
+        }
+
         val stack = _supplements.value
         val sheets = _nihOdsSheets.value
         val dsld = _dsldLabels.value
         val (context, citations) = SupplementContextBuilder.buildContext(stack, sheets, dsld)
         val settings = _apiSettings.value
 
-        val entry = if (settings.hasGeminiKey && (sheets.isNotEmpty() || dsld.isNotEmpty() || stack.isNotEmpty())) {
-            when (val llm = GeminiClient.answerSupplementQuestion(settings, cleanQ, context)) {
-                is ApiResult.Success -> SupplementQaEntry(
-                    question = cleanQ,
-                    answer = llm.data,
-                    citations = citations.distinct().joinToString(" · "),
-                    usedLlm = true
-                )
-                else -> {
+        val entry = when {
+            settings.hasGeminiKey && (sheets.isNotEmpty() || dsld.isNotEmpty() || stack.isNotEmpty()) -> {
+                val llm = GeminiClient.answerSupplementQuestion(settings, cleanQ, context)
+                if (llm is ApiResult.Success && !llm.data.contains("Not found", true)) {
+                    SupplementQaEntry(question = cleanQ, answer = llm.data, citations = citations.distinct().joinToString(" · "), usedLlm = true)
+                } else if (matchedBuiltIn.isNotEmpty()) {
+                    val top = matchedBuiltIn.first()
+                    SupplementQaEntry(question = cleanQ, answer = top.summary, citations = "NIH ODS Summary: ${top.title}", usedLlm = false)
+                } else {
                     val (ans, cit) = SupplementContextBuilder.offlineAnswer(cleanQ, stack, sheets, dsld)
                     SupplementQaEntry(question = cleanQ, answer = ans, citations = cit, usedLlm = false)
                 }
             }
-        } else {
-            val (ans, cit) = SupplementContextBuilder.offlineAnswer(cleanQ, stack, sheets, dsld)
-            SupplementQaEntry(question = cleanQ, answer = ans, citations = cit, usedLlm = false)
+            matchedBuiltIn.isNotEmpty() -> {
+                val top = matchedBuiltIn.first()
+                SupplementQaEntry(question = cleanQ, answer = top.summary, citations = "NIH ODS Summary: ${top.title}", usedLlm = false)
+            }
+            else -> {
+                val (ans, cit) = SupplementContextBuilder.offlineAnswer(cleanQ, stack, sheets, dsld)
+                val friendlyAns = if (ans.startsWith("Not found in your cached")) {
+                    "No summary found for \"$cleanQ\" yet. Try tapping a topic chip above (Vitamin D, Magnesium, Creatine, Omega-3, Iron, B12, Zinc, Calcium)."
+                } else ans
+                SupplementQaEntry(question = cleanQ, answer = friendlyAns, citations = cit, usedLlm = false)
+            }
         }
         db.insertSupplementQa(entry)
         _supplementQaLogs.value = db.getSupplementQaLogs()

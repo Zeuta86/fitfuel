@@ -1,0 +1,53 @@
+{
+  "source": "Summary based on NIH Office of Dietary Supplements (ODS) consumer fact sheets (educational reference only)",
+  "guides": [
+    {
+      "resource_name": "Magnesium",
+      "title": "Magnesium (incl. Glycinate, Citrate, Oxide)",
+      "keywords": ["magnesium", "glycinate", "citrate", "oxide", "bisglycinate", "sleep", "cramp"],
+      "summary": "What it does: Supports muscle & nerve function, blood sugar control, blood pressure, bone health, and protein synthesis.\n\nForms: Magnesium glycinate (bisglycinate) and citrate are generally well absorbed and gentler on the stomach than magnesium oxide. Check the label for elemental magnesium.\n\nNIH adult RDA (diet + supplements): ~310–320 mg/day (women) and 400–420 mg/day (men). Supplemental upper limit (from supplements/meds alone): 350 mg/day for adults unless advised by a doctor.\n\nSafety: High supplemental doses can cause loose stools or stomach upset. Separate from certain antibiotics, bisphosphonates, and thyroid medications. Consult a doctor if you have kidney disease."
+    },
+    {
+      "resource_name": "ExerciseAndAthleticPerformance",
+      "title": "Creatine (Exercise & Athletic Performance)",
+      "keywords": ["creatine", "monohydrate", "strength", "muscle", "power", "workout", "gym"],
+      "summary": "What it does: Creatine monohydrate is one of the most studied sports supplements. It helps replenish quick muscle energy (ATP) during short, high-intensity efforts like lifting weights or sprinting.\n\nTypical studied use: Many healthy adults take 3–5 g of creatine monohydrate daily (no loading phase required). Consistency matters more than exact timing.\n\nSafety: Drink plenty of water. May cause modest water weight gain inside muscles. Talk to a doctor first if you have kidney disease, are taking nephrotoxic medications, or are pregnant."
+    },
+    {
+      "resource_name": "VitaminD",
+      "title": "Vitamin D (Cholecalciferol D3 / D2)",
+      "keywords": ["vitamin d", "d3", "d2", "cholecalciferol", "sun", "bone", "deficiency"],
+      "summary": "What it does: Helps absorb calcium for strong bones and supports muscles, nerves, and immune function.\n\nNIH adult RDA: 15 mcg (600 IU)/day for ages 19–70; 20 mcg (800 IU)/day for 71+. Daily upper limit: 100 mcg (4,000 IU) unless supervised by a doctor.\n\nSafety: Fat-soluble, so commonly taken with a meal containing fat. Can interact with steroids, orlistat, statins, and thiazide diuretics. Blood testing (25-OH Vitamin D) is the best way to guide dosing."
+    },
+    {
+      "resource_name": "Omega3FattyAcids",
+      "title": "Omega-3 Fatty Acids (EPA & DHA)",
+      "keywords": ["omega", "fish oil", "epa", "dha", "algae", "heart", "triglyceride"],
+      "summary": "What it does: EPA and DHA support heart, brain, eye, and joint health and help maintain healthy triglyceride levels.\n\nLabels: Check actual EPA + DHA combined mg per serving — not just total 'fish oil' weight.\n\nSafety: Mild fishy burps or stomach upset can happen (taking with a meal helps). High supplemental doses can affect bleeding risk if combined with blood thinners — consult your doctor."
+    },
+    {
+      "resource_name": "Iron",
+      "title": "Iron",
+      "keywords": ["iron", "ferritin", "anemia", "hemoglobin", "ferrous", "bisglycinate"],
+      "summary": "What it does: Essential to make hemoglobin, which carries oxygen in red blood cells.\n\nNIH adult RDA: ~8 mg/day (men & women 51+) and 18 mg/day (women 19–50). Adult upper limit: 45 mg/day.\n\nSafety: Only supplement iron if a blood test confirms deficiency or a doctor recommends it — excess iron builds up in the body. Vitamin C helps absorption; calcium, coffee, and tea reduce it. Keep iron pills away from children."
+    },
+    {
+      "resource_name": "VitaminB12",
+      "title": "Vitamin B12 (Cyanocobalamin / Methylcobalamin)",
+      "keywords": ["b12", "cobalamin", "methylcobalamin", "cyanocobalamin", "energy", "nerve", "vegan", "vegetarian"],
+      "summary": "What it does: Keeps nerve and blood cells healthy and helps make DNA. Particularly important for vegetarians, vegans, and older adults.\n\nNIH adult RDA: 2.4 mcg/day (no established upper limit due to low toxicity risk).\n\nSafety: Can be lowered by long-term metformin or acid-reflux medications (PPIs). Ask your doctor for a B12 blood test if you feel persistently fatigued or tingly."
+    },
+    {
+      "resource_name": "Zinc",
+      "title": "Zinc",
+      "keywords": ["zinc", "immune", "picolinate", "gluconate", "cold", "recovery"],
+      "summary": "What it does: Supports immune function, wound healing, protein synthesis, and sense of taste/smell.\n\nNIH adult RDA: 8 mg/day (women), 11 mg/day (men). Adult upper limit: 40 mg/day.\n\nSafety: Taking zinc on an empty stomach often causes nausea. Long-term high doses can lower copper levels and interfere with some antibiotics."
+    },
+    {
+      "resource_name": "Calcium",
+      "title": "Calcium",
+      "keywords": ["calcium", "bone", "carbonate", "citrate"],
+      "summary": "What it does: Main mineral for bones, teeth, muscle contraction, and heart signaling.\n\nNIH adult RDA: 1,000 mg/day for most adults (1,200 mg for women 51+ and men 71+), food + supplements combined. Upper limit: 2,500 mg/day (19–50).\n\nSafety: Absorbs best in doses of ≤500 mg at a time. Calcium citrate works with or without food; carbonate is best with food. Separate from iron and thyroid meds."
+    }
+  ]
+}

@@ -262,17 +262,12 @@ fun SupplementsScreen(repository: FitFuelRepository) {
                                                     guideStatus = null
                                                 }
                                                 is ApiResult.Offline, is ApiResult.InvalidCode, is ApiResult.RateLimited, is ApiResult.Error -> {
-                                                    // Offer offline sample for Vitamin D seamlessly
-                                                    if (key == "VitaminD") {
-                                                        val fx = repository.loadNihOdsFixture()
-                                                        if (fx is ApiResult.Success) {
-                                                            viewingSheet = fx.data
-                                                            guideStatus = null
-                                                        } else {
-                                                            guideStatus = "Need internet to load $label right now."
-                                                        }
+                                                    val builtIn = repository.getBuiltInGuideForResource(key)
+                                                    if (builtIn != null) {
+                                                        viewingSheet = builtIn
+                                                        guideStatus = null
                                                     } else {
-                                                        guideStatus = "Connect to internet once to save $label offline."
+                                                        guideStatus = "Connect to internet once to read $label."
                                                     }
                                                 }
                                             }
@@ -323,10 +318,19 @@ fun SupplementsScreen(repository: FitFuelRepository) {
             }
         }
 
-        items(qaLogs.take(4), key = { "qa_${it.id}" }) { log ->
+        items(qaLogs.take(6), key = { "qa_${it.id}" }) { log ->
             FitCard(cornerRadius = 18.dp, contentPadding = 14.dp) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(log.question, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = FitColors.textPrimary)
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(log.question, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = FitColors.textPrimary, modifier = Modifier.weight(1f))
+                        IconButton(onClick = { repository.deleteSupplementQa(log.id) }, modifier = Modifier.size(26.dp)) {
+                            Icon(Icons.Rounded.Delete, contentDescription = "Delete answer", tint = FitColors.textMuted, modifier = Modifier.size(15.dp))
+                        }
+                    }
                     Text(log.answer, fontSize = 12.sp, lineHeight = 17.sp, color = FitColors.textSecondary)
                 }
             }
