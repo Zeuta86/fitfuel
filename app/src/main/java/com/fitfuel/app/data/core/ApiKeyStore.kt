@@ -8,7 +8,7 @@ data class ApiSettings(
     val geminiModel: String = "gemini-2.0-flash",
     val usdaApiKey: String = "",
     val exerciseDbBaseUrl: String = "",
-    val userAgent: String = "FitFuel/1.4.0 (Android; offline-first wellness tracker)"
+    val userAgent: String = "HealthBuddy/1.5.2 (Android; offline-first wellness tracker)"
 ) {
     val effectiveUsdaKey: String get() = usdaApiKey.ifBlank { "DEMO_KEY" }
     val hasGeminiKey: Boolean get() = geminiApiKey.isNotBlank()

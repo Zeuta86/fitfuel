@@ -38,7 +38,7 @@ fun AboutCreditsDialog(onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    "FitFuel v1.5.1 is an offline-first wellness companion. Your meals, workouts, steps, skincare routine, supplements, and habits stay privately on your device.",
+                    "Health Buddy v1.5.2 is an offline-first wellness companion. Your meals, workouts, steps, skincare routine, supplements, and habits stay privately on your device.",
                     fontSize = 12.sp,
                     lineHeight = 17.sp,
                     color = FitColors.textSecondary
@@ -69,7 +69,7 @@ fun AboutCreditsDialog(onDismiss: () -> Unit) {
                     color = FitColors.textPrimary
                 )
                 Text(
-                    "Information shown in FitFuel is for general wellness tracking and educational reference only, not medical advice. Consult a qualified doctor or dermatologist for medical concerns.",
+                    "Information shown in Health Buddy is for general wellness tracking and educational reference only, not medical advice. Consult a qualified doctor or dermatologist for medical concerns.",
                     fontSize = 11.sp,
                     lineHeight = 15.sp,
                     color = FitColors.textMuted

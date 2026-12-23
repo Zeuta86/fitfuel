@@ -1,19 +1,19 @@
-# FitFuel
+# Health Buddy
 
 **An offline-first Android wellness companion** for calorie & Indian meal tracking, gym workouts & attendance, daily skincare checklists, supplements, and Health Connect steps — built in native **Kotlin + Jetpack Compose** and optimized with R8 to a **~2.0 MB APK**.
 
-[![Latest Release](https://img.shields.io/github/v/release/Zeuta86/fitfuel?label=Download%20APK&color=3B6B4F)](https://github.com/Zeuta86/fitfuel/releases/latest)
-[![Platform](https://img.shields.io/badge/Android-8.0%2B%20(API%2026–35)-3DDC84?logo=android&logoColor=white)](https://github.com/Zeuta86/fitfuel/releases/latest)
-[![APK Size](https://img.shields.io/badge/APK%20Size-~2.0%20MB%20(R8)-4B5563)](https://github.com/Zeuta86/fitfuel/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/Zeuta86/health-buddy?label=Download%20APK&color=3B6B4F)](https://github.com/Zeuta86/health-buddy/releases/latest)
+[![Platform](https://img.shields.io/badge/Android-8.0%2B%20(API%2026–35)-3DDC84?logo=android&logoColor=white)](https://github.com/Zeuta86/health-buddy/releases/latest)
+[![APK Size](https://img.shields.io/badge/APK%20Size-~2.0%20MB%20(R8)-4B5563)](https://github.com/Zeuta86/health-buddy/releases/latest)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 
-> **Download the latest signed APK:** [FitFuel v1.5.1](https://github.com/Zeuta86/fitfuel/releases/latest) — installs directly over previous releases without losing your local data.
+> **Download the latest signed APK:** [Health Buddy v1.5.2](https://github.com/Zeuta86/health-buddy/releases/latest) — *(formerly FitFuel; keeps the same package ID so upgrades preserve all your local data!)*
 
 ---
 
 ## Navigation & Design
 
-- **Sticky Editorial Navbar** — left `FitFuel` wordmark always returns to **Today**; five journey-named sections (**Today**, **Train**, **Skin**, **Supps**, **Trends**) with a spring-animated sliding accent underline; single context-aware primary CTA (`Meal`, `Start`, `Scan`, `Add`, `Log`).
+- **Sticky Editorial Navbar** — left `Health Buddy` wordmark always returns to **Today**; five journey-named sections (**Today**, **Train**, **Skin**, **Supps**, **Trends**) with a spring-animated sliding accent underline; single context-aware primary CTA (`Meal`, `Start`, `Scan`, `Add`, `Log`).
 - **Accessible Side Drawer (`Menu`)** — `≥48 dp` tap targets with quick access to all sections, **Hydration & Meal Bowls**, **Theme & Appearance**, and **About & Data Credits**.
 - **Smooth Transitions & Typography** — directional `AnimatedContent` slide + fade transitions paired with bundled **DM Serif Display** and **Plus Jakarta Sans** fonts.
 - **5 Curated Color Palettes** — *Matcha Cream*, *Blush Berry*, *Espresso Sage*, *Electric Lime*, and *Ocean Mint*.
@@ -77,12 +77,12 @@
 
 ## Build in the Cloud (GitHub Actions)
 
-FitFuel builds completely in the cloud via `.github/workflows/build-apk.yml` — no local Android SDK required.
+Health Buddy builds completely in the cloud via `.github/workflows/build-apk.yml` — no local Android SDK required.
 
 1. Fork or push to a GitHub repository (`main`, `master`, or `feat/**`).
 2. *(Optional)* Add signing secrets (`FITFUEL_KEYSTORE_BASE64`, `FITFUEL_KEYSTORE_PASSWORD`, `FITFUEL_KEY_ALIAS`, `FITFUEL_KEY_PASSWORD`) so updates install seamlessly over previous APKs.
 3. *(Optional)* Add build-time API secrets (`GEMINI_API_KEY`, `USDA_FDC_API_KEY`, `EXERCISEDB_BASE_URL`) or copy `.env.example` → `.env` for local builds.
-4. Open the **Actions** tab and download **`FitFuel-release-apk`** from the completed **Build Optimized Release APK** run.
+4. Open the **Actions** tab and download **`HealthBuddy-release-apk`** from the completed **Build Optimized Release APK** run.
 
 ---
 
@@ -97,4 +97,4 @@ FitFuel builds completely in the cloud via `.github/workflows/build-apk.yml` —
 | SDK Targets | `minSdk 26` · `targetSdk 35` · `compileSdk 36` |
 
 ## Versioning Note
-Download pre-built signed APKs from the [Releases page](https://github.com/Zeuta86/fitfuel/releases). All releases from `v1.1.0` onward share the same persistent signing key so upgrades preserve your local data.
+Download pre-built signed APKs from the [Releases page](https://github.com/Zeuta86/health-buddy/releases). All releases from `v1.1.0` onward share the same persistent signing key and Android package ID (`com.fitfuel.app`), so upgrading from FitFuel to Health Buddy keeps all your saved data.

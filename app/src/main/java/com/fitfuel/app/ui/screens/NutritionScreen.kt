@@ -191,7 +191,7 @@ fun NutritionScreen(
                         color = FitColors.primary
                     )
                     Text(
-                        text = "FitFuel Journal",
+                        text = "Health Buddy Journal",
                         fontFamily = FitFonts.display,
                         fontSize = 30.sp,
                         color = FitColors.textPrimary

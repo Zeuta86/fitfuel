@@ -56,7 +56,7 @@ import com.fitfuel.app.ui.theme.FitFonts
 
 /**
  * Sticky editorial top navbar inspired by clean accessible web navigation:
- * - Left wordmark ("FitFuel") always returns home (Today / Food)
+ * - Left wordmark ("Health Buddy") always returns home (Today / Food)
  * - Right: one context-aware primary CTA + quiet labeled Menu toggle (>=48.dp tap targets)
  * - Beneath: 5 journey links with bold active weight + spring-animated sliding accent underline
  */
@@ -93,22 +93,24 @@ fun FitFuelStickyNavbar(
                     .height(48.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .clickable(role = Role.Button, onClick = onLogoClick)
-                    .semantics { contentDescription = "FitFuel home" }
+                    .semantics { contentDescription = "Health Buddy home" }
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(9.dp)
+                        .size(8.dp)
                         .clip(CircleShape)
                         .background(FitColors.primary)
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "FitFuel",
+                    text = "Health Buddy",
                     fontFamily = FitFonts.display,
-                    fontSize = 24.sp,
+                    fontSize = 20.sp,
                     color = FitColors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() }
                 )
             }
@@ -121,11 +123,11 @@ fun FitFuelStickyNavbar(
                 // Single primary CTA reserved for the accent color
                 Row(
                     modifier = Modifier
-                        .height(40.dp)
+                        .height(38.dp)
                         .clip(RoundedCornerShape(50.dp))
                         .background(FitColors.primary)
                         .clickable(role = Role.Button, onClick = onPrimaryCtaClick)
-                        .padding(horizontal = 14.dp),
+                        .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
@@ -277,9 +279,9 @@ fun FitFuelDrawerContent(
         ) {
             Column {
                 Text(
-                    text = "FitFuel",
+                    text = "Health Buddy",
                     fontFamily = FitFonts.display,
-                    fontSize = 28.sp,
+                    fontSize = 26.sp,
                     color = FitColors.textPrimary
                 )
                 Text(
@@ -367,7 +369,7 @@ fun FitFuelDrawerContent(
 
         Spacer(modifier = Modifier.weight(1f))
         Text(
-            text = "FitFuel v1.5.1 · Offline-first",
+            text = "Health Buddy v1.5.2 · Offline-first",
             fontSize = 10.sp,
             color = FitColors.textMuted,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
