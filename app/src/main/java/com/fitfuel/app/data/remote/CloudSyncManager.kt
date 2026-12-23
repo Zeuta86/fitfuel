@@ -1,9 +1,11 @@
 package com.fitfuel.app.data.remote
 
+import android.app.Activity
 import android.content.Context
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.OAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreSettings
 import com.google.firebase.firestore.ListenerRegistration
@@ -182,6 +184,36 @@ class CloudSyncManager(context: Context) {
             _state.value = _state.value.copy(status = CloudSyncStatus.SYNCING, message = "Signing in with Google...")
             val cred = GoogleAuthProvider.getCredential(idToken, null)
             val res = fbAuth.signInWithCredential(cred).await()
+            val user = res.user ?: return Result.failure(IllegalStateException("Google Sign-In did not return a user."))
+            _state.value = CloudSyncUiState(
+                isConfigured = true,
+                userEmail = user.email,
+                userId = user.uid,
+                status = CloudSyncStatus.SYNCED,
+                message = "Signed in as ${user.email}."
+            )
+            attachMetaListener(user.uid)
+            Result.success(user.uid)
+        } catch (e: Exception) {
+            val msg = friendlyAuthError(e)
+            _state.value = _state.value.copy(status = CloudSyncStatus.SIGNED_OUT, message = msg)
+            Result.failure(Exception(msg))
+        }
+    }
+
+    suspend fun signInWithGoogleWebFallback(activity: Activity): Result<String> {
+        val fbAuth = auth ?: return Result.failure(IllegalStateException("Cloud sync is not configured in this build yet."))
+        return try {
+            _state.value = _state.value.copy(status = CloudSyncStatus.SYNCING, message = "Opening Google Sign-In...")
+            val provider = OAuthProvider.newBuilder("google.com")
+                .addCustomParameter("prompt", "select_account")
+                .build()
+            val pending = fbAuth.pendingAuthResult
+            val res = if (pending != null) {
+                pending.await()
+            } else {
+                fbAuth.startActivityForSignInWithProvider(activity, provider).await()
+            }
             val user = res.user ?: return Result.failure(IllegalStateException("Google Sign-In did not return a user."))
             _state.value = CloudSyncUiState(
                 isConfigured = true,
