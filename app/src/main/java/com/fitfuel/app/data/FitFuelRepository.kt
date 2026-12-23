@@ -5,6 +5,8 @@ import com.fitfuel.app.data.core.ApiKeyStore
 import com.fitfuel.app.data.core.ApiResult
 import com.fitfuel.app.data.core.ApiSettings
 import com.fitfuel.app.data.core.JsonAssetLoader
+import com.fitfuel.app.data.remote.CloudSyncManager
+import com.fitfuel.app.data.remote.CloudSyncUiState
 import com.fitfuel.app.data.remote.ExerciseDatasetAdapters
 import com.fitfuel.app.data.remote.GeminiClient
 import com.fitfuel.app.data.remote.NihDsldClient
@@ -16,7 +18,9 @@ import com.fitfuel.app.data.rules.SkincareRuleEngine
 import com.fitfuel.app.data.rules.SupplementContextBuilder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,6 +39,9 @@ class FitFuelRepository(context: Context) {
     private val prefs = appContext.getSharedPreferences("fitfuel_prefs", Context.MODE_PRIVATE)
     private val dateFormatter = DateTimeFormatter.ISO_LOCAL_DATE
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val cloudSync = CloudSyncManager(appContext)
+    val cloudSyncState: StateFlow<CloudSyncUiState> = cloudSync.state
+    private var autoSyncJob: Job? = null
 
     @Volatile private var lastStepPersistMillis = 0L
     @Volatile private var pendingStepPersist = false
@@ -182,6 +189,7 @@ class FitFuelRepository(context: Context) {
             .putInt("goal_fat", clean.fatG)
             .apply()
         _goals.value = clean
+        scheduleAutoSync()
     }
 
     fun saveUiPrefs(themePresetName: String? = null, stepGoal: Int? = null, displayName: String? = null) {
@@ -202,6 +210,7 @@ class FitFuelRepository(context: Context) {
         db.upsertSteps(today, currentSteps, updated.stepGoal)
         refreshSteps()
         refreshStreak()
+        scheduleAutoSync()
     }
 
     fun refreshAll() {
@@ -340,6 +349,7 @@ class FitFuelRepository(context: Context) {
         db.upsertSteps(today, next, goal)
         refreshSteps()
         refreshStreak()
+        scheduleAutoSync()
     }
 
     fun setStepsForToday(steps: Int) {
@@ -347,6 +357,7 @@ class FitFuelRepository(context: Context) {
         db.upsertSteps(today, steps.coerceAtLeast(0), _uiPrefs.value.stepGoal)
         refreshSteps()
         refreshStreak()
+        scheduleAutoSync()
     }
 
     fun estimateStepCalories(steps: Int): Int {
@@ -375,6 +386,7 @@ class FitFuelRepository(context: Context) {
         _gymCheckInDates.value = next
         prefs.edit().putString("gym_check_in_dates", next.sorted().joinToString(",")).apply()
         refreshStreak()
+        scheduleAutoSync()
     }
 
     fun shiftSelectedDate(deltaDays: Long) {
@@ -419,6 +431,7 @@ class FitFuelRepository(context: Context) {
             )
         )
         refreshNutrition()
+        scheduleAutoSync()
     }
 
     fun logQuickEntry(name: String, mealType: MealType, calories: Int, protein: Float, carbs: Float, fat: Float) {
@@ -435,11 +448,13 @@ class FitFuelRepository(context: Context) {
             )
         )
         refreshNutrition()
+        scheduleAutoSync()
     }
 
     fun deleteMealEntry(id: Long) {
         db.deleteMealEntry(id)
         refreshNutrition()
+        scheduleAutoSync()
     }
 
     suspend fun lookupOffBarcode(barcode: String): ApiResult<FoodItem> = withContext(Dispatchers.IO) {
@@ -627,11 +642,13 @@ class FitFuelRepository(context: Context) {
         if (name.isBlank() || exerciseNames.isEmpty()) return
         db.insertRoutine(WorkoutRoutine(name = name, description = description, exerciseNames = exerciseNames))
         _routines.value = db.getAllRoutines()
+        scheduleAutoSync()
     }
 
     fun deleteRoutine(id: Long) {
         db.deleteRoutine(id)
         _routines.value = db.getAllRoutines()
+        scheduleAutoSync()
     }
 
     // Active Workout Session
@@ -717,6 +734,7 @@ class FitFuelRepository(context: Context) {
         dismissRestTimer()
         _sessions.value = db.getAllWorkoutSessions()
         refreshStreak()
+        scheduleAutoSync()
         return true
     }
 
@@ -729,6 +747,7 @@ class FitFuelRepository(context: Context) {
         db.deleteWorkoutSession(sessionId)
         _sessions.value = db.getAllWorkoutSessions()
         refreshStreak()
+        scheduleAutoSync()
     }
 
     // Rest Timer
@@ -769,11 +788,13 @@ class FitFuelRepository(context: Context) {
         if (weightKg <= 0f) return
         db.upsertWeightEntry(date, weightKg)
         _weights.value = db.getWeightEntries()
+        scheduleAutoSync()
     }
 
     fun deleteWeightEntry(id: Long) {
         db.deleteWeightEntry(id)
         _weights.value = db.getWeightEntries()
+        scheduleAutoSync()
     }
 
     fun computePersonalRecords(): List<ExercisePR> {
@@ -817,11 +838,13 @@ class FitFuelRepository(context: Context) {
         val matched = SkincareRuleEngine.matchRules(product.inciRaw, _skincareRules.value)
         db.insertSkincareProduct(product.copy(matchedRuleIds = matched.map { it.id }))
         _skincareProducts.value = db.getAllSkincareProducts()
+        scheduleAutoSync()
     }
 
     fun updateSkincareSlot(id: Long, slot: String) {
         db.updateSkincareSlot(id, slot)
         _skincareProducts.value = db.getAllSkincareProducts()
+        scheduleAutoSync()
     }
 
     fun deleteSkincareProduct(id: Long) {
@@ -832,6 +855,7 @@ class FitFuelRepository(context: Context) {
             _takenSkincareToday.value = nextTaken
             prefs.edit().putString("skin_taken_${todayString()}", nextTaken.joinToString(",")).apply()
         }
+        scheduleAutoSync()
     }
 
     private fun loadTakenSkincareToday(): Set<Long> {
@@ -845,12 +869,14 @@ class FitFuelRepository(context: Context) {
         if (!next.add(id)) next.remove(id)
         _takenSkincareToday.value = next
         prefs.edit().putString("skin_taken_${todayString()}", next.joinToString(",")).apply()
+        scheduleAutoSync()
     }
 
     fun setSkinMoodToday(mood: String) {
         val next = if (_skinMoodToday.value == mood) "" else mood
         _skinMoodToday.value = next
         prefs.edit().putString("skin_mood_${todayString()}", next).apply()
+        scheduleAutoSync()
     }
 
     fun applySkincareTemplate(templateKey: String) {
@@ -899,12 +925,14 @@ class FitFuelRepository(context: Context) {
         val next = (_waterMlToday.value + deltaMl).coerceIn(0, 8000)
         _waterMlToday.value = next
         prefs.edit().putInt("water_ml_${todayString()}", next).apply()
+        scheduleAutoSync()
     }
 
     fun setWaterGoalMl(goalMl: Int) {
         val clean = goalMl.coerceIn(500, 8000)
         _waterGoalMl.value = clean
         prefs.edit().putInt("water_goal_ml", clean).apply()
+        scheduleAutoSync()
     }
 
     fun adjustSleepHours(deltaHours: Float) {
@@ -912,6 +940,7 @@ class FitFuelRepository(context: Context) {
         val clamped = next.coerceIn(0f, 16f)
         _sleepHoursToday.value = clamped
         prefs.edit().putFloat("sleep_hrs_${todayString()}", clamped).apply()
+        scheduleAutoSync()
     }
 
     fun getIndianMealTemplates(): List<IndianMealTemplate> {
@@ -968,16 +997,19 @@ class FitFuelRepository(context: Context) {
         if (!next.add(id)) next.remove(id)
         _takenSupplementsToday.value = next
         prefs.edit().putString("supp_taken_${todayString()}", next.joinToString(",")).apply()
+        scheduleAutoSync()
     }
 
     fun addSupplement(entry: SupplementEntry) {
         db.insertSupplement(entry)
         _supplements.value = db.getAllSupplements()
+        scheduleAutoSync()
     }
 
     fun deleteSupplement(id: Long) {
         db.deleteSupplement(id)
         _supplements.value = db.getAllSupplements()
+        scheduleAutoSync()
     }
 
     suspend fun fetchAndCacheNihOds(resourceName: String): ApiResult<NihOdsSheet> = withContext(Dispatchers.IO) {
@@ -1137,5 +1169,159 @@ class FitFuelRepository(context: Context) {
         fun formatWeight(value: Float): String =
             if (value % 1f == 0f) value.toInt().toString()
             else String.format(java.util.Locale.US, "%.1f", value)
+    }
+
+    // --- v1.6.0: Hybrid Offline-First Firebase Cloud Sync & Local Backup ---
+    private fun scheduleAutoSync() {
+        val now = System.currentTimeMillis()
+        prefs.edit().putLong("local_updated_at", now).apply()
+        if (!cloudSync.isSignedIn) return
+        autoSyncJob?.cancel()
+        autoSyncJob = ioScope.launch {
+            delay(2500L)
+            syncNow()
+        }
+    }
+
+    private fun collectDailyPrefs(): Map<String, String> {
+        val out = mutableMapOf<String, String>()
+        prefs.all.forEach { (k, v) ->
+            if (k.startsWith("water_ml_") || k.startsWith("sleep_hrs_") || k.startsWith("skin_mood_") ||
+                k.startsWith("skin_taken_") || k.startsWith("supp_taken_")
+            ) {
+                if (v != null) out[k] = v.toString()
+            }
+        }
+        return out
+    }
+
+    fun buildBackupSections(): Map<String, String> {
+        val profile = BackupSerializer.ProfileData(
+            goals = _goals.value,
+            uiPrefs = _uiPrefs.value,
+            waterGoalMl = _waterGoalMl.value,
+            dailyPrefs = collectDailyPrefs()
+        )
+        val nutrition = BackupSerializer.NutritionData(
+            meals = db.getAllMealEntries(),
+            customFoods = db.getAllFoods().filter { it.isCustom }
+        )
+        val fitness = BackupSerializer.FitnessData(
+            customExercises = db.getAllExercises().filter { it.isCustom },
+            routines = db.getAllRoutines(),
+            sessions = db.getAllWorkoutSessions(),
+            weights = db.getWeightEntries(),
+            steps = db.getAllStepEntries(),
+            gymCheckInDates = _gymCheckInDates.value
+        )
+        val wellness = BackupSerializer.WellnessData(
+            skincareProducts = db.getAllSkincareProducts(),
+            supplements = db.getAllSupplements(),
+            qaLogs = db.getSupplementQaLogs()
+        )
+        return BackupSerializer.encodeSections(profile, nutrition, fitness, wellness)
+    }
+
+    fun exportBackupJson(): String {
+        val updatedAt = prefs.getLong("local_updated_at", System.currentTimeMillis())
+        return BackupSerializer.encodeFullBackup(updatedAt, buildBackupSections())
+    }
+
+    fun importBackupJson(rawJson: String): Boolean {
+        val (updatedAt, sections) = BackupSerializer.decodeFullBackup(rawJson) ?: return false
+        applyBackupSections(sections, updatedAt)
+        scheduleAutoSync()
+        return true
+    }
+
+    private fun applyBackupSections(sections: Map<String, String>, updatedAtMillis: Long) {
+        val profile = sections["profile"]?.let { BackupSerializer.decodeProfile(it) }
+        val nutrition = sections["nutrition"]?.let { BackupSerializer.decodeNutrition(it) }
+        val fitness = sections["fitness"]?.let { BackupSerializer.decodeFitness(it) }
+        val wellness = sections["wellness"]?.let { BackupSerializer.decodeWellness(it) }
+
+        if (profile != null) {
+            val ed = prefs.edit()
+                .putInt("goal_calories", profile.goals.calories)
+                .putInt("goal_protein", profile.goals.proteinG)
+                .putInt("goal_carbs", profile.goals.carbsG)
+                .putInt("goal_fat", profile.goals.fatG)
+                .putString("theme_preset", profile.uiPrefs.themePresetName)
+                .putInt("step_goal", profile.uiPrefs.stepGoal)
+                .putString("display_name", profile.uiPrefs.displayName)
+                .putInt("water_goal_ml", profile.waterGoalMl)
+            profile.dailyPrefs.forEach { (k, v) ->
+                when {
+                    k.startsWith("water_ml_") -> v.toIntOrNull()?.let { ed.putInt(k, it) }
+                    k.startsWith("sleep_hrs_") -> v.toFloatOrNull()?.let { ed.putFloat(k, it) }
+                    else -> ed.putString(k, v)
+                }
+            }
+            ed.apply()
+            _goals.value = profile.goals
+            _uiPrefs.value = profile.uiPrefs
+            _waterGoalMl.value = profile.waterGoalMl
+        }
+        if (fitness != null) {
+            prefs.edit().putString("gym_check_in_dates", fitness.gymCheckInDates.sorted().joinToString(",")).apply()
+            _gymCheckInDates.value = fitness.gymCheckInDates
+        }
+        db.replaceUserTablesFromSnapshot(
+            meals = nutrition?.meals,
+            customFoods = nutrition?.customFoods,
+            customExercises = fitness?.customExercises,
+            routines = fitness?.routines,
+            sessions = fitness?.sessions,
+            weights = fitness?.weights,
+            steps = fitness?.steps,
+            skincareProducts = wellness?.skincareProducts,
+            supplements = wellness?.supplements,
+            qaLogs = wellness?.qaLogs
+        )
+        prefs.edit().putLong("local_updated_at", updatedAtMillis).apply()
+        refreshAll()
+    }
+
+    suspend fun syncNow(): Boolean = withContext(Dispatchers.IO) {
+        if (!cloudSync.isSignedIn) return@withContext false
+        val updatedAt = System.currentTimeMillis()
+        prefs.edit().putLong("local_updated_at", updatedAt).apply()
+        cloudSync.uploadSections(buildBackupSections(), updatedAt)
+    }
+
+    suspend fun pullFromCloud(): Boolean = withContext(Dispatchers.IO) {
+        val (cloudUpdatedAt, sections) = cloudSync.downloadSections() ?: return@withContext false
+        if (sections.isEmpty()) return@withContext false
+        withContext(Dispatchers.Main) {
+            applyBackupSections(sections, cloudUpdatedAt)
+        }
+        true
+    }
+
+    suspend fun signInCloud(email: String, password: String): Result<Unit> = withContext(Dispatchers.IO) {
+        val res = cloudSync.signIn(email, password)
+        if (res.isFailure) return@withContext Result.failure(res.exceptionOrNull() ?: Exception("Sign-in failed"))
+        val localUpdatedAt = prefs.getLong("local_updated_at", 0L)
+        val cloud = cloudSync.downloadSections()
+        if (cloud != null && cloud.second.isNotEmpty() && cloud.first > localUpdatedAt) {
+            withContext(Dispatchers.Main) {
+                applyBackupSections(cloud.second, cloud.first)
+            }
+        } else {
+            syncNow()
+        }
+        Result.success(Unit)
+    }
+
+    suspend fun signUpCloud(email: String, password: String): Result<Unit> = withContext(Dispatchers.IO) {
+        val res = cloudSync.signUp(email, password)
+        if (res.isFailure) return@withContext Result.failure(res.exceptionOrNull() ?: Exception("Account creation failed"))
+        syncNow()
+        Result.success(Unit)
+    }
+
+    fun signOutCloud() {
+        autoSyncJob?.cancel()
+        cloudSync.signOut()
     }
 }

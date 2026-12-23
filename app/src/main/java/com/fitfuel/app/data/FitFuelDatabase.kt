@@ -1061,4 +1061,194 @@ class FitFuelDatabase(private val appContext: Context) :
     fun deleteSupplementQa(id: Long) {
         writableDatabase.delete(T_SUPP_QA, "id = ?", arrayOf(id.toString()))
     }
+
+    // --- v1.6.0: Full Backup & Cloud Sync Snapshot Helpers ---
+    @Synchronized
+    fun getAllMealEntries(): List<MealEntry> {
+        val result = mutableListOf<MealEntry>()
+        readableDatabase.rawQuery(
+            "SELECT id, date, meal_type, food_name, grams, calories, protein_g, carbs_g, fat_g FROM $T_MEALS ORDER BY id ASC",
+            null
+        ).use { c ->
+            while (c.moveToNext()) {
+                val mealType = MealType.entries.firstOrNull { it.name == c.getString(2) } ?: MealType.SNACK
+                result.add(
+                    MealEntry(
+                        id = c.getLong(0),
+                        date = c.getString(1),
+                        mealType = mealType,
+                        foodName = c.getString(3),
+                        grams = c.getFloat(4),
+                        calories = c.getInt(5),
+                        proteinG = c.getFloat(6),
+                        carbsG = c.getFloat(7),
+                        fatG = c.getFloat(8)
+                    )
+                )
+            }
+        }
+        return result
+    }
+
+    @Synchronized
+    fun getAllStepEntries(): List<StepEntry> {
+        val result = mutableListOf<StepEntry>()
+        readableDatabase.rawQuery(
+            "SELECT date, steps, goal FROM $T_STEPS ORDER BY date ASC",
+            null
+        ).use { c ->
+            while (c.moveToNext()) {
+                result.add(StepEntry(date = c.getString(0), steps = c.getInt(1), goal = c.getInt(2)))
+            }
+        }
+        return result
+    }
+
+    @Synchronized
+    fun replaceUserTablesFromSnapshot(
+        meals: List<MealEntry>?,
+        customFoods: List<FoodItem>?,
+        customExercises: List<ExerciseItem>?,
+        routines: List<WorkoutRoutine>?,
+        sessions: List<WorkoutSession>?,
+        weights: List<WeightEntry>?,
+        steps: List<StepEntry>?,
+        skincareProducts: List<SkincareProduct>?,
+        supplements: List<SupplementEntry>?,
+        qaLogs: List<SupplementQaEntry>?
+    ) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            if (meals != null) {
+                db.delete(T_MEALS, null, null)
+                meals.forEach { entry ->
+                    db.insert(T_MEALS, null, ContentValues().apply {
+                        put("date", entry.date)
+                        put("meal_type", entry.mealType.name)
+                        put("food_name", entry.foodName)
+                        put("grams", entry.grams)
+                        put("calories", entry.calories)
+                        put("protein_g", entry.proteinG)
+                        put("carbs_g", entry.carbsG)
+                        put("fat_g", entry.fatG)
+                    })
+                }
+            }
+            if (customFoods != null) {
+                db.delete(T_FOODS, "is_custom = 1", null)
+                customFoods.forEach { f -> db.insert(T_FOODS, null, foodValues(f, isCustom = true)) }
+            }
+            if (customExercises != null) {
+                db.delete(T_EXERCISES, "is_custom = 1", null)
+                customExercises.forEach { ex -> db.insert(T_EXERCISES, null, exerciseValues(ex.copy(isCustom = true))) }
+            }
+            if (routines != null) {
+                db.delete(T_ROUTINES, null, null)
+                routines.forEach { r ->
+                    db.insert(T_ROUTINES, null, ContentValues().apply {
+                        put("name", r.name)
+                        put("description", r.description)
+                        put("exercises_csv", r.exerciseNames.joinToString("|"))
+                    })
+                }
+            }
+            if (sessions != null) {
+                db.delete(T_SETS, null, null)
+                db.delete(T_SESSIONS, null, null)
+                sessions.sortedBy { it.id }.forEach { s ->
+                    val sid = db.insert(T_SESSIONS, null, ContentValues().apply {
+                        put("date", s.date)
+                        put("routine_name", s.routineName)
+                        put("duration_minutes", s.durationMinutes)
+                        put("total_volume_kg", s.totalVolumeKg)
+                    })
+                    s.sets.forEach { set ->
+                        db.insert(T_SETS, null, ContentValues().apply {
+                            put("session_id", sid)
+                            put("exercise_name", set.exerciseName)
+                            put("set_number", set.setNumber)
+                            put("weight_kg", set.weightKg)
+                            put("reps", set.reps)
+                        })
+                    }
+                }
+            }
+            if (weights != null) {
+                db.delete(T_WEIGHT, null, null)
+                weights.forEach { w ->
+                    db.insertWithOnConflict(
+                        T_WEIGHT,
+                        null,
+                        ContentValues().apply {
+                            put("date", w.date)
+                            put("weight_kg", w.weightKg)
+                        },
+                        SQLiteDatabase.CONFLICT_REPLACE
+                    )
+                }
+            }
+            if (steps != null) {
+                db.delete(T_STEPS, null, null)
+                steps.forEach { st ->
+                    db.insertWithOnConflict(
+                        T_STEPS,
+                        null,
+                        ContentValues().apply {
+                            put("date", st.date)
+                            put("steps", st.steps.coerceAtLeast(0))
+                            put("goal", st.goal.coerceAtLeast(1000))
+                        },
+                        SQLiteDatabase.CONFLICT_REPLACE
+                    )
+                }
+            }
+            if (skincareProducts != null) {
+                db.delete(T_SKINCARE_PRODUCTS, null, null)
+                skincareProducts.forEach { p ->
+                    db.insert(T_SKINCARE_PRODUCTS, null, ContentValues().apply {
+                        put("barcode", p.barcode)
+                        put("brand", p.brand.trim())
+                        put("name", p.name.trim())
+                        put("inci_raw", p.inciRaw.trim())
+                        put("allergens", p.allergens)
+                        put("labels", p.labels)
+                        put("source", p.source)
+                        put("routine_slot", p.routineSlot)
+                        put("matched_rules_csv", p.matchedRuleIds.joinToString("|"))
+                    })
+                }
+            }
+            if (supplements != null) {
+                db.delete(T_SUPP_STACK, null, null)
+                supplements.forEach { sup ->
+                    db.insert(T_SUPP_STACK, null, ContentValues().apply {
+                        put("name", sup.name.trim())
+                        put("form", sup.form.trim())
+                        put("dose_amount", sup.doseAmount.coerceAtLeast(0f))
+                        put("dose_unit", sup.doseUnit.trim().ifEmpty { "mg" })
+                        put("timing", sup.timing.trim().ifEmpty { "Morning" })
+                        put("source", sup.source)
+                        put("dsld_id", sup.dsldId)
+                        put("is_us_ref", if (sup.isUsRef) 1 else 0)
+                        put("notes", sup.notes.trim())
+                    })
+                }
+            }
+            if (qaLogs != null) {
+                db.delete(T_SUPP_QA, null, null)
+                qaLogs.reversed().forEach { qa ->
+                    db.insert(T_SUPP_QA, null, ContentValues().apply {
+                        put("question", qa.question)
+                        put("answer", qa.answer)
+                        put("citations", qa.citations)
+                        put("used_llm", if (qa.usedLlm) 1 else 0)
+                    })
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
 }

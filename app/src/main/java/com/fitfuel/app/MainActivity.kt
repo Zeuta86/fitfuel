@@ -64,11 +64,13 @@ import com.fitfuel.app.data.FitFuelRepository
 import com.fitfuel.app.data.HealthConnectStatus
 import com.fitfuel.app.data.HealthConnectStepsManager
 import com.fitfuel.app.data.StepCounterManager
+import com.fitfuel.app.data.remote.CloudSyncStatus
 import com.fitfuel.app.ui.components.AboutCreditsDialog
 import com.fitfuel.app.ui.components.FitFuelDrawerContent
 import com.fitfuel.app.ui.components.FitFuelStickyNavbar
 import com.fitfuel.app.ui.components.RestTimerBar
 import com.fitfuel.app.ui.components.ThemeCustomizeDialog
+import com.fitfuel.app.ui.screens.AccountSyncScreen
 import com.fitfuel.app.ui.screens.NutritionScreen
 import com.fitfuel.app.ui.screens.ProgressScreen
 import com.fitfuel.app.ui.screens.SkincareScreen
@@ -91,9 +93,13 @@ enum class AppTab(val label: String, val icon: ImageVector) {
 
 private data class NavDestination(
     val tab: AppTab,
-    val wellnessHub: Boolean
+    val overlay: Int // 0 = tab, 1 = wellness hub, 2 = account & sync
 ) {
-    val sortOrder: Int get() = if (wellnessHub) 5 else tab.ordinal
+    val sortOrder: Int get() = when (overlay) {
+        1 -> 5
+        2 -> 6
+        else -> tab.ordinal
+    }
 }
 
 class MainActivity : ComponentActivity() {
@@ -156,6 +162,7 @@ private fun openGoogleFitOrHealthConnect(context: Context) {
 fun FitFuelApp(repository: FitFuelRepository) {
     var currentTab by rememberSaveable { mutableStateOf(AppTab.FOOD) }
     var showWellnessHub by rememberSaveable { mutableStateOf(false) }
+    var showAccountSync by rememberSaveable { mutableStateOf(false) }
     var showAboutCredits by remember { mutableStateOf(false) }
     var showThemePicker by remember { mutableStateOf(false) }
 
@@ -171,6 +178,15 @@ fun FitFuelApp(repository: FitFuelRepository) {
     val restTimer by repository.restTimer.collectAsState()
     val waterMlToday by repository.waterMlToday.collectAsState()
     val waterGoalMl by repository.waterGoalMl.collectAsState()
+    val syncState by repository.cloudSyncState.collectAsState()
+    val syncSubtitle = when (syncState.status) {
+        CloudSyncStatus.SYNCED -> "Synced · ${syncState.userEmail.orEmpty()}"
+        CloudSyncStatus.SYNCING -> "Syncing records…"
+        CloudSyncStatus.OFFLINE_QUEUED -> "Offline · auto-syncs on reconnect"
+        CloudSyncStatus.SIGNED_OUT -> "Sign in for cloud auto-sync & backup"
+        CloudSyncStatus.NOT_CONFIGURED -> "Offline backup · Firebase ready"
+        CloudSyncStatus.ERROR -> "Tap to check sync status"
+    }
 
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -280,7 +296,7 @@ fun FitFuelApp(repository: FitFuelRepository) {
     }
 
     val (ctaLabel, ctaIcon) = when {
-        showWellnessHub -> "Today" to Icons.Rounded.Home
+        showWellnessHub || showAccountSync -> "Today" to Icons.Rounded.Home
         currentTab == AppTab.FOOD -> "Meal" to Icons.Rounded.Add
         currentTab == AppTab.WORKOUTS -> "Start" to Icons.Rounded.PlayArrow
         currentTab == AppTab.SKINCARE -> "Scan" to Icons.Rounded.CameraAlt
@@ -295,15 +311,24 @@ fun FitFuelApp(repository: FitFuelRepository) {
                 FitFuelDrawerContent(
                     currentTab = currentTab,
                     isWellnessHubOpen = showWellnessHub,
+                    isAccountSyncOpen = showAccountSync,
+                    syncSubtitle = syncSubtitle,
                     waterMlToday = waterMlToday,
                     waterGoalMl = waterGoalMl,
                     onSelectTab = { tab ->
                         showWellnessHub = false
+                        showAccountSync = false
                         currentTab = tab
                         scope.launch { drawerState.close() }
                     },
                     onOpenWellnessHub = {
+                        showAccountSync = false
                         showWellnessHub = true
+                        scope.launch { drawerState.close() }
+                    },
+                    onOpenAccountSync = {
+                        showWellnessHub = false
+                        showAccountSync = true
                         scope.launch { drawerState.close() }
                     },
                     onOpenThemePicker = {
@@ -329,16 +354,19 @@ fun FitFuelApp(repository: FitFuelRepository) {
                     isDrawerOpen = drawerState.isOpen,
                     onLogoClick = {
                         showWellnessHub = false
+                        showAccountSync = false
                         currentTab = AppTab.FOOD
                     },
                     onSelectTab = { tab ->
                         showWellnessHub = false
+                        showAccountSync = false
                         currentTab = tab
                     },
                     onPrimaryCtaClick = {
                         when {
-                            showWellnessHub -> {
+                            showWellnessHub || showAccountSync -> {
                                 showWellnessHub = false
+                                showAccountSync = false
                                 currentTab = AppTab.FOOD
                             }
                             currentTab == AppTab.FOOD -> foodCtaTrigger++
@@ -375,8 +403,13 @@ fun FitFuelApp(repository: FitFuelRepository) {
                     .padding(innerPadding)
                     .then(if (!restTimer.isVisible) Modifier.navigationBarsPadding() else Modifier)
             ) {
+                val currentOverlay = when {
+                    showAccountSync -> 2
+                    showWellnessHub -> 1
+                    else -> 0
+                }
                 AnimatedContent(
-                    targetState = NavDestination(currentTab, showWellnessHub),
+                    targetState = NavDestination(currentTab, currentOverlay),
                     transitionSpec = {
                         val forward = targetState.sortOrder >= initialState.sortOrder
                         val slideIn = slideInHorizontally(animationSpec = tween(260)) { fullW ->
@@ -389,10 +422,10 @@ fun FitFuelApp(repository: FitFuelRepository) {
                     },
                     label = "nav_transition"
                 ) { dest ->
-                    if (dest.wellnessHub) {
-                        WellnessHubScreen(repository = repository)
-                    } else {
-                        when (dest.tab) {
+                    when (dest.overlay) {
+                        1 -> WellnessHubScreen(repository = repository)
+                        2 -> AccountSyncScreen(repository = repository)
+                        else -> when (dest.tab) {
                             AppTab.FOOD -> NutritionScreen(
                                 repository = repository,
                                 onRequestStepPermission = requestStepPermission,

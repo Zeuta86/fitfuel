@@ -6,6 +6,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Apply Google Services only when google-services.json is present (injected via CI secret or local file)
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // Load optional .env file locally (never committed) without failing when absent
 val dotEnv = Properties().apply {
     val f = rootProject.file(".env")
@@ -35,8 +40,8 @@ android {
         applicationId = "com.fitfuel.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 11
-        versionName = "1.5.2"
+        versionCode = 12
+        versionName = "1.6.0"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -46,7 +51,7 @@ android {
         buildConfigField("String", "GEMINI_MODEL", "\"${envOrDotEnv("GEMINI_MODEL", "gemini-2.0-flash")}\"")
         buildConfigField("String", "USDA_FDC_API_KEY", "\"${envOrDotEnv("USDA_FDC_API_KEY")}\"")
         buildConfigField("String", "EXERCISEDB_BASE_URL", "\"${envOrDotEnv("EXERCISEDB_BASE_URL")}\"")
-        buildConfigField("String", "OPEN_FACTS_USER_AGENT", "\"${envOrDotEnv("OPEN_FACTS_USER_AGENT", "HealthBuddy/1.5.2 (Android; offline-first wellness tracker)")}\"")
+        buildConfigField("String", "OPEN_FACTS_USER_AGENT", "\"${envOrDotEnv("OPEN_FACTS_USER_AGENT", "HealthBuddy/1.6.0 (Android; offline-first wellness tracker)")}\"")
     }
 
     signingConfigs {
@@ -124,6 +129,12 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     implementation("androidx.health.connect:connect-client:1.1.0")
+
+    // Firebase Auth + Cloud Firestore (offline-first auto-sync when configured)
+    implementation(platform("com.google.firebase:firebase-bom:33.10.0"))
+    implementation("com.google.firebase:firebase-auth-ktx")
+    implementation("com.google.firebase:firebase-firestore-ktx")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.8.1")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

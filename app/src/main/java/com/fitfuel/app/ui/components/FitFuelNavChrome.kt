@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Palette
@@ -254,10 +255,13 @@ fun FitFuelStickyNavbar(
 fun FitFuelDrawerContent(
     currentTab: AppTab,
     isWellnessHubOpen: Boolean,
+    isAccountSyncOpen: Boolean,
+    syncSubtitle: String,
     waterMlToday: Int,
     waterGoalMl: Int,
     onSelectTab: (AppTab) -> Unit,
     onOpenWellnessHub: () -> Unit,
+    onOpenAccountSync: () -> Unit,
     onOpenThemePicker: () -> Unit,
     onOpenAboutCredits: () -> Unit,
     onCloseDrawer: () -> Unit
@@ -316,7 +320,7 @@ fun FitFuelDrawerContent(
         )
 
         AppTab.entries.forEach { tab ->
-            val active = !isWellnessHubOpen && currentTab == tab
+            val active = !isWellnessHubOpen && !isAccountSyncOpen && currentTab == tab
             DrawerNavItem(
                 icon = tab.icon,
                 label = tab.label,
@@ -353,6 +357,13 @@ fun FitFuelDrawerContent(
             onClick = onOpenWellnessHub
         )
         DrawerNavItem(
+            icon = Icons.Rounded.CloudSync,
+            label = "Account & Sync",
+            subtitle = syncSubtitle,
+            active = isAccountSyncOpen,
+            onClick = onOpenAccountSync
+        )
+        DrawerNavItem(
             icon = Icons.Rounded.Palette,
             label = "Theme & Appearance",
             subtitle = "Switch palettes, name & step goal",
@@ -369,7 +380,7 @@ fun FitFuelDrawerContent(
 
         Spacer(modifier = Modifier.weight(1f))
         Text(
-            text = "Health Buddy v1.5.2 · Offline-first",
+            text = "Health Buddy v1.6.0 · Offline + Cloud",
             fontSize = 10.sp,
             color = FitColors.textMuted,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
