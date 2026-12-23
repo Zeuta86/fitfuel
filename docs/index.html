@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Health Buddy — Offline-First Android Wellness Companion</title>
+  <meta name="description" content="Health Buddy is a calm, free, offline-first Android app for calories, Indian meals, gym sessions, skincare checklists, supplements, and cloud auto-sync." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f4ee;
+      --surface: #fffdf9;
+      --elevated: #efeae0;
+      --border: #e1dacb;
+      --primary: #3b6b4f;
+      --primary-hover: #2f5740;
+      --primary-dim: #e6efe9;
+      --on-primary: #ffffff;
+      --text: #1f241f;
+      --text-2: #525952;
+      --muted: #70776f;
+      --tint-sage: #eaf1ec;
+      --tint-cool: #ebf1f5;
+      --tint-warm: #f6efe3;
+      --tint-rose: #f5ebe8;
+      --protein: #3b6d94;
+      --carbs: #a86c2f;
+      --fat: #a35249;
+      --radius: 24px;
+      --nav-h: 68px;
+      --shadow: 0 18px 48px rgba(31, 36, 31, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h) + 20px); }
+    body {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, .serif {
+      font-family: "DM Serif Display", Georgia, serif;
+      font-weight: 400;
+      line-height: 1.15;
+      margin: 0;
+    }
+
+    a { color: inherit; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+    /* Skip link for keyboard accessibility */
+    .skip-link {
+      position: fixed; left: 12px; top: -60px; z-index: 200;
+      background: var(--primary); color: var(--on-primary);
+      padding: 10px 16px; border-radius: 999px; font-weight: 700; text-decoration: none;
+      transition: top 0.2s ease;
+    }
+    .skip-link:focus { top: 12px; }
+
+    /* Sticky Editorial Navbar */
+    .navbar {
+      position: sticky; top: 0; z-index: 100;
+      height: var(--nav-h);
+      background: rgba(255, 253, 249, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      text-decoration: none; min-height: 48px; padding: 0 4px;
+    }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 999px; background: var(--primary);
+    }
+    .brand-name { font-family: "DM Serif Display", Georgia, serif; font-size: 24px; color: var(--text); }
+
+    .nav-links {
+      display: flex; align-items: center; gap: 28px;
+      list-style: none; margin: 0; padding: 0;
+    }
+    .nav-links a {
+      position: relative; display: inline-flex; align-items: center; min-height: 48px;
+      font-size: 14px; font-weight: 500; color: var(--text-2); text-decoration: none;
+      transition: color 0.2s ease;
+    }
+    .nav-links a:hover, .nav-links a.active { color: var(--primary); font-weight: 700; }
+    .nav-links a::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+      border-radius: 3px 3px 0 0; background: var(--primary);
+      transform: scaleX(0); transform-origin: center;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-links a.active::after { transform: scaleX(1); }
+
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+    .cta-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 42px; padding: 0 18px; border-radius: 999px;
+      background: var(--primary); color: var(--on-primary);
+      font-size: 13px; font-weight: 700; text-decoration: none; border: none; cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+    .cta-btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
+    .ghost-link {
+      display: inline-flex; align-items: center; min-height: 42px; padding: 0 12px;
+      font-size: 13px; font-weight: 600; color: var(--text-2); text-decoration: none;
+      border-radius: 999px; transition: background 0.2s ease, color 0.2s ease;
+    }
+    .ghost-link:hover { background: var(--elevated); color: var(--text); }
+
+    .menu-btn {
+      display: none; align-items: center; gap: 6px; min-height: 48px; padding: 0 12px;
+      background: transparent; border: 1px solid var(--border); border-radius: 12px;
+      font: inherit; font-size: 13px; font-weight: 700; color: var(--text); cursor: pointer;
+    }
+
+    /* Mobile Drawer */
+    .drawer-backdrop {
+      position: fixed; inset: 0; z-index: 150;
+      background: rgba(20, 24, 20, 0.42); opacity: 0; pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; z-index: 160; width: min(320px, 88vw);
+      background: var(--surface); border-left: 1px solid var(--border);
+      padding: 20px; display: flex; flex-direction: column; gap: 8px;
+      transform: translateX(100%); transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer a {
+      display: flex; align-items: center; min-height: 50px; padding: 0 14px;
+      border-radius: 14px; text-decoration: none; font-weight: 600; font-size: 15px;
+      color: var(--text);
+    }
+    .drawer a:hover, .drawer a.active { background: var(--primary-dim); color: var(--primary); }
+
+    /* Hero */
+    .hero {
+      position: relative; overflow: hidden;
+      padding: 64px 0 72px;
+    }
+    .hero-glow {
+      position: absolute; width: 420px; height: 420px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(59, 107, 79, 0.14), transparent 70%);
+      top: -120px; left: -120px; pointer-events: none;
+    }
+    .hero-grid {
+      position: relative; display: grid; grid-template-columns: 1.15fr 0.85fr;
+      gap: 48px; align-items: center;
+    }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px;
+      background: var(--primary-dim); color: var(--primary);
+      font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+    .hero h1 { font-size: clamp(38px, 5vw, 58px); letter-spacing: -0.01em; margin-bottom: 18px; }
+    .hero-sub { font-size: 17px; color: var(--text-2); max-width: 540px; margin: 0 0 28px; }
+    .hero-cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 24px; }
+    .cta-lg { min-height: 52px; padding: 0 26px; font-size: 15px; }
+    .sec-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 52px; padding: 0 22px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border);
+      font-size: 14px; font-weight: 700; text-decoration: none; color: var(--text);
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .sec-btn:hover { background: var(--elevated); border-color: #cfc6b4; }
+    .meta-strip {
+      display: flex; flex-wrap: wrap; gap: 18px; font-size: 12px; color: var(--muted); font-weight: 600;
+    }
+
+    /* Interactive Phone Mockup */
+    .phone-wrap { display: flex; justify-content: center; }
+    .phone {
+      width: 310px; border-radius: 38px; padding: 14px;
+      background: #1f241f; box-shadow: 0 28px 70px rgba(31, 36, 31, 0.22);
+    }
+    .phone-screen {
+      background: var(--bg); border-radius: 28px; overflow: hidden;
+      min-height: 540px; display: flex; flex-direction: column;
+    }
+    .phone-nav {
+      background: var(--surface); padding: 12px 14px 0; border-bottom: 1px solid var(--border);
+    }
+    .phone-nav-top {
+      display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
+    }
+    .phone-logo { font-family: "DM Serif Display", Georgia, serif; font-size: 17px; display: flex; align-items: center; gap: 6px; }
+    .phone-logo i { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); display: inline-block; }
+    .phone-pill { background: var(--primary); color: #fff; font-size: 10px; font-weight: 700; padding: 5px 10px; border-radius: 999px; }
+    .phone-tabs { display: flex; gap: 4px; }
+    .phone-tabs button {
+      flex: 1; background: none; border: none; padding: 8px 2px 10px; font: inherit;
+      font-size: 10px; font-weight: 600; color: var(--muted); cursor: pointer;
+      border-bottom: 2.5px solid transparent; transition: all 0.2s ease;
+    }
+    .phone-tabs button.active { color: var(--primary); font-weight: 800; border-bottom-color: var(--primary); }
+    .phone-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .mini-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 12px;
+    }
+    .mini-card.sage { background: var(--tint-sage); border-color: rgba(59, 107, 79, 0.22); }
+    .mini-card.warm { background: var(--tint-warm); border-color: rgba(168, 108, 47, 0.22); }
+    .mini-card.cool { background: var(--tint-cool); border-color: rgba(59, 109, 148, 0.22); }
+    .mini-title { font-family: "DM Serif Display", Georgia, serif; font-size: 19px; margin-bottom: 2px; }
+    .mini-kicker { font-size: 9px; font-weight: 800; letter-spacing: 0.09em; color: var(--primary); text-transform: uppercase; }
+    .bar { height: 6px; border-radius: 99px; background: var(--elevated); overflow: hidden; margin-top: 4px; }
+    .bar > span { display: block; height: 100%; border-radius: 99px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
+    .cal-dot { aspect-ratio: 1; border-radius: 6px; background: var(--elevated); display: grid; place-items: center; font-size: 9px; font-weight: 700; color: var(--text-2); }
+    .cal-dot.on { background: var(--primary); color: #fff; }
+    .cal-dot.chk { background: rgba(59, 107, 79, 0.65); color: #fff; }
+    .check-row { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; padding: 6px 0; }
+    .check-circle { width: 18px; height: 18px; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; font-size: 10px; flex-shrink: 0; }
+    .check-circle.empty { background: var(--elevated); border: 1.5px solid var(--border); color: transparent; }
+
+    /* Sections */
+    section { padding: 72px 0; }
+    .section-head { max-width: 640px; margin-bottom: 36px; }
+    .section-head .kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: var(--primary); text-transform: uppercase; margin-bottom: 8px; display: block; }
+    .section-head h2 { font-size: clamp(30px, 4vw, 42px); margin-bottom: 10px; }
+    .section-head p { color: var(--text-2); margin: 0; font-size: 16px; }
+
+    .bento {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 24px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+    .card.sage { background: var(--tint-sage); border-color: rgba(59, 107, 79, 0.22); }
+    .card.cool { background: var(--tint-cool); border-color: rgba(59, 109, 148, 0.22); }
+    .card.warm { background: var(--tint-warm); border-color: rgba(168, 108, 47, 0.22); }
+    .card.rose { background: var(--tint-rose); border-color: rgba(163, 82, 73, 0.22); }
+    .icon-badge {
+      width: 44px; height: 44px; border-radius: 14px; background: var(--surface);
+      border: 1px solid var(--border); display: grid; place-items: center; font-size: 20px; margin-bottom: 14px;
+    }
+    .card h3 { font-size: 23px; margin-bottom: 8px; }
+    .card p { color: var(--text-2); font-size: 14px; margin: 0; }
+
+    /* Sync Band */
+    .sync-band {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 32px; padding: 38px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: center;
+    }
+    .step-list { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
+    .step-list li {
+      display: flex; gap: 14px; align-items: flex-start;
+      background: var(--bg); padding: 14px 16px; border-radius: 18px; border: 1px solid var(--border);
+    }
+    .step-num {
+      width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: #fff;
+      font-weight: 800; font-size: 13px; display: grid; place-items: center; flex-shrink: 0;
+    }
+
+    /* Themes Preview */
+    .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 24px; }
+    .swatch {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .swatch-dots { display: flex; gap: 6px; }
+    .swatch-dots span { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.08); }
+    .swatch strong { font-size: 13px; }
+    .swatch small { font-size: 11px; color: var(--muted); }
+
+    /* Tech & Credits */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .pill-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .tech-pill {
+      font-size: 12px; font-weight: 600; padding: 7px 13px; border-radius: 999px;
+      background: var(--elevated); color: var(--text);
+    }
+
+    /* Bottom CTA */
+    .cta-box {
+      text-align: center; background: var(--tint-sage);
+      border: 1px solid rgba(59, 107, 79, 0.24); border-radius: 32px; padding: 52px 24px;
+    }
+    .cta-box h2 { font-size: clamp(30px, 4vw, 44px); margin-bottom: 12px; }
+    .cta-box p { max-width: 520px; margin: 0 auto 24px; color: var(--text-2); }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 28px 0 40px;
+      font-size: 13px; color: var(--muted);
+    }
+    .footer-inner { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+
+    /* Responsive */
+    @media (max-width: 920px) {
+      .hero-grid, .sync-band, .two-col { grid-template-columns: 1fr; }
+      .bento { grid-template-columns: repeat(2, 1fr); }
+      .swatches { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 680px) {
+      .nav-links, .nav-actions .ghost-link { display: none; }
+      .menu-btn { display: inline-flex; }
+      .bento { grid-template-columns: 1fr; }
+      .hero { padding: 36px 0 48px; }
+      section { padding: 52px 0; }
+      .sync-band { padding: 24px; }
+      .swatches { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* Reveal animation */
+    .reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.55s ease, transform 0.55s ease; }
+    .reveal.in { opacity: 1; transform: translateY(0); }
+    @media (prefers-reduced-motion: reduce) {
+      .reveal { opacity: 1; transform: none; transition: none; }
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand" aria-label="Health Buddy home">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-name">Health Buddy</span>
+      </a>
+
+      <nav aria-label="Primary navigation">
+        <ul class="nav-links" id="navLinks">
+          <li><a href="#features" class="active">Features</a></li>
+          <li><a href="#sync">Offline + Cloud</a></li>
+          <li><a href="#themes">Themes</a></li>
+          <li><a href="#credits">Open Data</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="ghost-link" href="https://github.com/Zeuta86/health-buddy" target="_blank" rel="noopener">GitHub</a>
+        <a class="cta-btn" href="https://github.com/Zeuta86/health-buddy/releases/latest/download/HealthBuddy-v1.7.0.apk">Download APK</a>
+        <button class="menu-btn" id="menuToggle" type="button" aria-expanded="false" aria-controls="mobileDrawer">
+          ☰ Menu
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="mobileDrawer" aria-label="Mobile menu">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+      <span class="brand-name">Health Buddy</span>
+      <button id="drawerClose" type="button" style="min-width:48px;min-height:48px;border:none;background:var(--elevated);border-radius:12px;font-size:18px;cursor:pointer;" aria-label="Close menu">✕</button>
+    </div>
+    <a href="#features">Features</a>
+    <a href="#sync">Offline + Cloud</a>
+    <a href="#themes">Themes</a>
+    <a href="#credits">Open Data</a>
+    <a href="https://github.com/Zeuta86/health-buddy" target="_blank" rel="noopener">GitHub Repository</a>
+    <div style="margin-top:auto;">
+      <a class="cta-btn" style="width:100%;min-height:50px;" href="https://github.com/Zeuta86/health-buddy/releases/latest/download/HealthBuddy-v1.7.0.apk">Download v1.7.0 APK</a>
+    </div>
+  </aside>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow">Android · Free · Offline-First</span>
+          <h1>Your calm daily space for meals, gym, skin &amp; habits.</h1>
+          <p class="hero-sub">
+            <strong>Health Buddy</strong> brings calorie &amp; Indian meal tracking, gym session streaks,
+            simple AM/PM skincare checklists, supplement guides, and Health Connect steps into one
+            fast, <strong>3.3 MB</strong> Kotlin &amp; Compose app — with automatic Google Sign-In cloud sync.
+          </p>
+          <div class="hero-cta-row">
+            <a class="cta-btn cta-lg" href="https://github.com/Zeuta86/health-buddy/releases/latest/download/HealthBuddy-v1.7.0.apk">
+              ⬇ Download v1.7.0 APK
+            </a>
+            <a class="sec-btn" href="https://github.com/Zeuta86/health-buddy" target="_blank" rel="noopener">
+              View Source on GitHub
+            </a>
+          </div>
+          <div class="meta-strip">
+            <span>✓ Android 8.0+ (API 26–35)</span>
+            <span>✓ 100% Free &amp; Ad-Free</span>
+            <span>✓ Works Offline + Cloud Auto-Sync</span>
+          </div>
+        </div>
+
+        <div class="phone-wrap">
+          <div class="phone" aria-label="Interactive preview of Health Buddy app screens">
+            <div class="phone-screen">
+              <div class="phone-nav">
+                <div class="phone-nav-top">
+                  <span class="phone-logo"><i></i> Health Buddy</span>
+                  <span class="phone-pill" id="phoneCta">+ Meal</span>
+                </div>
+                <div class="phone-tabs" role="tablist">
+                  <button class="active" data-tab="today" role="tab" aria-selected="true">Today</button>
+                  <button data-tab="train" role="tab" aria-selected="false">Train</button>
+                  <button data-tab="skin" role="tab" aria-selected="false">Skin</button>
+                  <button data-tab="supps" role="tab" aria-selected="false">Supps</button>
+                </div>
+              </div>
+              <div class="phone-body" id="phoneBody"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="kicker">Everything in one app</span>
+          <h2>Built for real daily routines.</h2>
+          <p>No clutter, no subscriptions, no confusing charts. Just calm tools you actually open every day.</p>
+        </div>
+
+        <div class="bento">
+          <article class="card sage reveal">
+            <div class="icon-badge">🥗</div>
+            <h3>Nutrition &amp; Indian Meals</h3>
+            <p>Track calories &amp; macros with per-katori homemade Indian dishes, 10 one-tap meal bowls, USDA FoodData Central, and a real camera barcode scanner (Open Food Facts).</p>
+          </article>
+
+          <article class="card cool reveal">
+            <div class="icon-badge">🏋️</div>
+            <h3>Workouts &amp; Gym Sessions</h3>
+            <p>Log sets, reps, weight (kg), PRs, and rest timers — plus a dedicated <strong>Sessions</strong> tab with 1-tap gym check-in, streaks, and a monthly calendar heatmap.</p>
+          </article>
+
+          <article class="card warm reveal">
+            <div class="icon-badge">✨</div>
+            <h3>Simple Skincare Checklist</h3>
+            <p>Check off AM &amp; PM steps with progress bars, 1-tap starter templates, quick-add active chips, skin mood check-ins, barcode scanning, and plain-English clash warnings.</p>
+          </article>
+
+          <article class="card rose reveal">
+            <div class="icon-badge">💊</div>
+            <h3>Supplements &amp; NIH Guides</h3>
+            <p>Daily morning/meal/night checklist with 8 built-in offline reference guides and live NIH ODS fact sheet lookup — always with non-diagnostic medical notices.</p>
+          </article>
+
+          <article class="card reveal">
+            <div class="icon-badge">🚶</div>
+            <h3>Google Fit &amp; Step Sync</h3>
+            <p>Connects directly via Android Health Connect to pull deduplicated daily steps alongside hardware pedometer fallback, distance, and burn estimates.</p>
+          </article>
+
+          <article class="card sage reveal">
+            <div class="icon-badge">💧</div>
+            <h3>Water, Sleep &amp; Wellness Score</h3>
+            <p>Track hydration (-250 / +250 / +500 ml), last night's sleep hours, and a live Daily Wellness Score — reachable straight from the sticky Menu drawer.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="sync">
+      <div class="container">
+        <div class="sync-band reveal">
+          <div>
+            <span class="kicker" style="font-size:11px;font-weight:800;letter-spacing:0.1em;color:var(--primary);text-transform:uppercase;">Hybrid Architecture</span>
+            <h2 style="font-size:clamp(28px,3.8vw,40px);margin:8px 0 12px;">Works offline. Syncs automatically when you're online.</h2>
+            <p style="color:var(--text-2);margin:0 0 18px;">
+              Whether you're in a zero-signal gym basement or switching phones, every record is protected with both local SQLite storage and private Firebase cloud sync.
+            </p>
+            <div class="pill-wrap">
+              <span class="tech-pill">1-Tap Google Sign-In</span>
+              <span class="tech-pill">Email / Password</span>
+              <span class="tech-pill">Offline JSON Export / Import</span>
+            </div>
+          </div>
+
+          <ul class="step-list">
+            <li>
+              <span class="step-num">1</span>
+              <div>
+                <strong>Log instantly offline</strong>
+                <div style="font-size:13px;color:var(--text-2);">Meals, sets, gym check-ins, water, sleep, skincare, and supplements save directly to on-device SQLite.</div>
+              </div>
+            </li>
+            <li>
+              <span class="step-num">2</span>
+              <div>
+                <strong>Auto-queued in the background</strong>
+                <div style="font-size:13px;color:var(--text-2);">Debounced batch writes queue securely on disk while offline — zero lost records.</div>
+              </div>
+            </li>
+            <li>
+              <span class="step-num">3</span>
+              <div>
+                <strong>Synced privately per account</strong>
+                <div style="font-size:13px;color:var(--text-2);">The moment signal returns, Firestore syncs only under your own UID protected by strict security rules.</div>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="themes">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="kicker">Visual craft</span>
+          <h2>Five calm editorial palettes.</h2>
+          <p>Switch themes anytime inside the app, paired with DM Serif Display headings and Plus Jakarta Sans readability.</p>
+        </div>
+
+        <div class="swatches reveal">
+          <div class="swatch">
+            <div class="swatch-dots"><span style="background:#f6f4ee"></span><span style="background:#3b6b4f"></span><span style="background:#a86c2f"></span></div>
+            <strong>Matcha Cream</strong>
+            <small>Warm light default</small>
+          </div>
+          <div class="swatch">
+            <div class="swatch-dots"><span style="background:#faf3f4"></span><span style="background:#9d4563"></span><span style="background:#4b7b8f"></span></div>
+            <strong>Blush Berry</strong>
+            <small>Soft rose editorial</small>
+          </div>
+          <div class="swatch">
+            <div class="swatch-dots"><span style="background:#1c1a17"></span><span style="background:#8cb38f"></span><span style="background:#d99a5b"></span></div>
+            <strong>Espresso Sage</strong>
+            <small>Cozy dark studio</small>
+          </div>
+          <div class="swatch">
+            <div class="swatch-dots"><span style="background:#121512"></span><span style="background:#a3e635"></span><span style="background:#38bdf8"></span></div>
+            <strong>Electric Lime</strong>
+            <small>High-contrast dark</small>
+          </div>
+          <div class="swatch">
+            <div class="swatch-dots"><span style="background:#f0f7f5"></span><span style="background:#1e7a6d"></span><span style="background:#4e73a8"></span></div>
+            <strong>Ocean Mint</strong>
+            <small>Fresh coastal light</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="credits">
+      <div class="container">
+        <div class="two-col">
+          <div class="card reveal">
+            <h3>Tech Stack</h3>
+            <p style="margin-bottom:6px;">Native Android engineering optimized with R8 full-mode to stay fast and lightweight (~3.3 MB).</p>
+            <div class="pill-wrap">
+              <span class="tech-pill">Kotlin 2.0.21</span>
+              <span class="tech-pill">Jetpack Compose</span>
+              <span class="tech-pill">Material 3</span>
+              <span class="tech-pill">SQLite</span>
+              <span class="tech-pill">Firebase Auth</span>
+              <span class="tech-pill">Cloud Firestore</span>
+              <span class="tech-pill">Health Connect 1.1.0</span>
+              <span class="tech-pill">ML Kit Code Scanner</span>
+              <span class="tech-pill">GitHub Actions CI</span>
+            </div>
+          </div>
+
+          <div class="card reveal">
+            <h3>Open Data Credits</h3>
+            <p style="margin-bottom:8px;">All nutrition, exercise, skincare, and supplement references come from free open or public sources.</p>
+            <div class="pill-wrap">
+              <span class="tech-pill">USDA FoodData Central</span>
+              <span class="tech-pill">Open Food Facts</span>
+              <span class="tech-pill">Open Beauty Facts</span>
+              <span class="tech-pill">RepDB Exercises</span>
+              <span class="tech-pill">MoveKit Open DB</span>
+              <span class="tech-pill">NIH ODS &amp; DSLD</span>
+            </div>
+            <p style="font-size:12px;color:var(--muted);margin-top:12px;">
+              Educational wellness tracking only — not medical advice. Consult a doctor or dermatologist for medical concerns.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <div class="cta-box reveal">
+          <h2>Ready to try Health Buddy?</h2>
+          <p>Download the latest R8-optimized release APK straight from GitHub — completely free, ad-free, and built for everyday life.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;">
+            <a class="cta-btn cta-lg" href="https://github.com/Zeuta86/health-buddy/releases/latest/download/HealthBuddy-v1.7.0.apk">⬇ Download v1.7.0 APK (3.3 MB)</a>
+            <a class="sec-btn" href="https://github.com/Zeuta86/health-buddy/releases" target="_blank" rel="noopener">All Releases</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span><strong>Health Buddy</strong> · Personal Android Wellness Project by Zeuta86</span>
+      <div style="display:flex;gap:18px;">
+        <a href="https://github.com/Zeuta86/health-buddy" target="_blank" rel="noopener" style="text-decoration:none;">GitHub</a>
+        <a href="https://github.com/Zeuta86/health-buddy/releases" target="_blank" rel="noopener" style="text-decoration:none;">Releases</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Mobile drawer toggle
+    const menuToggle = document.getElementById("menuToggle");
+    const drawer = document.getElementById("mobileDrawer");
+    const backdrop = document.getElementById("drawerBackdrop");
+    const drawerClose = document.getElementById("drawerClose");
+    const setDrawer = (open) => {
+      drawer.classList.toggle("open", open);
+      backdrop.classList.toggle("open", open);
+      menuToggle.setAttribute("aria-expanded", String(open));
+    };
+    menuToggle.addEventListener("click", () => setDrawer(!drawer.classList.contains("open")));
+    drawerClose.addEventListener("click", () => setDrawer(false));
+    backdrop.addEventListener("click", () => setDrawer(false));
+    drawer.querySelectorAll("a").forEach(a => a.addEventListener("click", () => setDrawer(false)));
+    document.addEventListener("keydown", e => { if (e.key === "Escape") setDrawer(false); });
+
+    // Scroll-spy active link in sticky navbar
+    const sections = ["features", "sync", "themes", "credits"].map(id => document.getElementById(id));
+    const navAnchors = Array.from(document.querySelectorAll("#navLinks a"));
+    const spy = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          navAnchors.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + entry.target.id));
+        }
+      });
+    }, { rootMargin: "-35% 0px -55% 0px" });
+    sections.forEach(s => s && spy.observe(s));
+
+    // Gentle reveal on scroll
+    const rev = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); rev.unobserve(e.target); } });
+    }, { threshold: 0.12 });
+    document.querySelectorAll(".reveal").forEach(el => rev.observe(el));
+
+    // Interactive Phone Preview Switcher
+    const phoneViews = {
+      today: {
+        cta: "+ Meal",
+        html: `
+          <div class="mini-card sage">
+            <div class="mini-kicker">Daily Target</div>
+            <div class="mini-title">1,480 / 2,200 kcal</div>
+            <div style="font-size:10px;color:var(--text-2);margin-top:6px;">Protein · 98 / 150g</div>
+            <div class="bar"><span style="width:65%;background:var(--protein)"></span></div>
+            <div style="font-size:10px;color:var(--text-2);margin-top:6px;">Carbs · 164 / 230g</div>
+            <div class="bar"><span style="width:71%;background:var(--carbs)"></span></div>
+            <div style="font-size:10px;color:var(--text-2);margin-top:6px;">Fat · 44 / 70g</div>
+            <div class="bar"><span style="width:62%;background:var(--fat)"></span></div>
+          </div>
+          <div class="mini-card cool">
+            <div class="mini-kicker">Water &amp; Steps</div>
+            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:2px;">
+              <strong style="font-size:18px;">7,420</strong>
+              <span style="font-size:10px;color:var(--protein);font-weight:700;">1,750 / 2,500 ml</span>
+            </div>
+            <div style="font-size:10px;color:var(--text-2);">Synced via Health Connect</div>
+          </div>
+          <div class="mini-card">
+            <div class="mini-kicker">Today's Plate</div>
+            <div style="font-size:12px;font-weight:700;margin-top:4px;">Dal Tadka + Rice + Curd</div>
+            <div style="font-size:10px;color:var(--text-2);">427 kcal · 16g P · 70g C · 8g F</div>
+          </div>`
+      },
+      train: {
+        cta: "+ Start",
+        html: `
+          <div class="mini-card sage">
+            <div class="mini-kicker">Gym Attendance</div>
+            <div class="mini-title">14 sessions this month</div>
+            <div style="font-size:10px;color:var(--text-2);">Current streak: 4 days · Best: 9 days</div>
+            <div class="cal-grid">
+              ${Array.from({length:21}, (_,i)=>{
+                const cls = [0,1,3,4,6,8,10,11,13,15,17,18,19,20].includes(i)
+                  ? (i % 4 === 0 ? "cal-dot chk" : "cal-dot on") : "cal-dot";
+                return `<span class="${cls}">${i+1}</span>`;
+              }).join("")}
+            </div>
+          </div>
+          <div class="mini-card warm">
+            <div class="mini-kicker">Quick Check-in</div>
+            <div style="font-size:12px;font-weight:700;margin-top:2px;">✓ Checked in today</div>
+            <div style="font-size:10px;color:var(--text-2);">1-tap attendance · tap any day to toggle</div>
+          </div>`
+      },
+      skin: {
+        cta: "Scan",
+        html: `
+          <div class="mini-card sage">
+            <div class="mini-kicker">Morning Routine</div>
+            <div class="mini-title">2 of 3 done today</div>
+            <div class="bar"><span style="width:66%;background:var(--primary)"></span></div>
+            <div class="check-row" style="margin-top:6px;"><span class="check-circle">✓</span><span style="text-decoration:line-through;color:var(--muted);">Gentle Cleanser</span></div>
+            <div class="check-row"><span class="check-circle">✓</span><span style="text-decoration:line-through;color:var(--muted);">Vitamin C Serum</span></div>
+            <div class="check-row"><span class="check-circle empty">✓</span><span>Broad-Spectrum SPF 50</span></div>
+          </div>
+          <div class="mini-card">
+            <div class="mini-kicker">Skin Check-in</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+              <span style="font-size:10px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--primary-dim);color:var(--primary);">Calm</span>
+              <span style="font-size:10px;padding:5px 10px;border-radius:999px;background:var(--elevated);">Dry</span>
+              <span style="font-size:10px;padding:5px 10px;border-radius:999px;background:var(--elevated);">Oily</span>
+            </div>
+          </div>`
+      },
+      supps: {
+        cta: "+ Add",
+        html: `
+          <div class="mini-card sage">
+            <div class="mini-kicker">Daily Checklist</div>
+            <div class="mini-title">3 of 4 taken today</div>
+            <div class="bar"><span style="width:75%;background:var(--primary)"></span></div>
+            <div class="check-row" style="margin-top:6px;"><span class="check-circle">✓</span><span style="text-decoration:line-through;color:var(--muted);">Vitamin D3 · 2000 IU</span></div>
+            <div class="check-row"><span class="check-circle">✓</span><span style="text-decoration:line-through;color:var(--muted);">Creatine · 5 g</span></div>
+            <div class="check-row"><span class="check-circle">✓</span><span style="text-decoration:line-through;color:var(--muted);">Omega-3 · 1000 mg</span></div>
+            <div class="check-row"><span class="check-circle empty">✓</span><span>Magnesium · 200 mg</span></div>
+          </div>
+          <div class="mini-card cool">
+            <div class="mini-kicker">Built-in NIH Guide</div>
+            <div style="font-size:11px;color:var(--text-2);">8 offline summaries + live NIH ODS sheet caching.</div>
+          </div>`
+      }
+    };
+
+    const phoneBody = document.getElementById("phoneBody");
+    const phoneCta = document.getElementById("phoneCta");
+    const tabBtns = document.querySelectorAll(".phone-tabs button");
+    function renderPhone(tab) {
+      const view = phoneViews[tab];
+      phoneCta.textContent = view.cta;
+      phoneBody.innerHTML = view.html;
+      tabBtns.forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+    }
+    tabBtns.forEach(b => b.addEventListener("click", () => renderPhone(b.dataset.tab)));
+    renderPhone("today");
+  </script>
+</body>
+</html>
