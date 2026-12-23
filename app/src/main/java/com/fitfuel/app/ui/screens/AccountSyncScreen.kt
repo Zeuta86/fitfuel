@@ -1,11 +1,9 @@
 package com.fitfuel.app.ui.screens
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import com.fitfuel.app.ui.components.performGoogleSignIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,14 +40,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.credentials.CredentialManager
-import androidx.credentials.CustomCredential
-import androidx.credentials.GetCredentialRequest
-import androidx.credentials.exceptions.GetCredentialCancellationException
-import androidx.credentials.exceptions.GetCredentialException
-import androidx.credentials.exceptions.NoCredentialException
-import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -303,57 +293,19 @@ fun AccountSyncScreen(repository: FitFuelRepository) {
                                 color = FitColors.textSecondary
                             )
 
-                            // 1-Tap Google Sign-In (GetSignInWithGoogleOption + automatic Firebase web fallback)
+                            // 1-Tap Google Sign-In (reuses shared Credential Manager + web fallback helper)
                             OutlinedButton(
                                 onClick = {
-                                    val activity = context.findHostActivity()
-                                    if (activity == null) {
-                                        feedback = "Could not open sign-in screen. Please try again."
-                                        return@OutlinedButton
-                                    }
-                                    val webClientIdRes = context.resources.getIdentifier(
-                                        "default_web_client_id",
-                                        "string",
-                                        context.packageName
-                                    )
-                                    val webClientId = if (webClientIdRes != 0) context.getString(webClientIdRes) else ""
                                     busy = true
                                     feedback = null
                                     scope.launch {
-                                        try {
-                                            if (webClientId.isNotBlank()) {
-                                                val credentialManager = CredentialManager.create(activity)
-                                                val signInOption = GetSignInWithGoogleOption.Builder(webClientId).build()
-                                                val request = GetCredentialRequest.Builder()
-                                                    .addCredentialOption(signInOption)
-                                                    .build()
-                                                val response = credentialManager.getCredential(context = activity, request = request)
-                                                val cred = response.credential
-                                                if (cred is CustomCredential && cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                                                    val tokenCred = GoogleIdTokenCredential.createFrom(cred.data)
-                                                    val res = repository.signInWithGoogleCloud(tokenCred.idToken)
-                                                    feedback = res.exceptionOrNull()?.message ?: "Signed in with Google! Syncing..."
-                                                } else {
-                                                    val res = repository.signInWithGoogleWebCloud(activity)
-                                                    feedback = res.exceptionOrNull()?.message ?: "Signed in with Google! Syncing..."
-                                                }
-                                            } else {
-                                                val res = repository.signInWithGoogleWebCloud(activity)
-                                                feedback = res.exceptionOrNull()?.message ?: "Signed in with Google! Syncing..."
-                                            }
-                                        } catch (_: GetCredentialCancellationException) {
-                                            feedback = null
-                                        } catch (_: NoCredentialException) {
-                                            val res = repository.signInWithGoogleWebCloud(activity)
-                                            feedback = res.exceptionOrNull()?.message ?: "Signed in with Google! Syncing..."
-                                        } catch (_: GetCredentialException) {
-                                            val res = repository.signInWithGoogleWebCloud(activity)
-                                            feedback = res.exceptionOrNull()?.message ?: "Signed in with Google! Syncing..."
-                                        } catch (e: Exception) {
-                                            feedback = e.localizedMessage ?: "Google Sign-In failed."
-                                        } finally {
-                                            busy = false
+                                        val res = performGoogleSignIn(context, repository)
+                                        res.onSuccess { signedIn ->
+                                            if (signedIn) feedback = "Signed in with Google! Syncing..."
+                                        }.onFailure { err ->
+                                            feedback = err.localizedMessage ?: "Google Sign-In failed."
                                         }
+                                        busy = false
                                     }
                                 },
                                 enabled = !busy,
@@ -503,13 +455,4 @@ fun AccountSyncScreen(repository: FitFuelRepository) {
 
         item(key = "pad") { Spacer(modifier = Modifier.height(10.dp)) }
     }
-}
-
-private fun Context.findHostActivity(): Activity? {
-    var ctx: Context? = this
-    while (ctx is ContextWrapper) {
-        if (ctx is Activity) return ctx
-        ctx = ctx.baseContext
-    }
-    return null
 }

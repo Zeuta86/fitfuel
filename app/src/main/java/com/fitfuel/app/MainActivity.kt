@@ -75,6 +75,7 @@ import com.fitfuel.app.ui.screens.NutritionScreen
 import com.fitfuel.app.ui.screens.ProgressScreen
 import com.fitfuel.app.ui.screens.SkincareScreen
 import com.fitfuel.app.ui.screens.SupplementsScreen
+import com.fitfuel.app.ui.screens.WelcomeSignInScreen
 import com.fitfuel.app.ui.screens.WellnessHubScreen
 import com.fitfuel.app.ui.screens.WorkoutsScreen
 import com.fitfuel.app.ui.theme.FitColors
@@ -179,6 +180,8 @@ fun FitFuelApp(repository: FitFuelRepository) {
     val waterMlToday by repository.waterMlToday.collectAsState()
     val waterGoalMl by repository.waterGoalMl.collectAsState()
     val syncState by repository.cloudSyncState.collectAsState()
+    val hasCompletedOnboarding by repository.hasCompletedOnboarding.collectAsState()
+    val showWelcomeScreen = !hasCompletedOnboarding && syncState.userEmail == null
     val syncSubtitle = when (syncState.status) {
         CloudSyncStatus.SYNCED -> "Synced · ${syncState.userEmail.orEmpty()}"
         CloudSyncStatus.SYNCING -> "Syncing records…"
@@ -302,6 +305,15 @@ fun FitFuelApp(repository: FitFuelRepository) {
         currentTab == AppTab.SKINCARE -> "Scan" to Icons.Rounded.CameraAlt
         currentTab == AppTab.SUPPS -> "Add" to Icons.Rounded.Add
         else -> "Log" to Icons.Rounded.Add
+    }
+
+    if (showWelcomeScreen) {
+        WelcomeSignInScreen(
+            repository = repository,
+            isCloudConfigured = syncState.isConfigured,
+            onContinue = { repository.completeOnboarding() }
+        )
+        return
     }
 
     ModalNavigationDrawer(

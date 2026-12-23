@@ -149,6 +149,10 @@ class FitFuelRepository(context: Context) {
     private val _gymCheckInDates = MutableStateFlow<Set<String>>(emptySet())
     val gymCheckInDates: StateFlow<Set<String>> = _gymCheckInDates.asStateFlow()
 
+    // v1.7.0: First-launch welcome & sign-in completion flag
+    private val _hasCompletedOnboarding = MutableStateFlow(prefs.getBoolean("onboarding_done", false))
+    val hasCompletedOnboarding: StateFlow<Boolean> = _hasCompletedOnboarding.asStateFlow()
+
     private var nextSetTempId = 1L
 
     init {
@@ -1348,6 +1352,11 @@ class FitFuelRepository(context: Context) {
             syncNow()
         }
         Result.success(Unit)
+    }
+
+    fun completeOnboarding() {
+        _hasCompletedOnboarding.value = true
+        prefs.edit().putBoolean("onboarding_done", true).apply()
     }
 
     fun signOutCloud() {

@@ -126,7 +126,7 @@ class CloudSyncManager(context: Context) {
                     status = newStatus,
                     lastSyncedAtMillis = updatedAt,
                     message = when (newStatus) {
-                        CloudSyncStatus.SYNCED -> "All records synced with Firebase."
+                        CloudSyncStatus.SYNCED -> "All records synced online."
                         CloudSyncStatus.OFFLINE_QUEUED -> "Offline — saved locally. Auto-syncs when online."
                         else -> _state.value.message
                     }
@@ -269,7 +269,7 @@ class CloudSyncManager(context: Context) {
                 _state.value = _state.value.copy(
                     status = CloudSyncStatus.SYNCED,
                     lastSyncedAtMillis = updatedAtMillis,
-                    message = "All records synced with Firebase."
+                    message = "All records synced online."
                 )
             }.addOnFailureListener { e ->
                 _state.value = _state.value.copy(

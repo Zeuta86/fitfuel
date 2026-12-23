@@ -380,7 +380,7 @@ fun FitFuelDrawerContent(
 
         Spacer(modifier = Modifier.weight(1f))
         Text(
-            text = "Health Buddy v1.6.3 · Offline + Cloud",
+            text = "Health Buddy v1.7.0 · Offline + Cloud",
             fontSize = 10.sp,
             color = FitColors.textMuted,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
