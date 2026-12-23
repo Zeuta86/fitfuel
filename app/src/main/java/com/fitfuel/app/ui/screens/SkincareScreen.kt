@@ -1,5 +1,8 @@
 package com.fitfuel.app.ui.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,11 +25,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CameraAlt
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -42,11 +46,13 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -59,8 +65,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fitfuel.app.data.FitFuelRepository
@@ -76,10 +83,28 @@ import com.fitfuel.app.ui.theme.FitColors
 import com.fitfuel.app.ui.theme.FitFonts
 import kotlinx.coroutines.launch
 
+private val quickSkinPresets = listOf(
+    "cleanser" to "Cleanser",
+    "vit_c" to "Vitamin C",
+    "niacinamide" to "Niacinamide",
+    "retinol" to "Retinol",
+    "salicylic" to "Salicylic Acid",
+    "glycolic" to "Glycolic Acid",
+    "moisturizer" to "Moisturizer",
+    "spf" to "SPF 50"
+)
+
+private val skinMoodOptions = listOf("Calm", "Dry", "Oily", "Breakout", "Redness")
+
 @Composable
-fun SkincareScreen(repository: FitFuelRepository) {
+fun SkincareScreen(
+    repository: FitFuelRepository,
+    ctaTrigger: Int = 0
+) {
     val products by repository.skincareProducts.collectAsState()
     val rules by repository.skincareRules.collectAsState()
+    val takenIds by repository.takenSkincareToday.collectAsState()
+    val skinMood by repository.skinMoodToday.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -97,6 +122,12 @@ fun SkincareScreen(repository: FitFuelRepository) {
     val visibleProducts = remember(products, slotKey) {
         products.filter { it.routineSlot == slotKey || it.routineSlot == "BOTH" }
     }
+    val doneInSlot = visibleProducts.count { takenIds.contains(it.id) }
+    val slotProgress by animateFloatAsState(
+        targetValue = if (visibleProducts.isEmpty()) 0f else (doneInSlot.toFloat() / visibleProducts.size).coerceIn(0f, 1f),
+        animationSpec = tween(360),
+        label = "skin_progress"
+    )
 
     val startCameraScan = {
         statusMessage = null
@@ -124,7 +155,7 @@ fun SkincareScreen(repository: FitFuelRepository) {
                             statusMessage = "Product not found online — add its name and ingredients manually."
                         }
                         is ApiResult.Offline, is ApiResult.RateLimited, is ApiResult.Error -> {
-                            statusMessage = "Could not look up that product right now — tap 'Type / Paste' to add it."
+                            statusMessage = "Could not look up that product right now — tap 'Type / Paste' or a quick chip."
                         }
                     }
                     isScanning = false
@@ -134,12 +165,17 @@ fun SkincareScreen(repository: FitFuelRepository) {
         )
     }
 
+    // Trigger camera scanner when user taps sticky navbar "Scan" CTA
+    LaunchedEffect(ctaTrigger) {
+        if (ctaTrigger > 0) startCameraScan()
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Simple clean header
+        // Simple editorial header
         item(key = "header") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -148,7 +184,7 @@ fun SkincareScreen(repository: FitFuelRepository) {
             ) {
                 Column {
                     Text(
-                        text = "MY ROUTINE",
+                        text = "DAILY CHECKLIST",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.2.sp,
@@ -158,14 +194,14 @@ fun SkincareScreen(repository: FitFuelRepository) {
                 }
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(44.dp)
                         .clip(CircleShape)
                         .background(FitColors.surface)
                         .border(1.dp, FitColors.border, CircleShape)
-                        .clickable { showGuideDialog = true },
+                        .clickable(role = Role.Button) { showGuideDialog = true },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.MenuBook, contentDescription = "Ingredient guide", tint = FitColors.textSecondary, modifier = Modifier.size(19.dp))
+                    Icon(Icons.Rounded.MenuBook, contentDescription = "Ingredient guide", tint = FitColors.textSecondary, modifier = Modifier.size(20.dp))
                 }
             }
         }
@@ -175,7 +211,39 @@ fun SkincareScreen(repository: FitFuelRepository) {
             MedicalDisclaimerBanner(text = "Not medical advice — see a dermatologist for skin concerns or reactions.")
         }
 
-        // Friendly Routine Health Card
+        // Daily Skin Check-in Mood Chips
+        item(key = "skin_mood") {
+            FitCard(contentPadding = 14.dp) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("How does your skin feel today?", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = FitColors.textPrimary)
+                        if (skinMood.isNotBlank()) {
+                            Text("Logged: $skinMood", fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = FitColors.primary)
+                        }
+                    }
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(skinMoodOptions) { mood ->
+                            val selected = skinMood == mood
+                            FilterChip(
+                                selected = selected,
+                                onClick = { repository.setSkinMoodToday(mood) },
+                                label = { Text(mood, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = FitColors.primaryDim,
+                                    selectedLabelColor = FitColors.primary
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Friendly Routine Health / Clash Status Card
         item(key = "status_card") {
             val isHealthy = conflictsLive.isEmpty()
             FitCard(
@@ -199,19 +267,19 @@ fun SkincareScreen(repository: FitFuelRepository) {
                             Column {
                                 Text(
                                     text = when {
-                                        products.isEmpty() -> "Ready to check your routine"
-                                        isHealthy -> "Your routine looks gentle"
-                                        else -> "${conflictsLive.size} ingredient heads-up${if (conflictsLive.size > 1) "s" else ""}"
+                                        products.isEmpty() -> "Ready to build your routine"
+                                        isHealthy -> "Routine looks gentle"
+                                        else -> "${conflictsLive.size} active clash${if (conflictsLive.size > 1) "es" else ""} found"
                                     },
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
+                                    fontSize = 14.sp,
                                     color = FitColors.textPrimary
                                 )
                                 Text(
                                     text = when {
-                                        products.isEmpty() -> "Scan or add your morning & night products."
-                                        isHealthy -> "No harsh active clashes found."
-                                        else -> "Some actives can irritate when used together."
+                                        products.isEmpty() -> "Pick a starter template below or add your own."
+                                        isHealthy -> "No harsh active conflicts detected."
+                                        else -> "Alternate strong actives across nights."
                                     },
                                     fontSize = 12.sp,
                                     color = FitColors.textSecondary
@@ -229,19 +297,14 @@ fun SkincareScreen(repository: FitFuelRepository) {
                                 },
                                 enabled = !isChecking
                             ) {
-                                Text(
-                                    if (isChecking) "..." else "Details",
-                                    color = FitColors.primary,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp
-                                )
+                                Text(if (isChecking) "..." else "Details", color = FitColors.primary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             }
                         }
                     }
 
                     conflictsLive.forEach { c ->
                         Text(
-                            "• ${c.firstProduct} + ${c.secondProduct}: try alternating nights instead of layering together.",
+                            "• ${c.firstProduct} + ${c.secondProduct}: try alternating nights instead of layering.",
                             fontSize = 12.sp,
                             color = FitColors.danger,
                             fontWeight = FontWeight.Medium
@@ -256,41 +319,6 @@ fun SkincareScreen(repository: FitFuelRepository) {
                         }
                     }
                 }
-            }
-        }
-
-        // Clear Add Product Actions (Real Camera Scan + Easy Type/Paste)
-        item(key = "add_actions") {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(
-                    onClick = startCameraScan,
-                    enabled = !isScanning,
-                    modifier = Modifier.weight(1.2f),
-                    shape = RoundedCornerShape(50.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
-                ) {
-                    Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(17.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (isScanning) "Scanning..." else "Scan Barcode", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                }
-                OutlinedButton(
-                    onClick = {
-                        pendingDraft = SkincareProduct(name = "", inciRaw = "", source = "manual", routineSlot = slotKey)
-                        showAddDialog = true
-                    },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(50.dp)
-                ) {
-                    Icon(Icons.Rounded.Edit, contentDescription = null, tint = FitColors.primary, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Type / Paste", color = FitColors.textPrimary, fontSize = 13.sp)
-                }
-            }
-        }
-
-        statusMessage?.let { msg ->
-            item(key = "status_msg") {
-                Text(msg, fontSize = 12.sp, color = FitColors.carbs, fontWeight = FontWeight.Medium)
             }
         }
 
@@ -309,13 +337,14 @@ fun SkincareScreen(repository: FitFuelRepository) {
                     Triple(1, "Night (PM)", Icons.Rounded.NightsStay)
                 ).forEach { (idx, label, icon) ->
                     val active = selectedSlotTab == idx
+                    val bg by animateColorAsState(if (active) FitColors.surface else Color.Transparent, tween(200), label = "slot_bg_$idx")
                     Row(
                         modifier = Modifier
                             .weight(1f)
+                            .height(44.dp)
                             .clip(RoundedCornerShape(50.dp))
-                            .background(if (active) FitColors.surface else Color.Transparent)
-                            .clickable { selectedSlotTab = idx }
-                            .padding(vertical = 10.dp),
+                            .background(bg)
+                            .clickable(role = Role.Tab) { selectedSlotTab = idx },
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -337,7 +366,56 @@ fun SkincareScreen(repository: FitFuelRepository) {
             }
         }
 
-        if (visibleProducts.isEmpty()) {
+        // Daily Progress Bar for Active Slot (just like Supplements!)
+        if (visibleProducts.isNotEmpty()) {
+            item(key = "slot_progress") {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(horizontal = 2.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(
+                            text = if (doneInSlot == visibleProducts.size) "${if (selectedSlotTab == 0) "Morning" else "Night"} routine complete!" else "$doneInSlot of ${visibleProducts.size} done today",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = FitColors.textPrimary
+                        )
+                        Text("${(slotProgress * 100).toInt()}%", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = FitColors.primary)
+                    }
+                    LinearProgressIndicator(
+                        progress = { slotProgress },
+                        modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50.dp)),
+                        color = FitColors.primary,
+                        trackColor = FitColors.border.copy(alpha = 0.5f)
+                    )
+                }
+            }
+        }
+
+        // Checklist Products or 1-Tap Starter Templates
+        if (products.isEmpty()) {
+            item(key = "starter_templates") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = FitColors.primary, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("1-Tap Starter Routines", fontFamily = FitFonts.display, fontSize = 20.sp, color = FitColors.textPrimary)
+                    }
+                    StarterTemplateCard(
+                        title = "Simple 3-Step",
+                        subtitle = "Cleanser · Moisturizer · SPF 50 (gentle daily base)",
+                        onApply = { repository.applySkincareTemplate("simple") }
+                    )
+                    StarterTemplateCard(
+                        title = "Glow & Clarity",
+                        subtitle = "Vitamin C AM · Retinol PM · Ceramide Cream",
+                        onApply = { repository.applySkincareTemplate("glow") }
+                    )
+                    StarterTemplateCard(
+                        title = "Acne Care",
+                        subtitle = "Salicylic Cleanser · Niacinamide · Adapalene PM",
+                        onApply = { repository.applySkincareTemplate("acne") }
+                    )
+                }
+            }
+        } else if (visibleProducts.isEmpty()) {
             item(key = "empty_slot") {
                 FitCard {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
@@ -348,33 +426,49 @@ fun SkincareScreen(repository: FitFuelRepository) {
                             fontSize = 14.sp
                         )
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            "Tap Scan Barcode or Type / Paste above to add one.",
-                            color = FitColors.textSecondary,
-                            fontSize = 12.sp
-                        )
+                        Text("Tap a quick chip below, Scan Barcode, or Type / Paste.", color = FitColors.textSecondary, fontSize = 12.sp)
                     }
                 }
             }
         } else {
             items(visibleProducts, key = { it.id }) { product ->
+                val isDone = takenIds.contains(product.id)
                 val matched = remember(product.inciRaw, rules) { SkincareRuleEngine.matchRules(product.inciRaw, rules) }
-                FitCard {
+                FitCard(
+                    backgroundColor = if (isDone) FitColors.primaryDim else FitColors.surface,
+                    borderColor = if (isDone) FitColors.primary.copy(alpha = 0.35f) else FitColors.border,
+                    cornerRadius = 20.dp,
+                    contentPadding = 14.dp,
+                    modifier = Modifier.clickable { repository.toggleSkincareTakenToday(product.id) }
+                ) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isDone) FitColors.primary else FitColors.surfaceElevated)
+                                    .border(1.5.dp, if (isDone) FitColors.primary else FitColors.border, CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (isDone) {
+                                    Icon(Icons.Rounded.Check, contentDescription = "Done", tint = FitColors.onPrimary, modifier = Modifier.size(16.dp))
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = product.name,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 15.sp,
-                                    color = FitColors.textPrimary
+                                    fontSize = 14.sp,
+                                    color = if (isDone) FitColors.textSecondary else FitColors.textPrimary,
+                                    textDecoration = if (isDone) TextDecoration.LineThrough else TextDecoration.None
                                 )
                                 if (product.brand.isNotBlank()) {
-                                    Text(product.brand, fontSize = 12.sp, color = FitColors.textSecondary)
+                                    Text(product.brand, fontSize = 11.sp, color = FitColors.textSecondary)
                                 }
                             }
                             IconButton(onClick = { repository.deleteSkincareProduct(product.id) }, modifier = Modifier.size(30.dp)) {
@@ -389,13 +483,13 @@ fun SkincareScreen(repository: FitFuelRepository) {
                                     val tintColor = if (isStrong) FitColors.danger else FitColors.primary
                                     Text(
                                         rule.ingredientKey.replace('_', ' ').replaceFirstChar { it.uppercase() },
-                                        fontSize = 11.sp,
+                                        fontSize = 10.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = tintColor,
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(50.dp))
                                             .background(tintColor.copy(alpha = 0.13f))
-                                            .padding(horizontal = 9.dp, vertical = 3.dp)
+                                            .padding(horizontal = 8.dp, vertical = 3.dp)
                                     )
                                 }
                             }
@@ -426,7 +520,59 @@ fun SkincareScreen(repository: FitFuelRepository) {
             }
         }
 
-        item(key = "pad") { Spacer(modifier = Modifier.height(6.dp)) }
+        // Quick-Add Common Product Chips
+        item(key = "quick_add_chips") {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Quick-add common step", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = FitColors.textSecondary)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(quickSkinPresets) { (key, label) ->
+                        FilterChip(
+                            selected = false,
+                            onClick = { repository.quickAddSkincareProduct(key, slotKey) },
+                            leadingIcon = { Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(15.dp)) },
+                            label = { Text(label, fontSize = 12.sp) }
+                        )
+                    }
+                }
+            }
+        }
+
+        // Clear Add Product Actions (Real Camera Scan + Easy Type/Paste)
+        item(key = "add_actions") {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = startCameraScan,
+                    enabled = !isScanning,
+                    modifier = Modifier.weight(1.2f).height(46.dp),
+                    shape = RoundedCornerShape(50.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
+                ) {
+                    Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(if (isScanning) "Scanning..." else "Scan Barcode", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+                OutlinedButton(
+                    onClick = {
+                        pendingDraft = SkincareProduct(name = "", inciRaw = "", source = "manual", routineSlot = slotKey)
+                        showAddDialog = true
+                    },
+                    modifier = Modifier.weight(1f).height(46.dp),
+                    shape = RoundedCornerShape(50.dp)
+                ) {
+                    Icon(Icons.Rounded.Edit, contentDescription = null, tint = FitColors.primary, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Type / Paste", color = FitColors.textPrimary, fontSize = 13.sp)
+                }
+            }
+        }
+
+        statusMessage?.let { msg ->
+            item(key = "status_msg") {
+                Text(msg, fontSize = 12.sp, color = FitColors.carbs, fontWeight = FontWeight.Medium)
+            }
+        }
+
+        item(key = "pad") { Spacer(modifier = Modifier.height(10.dp)) }
     }
 
     if (showAddDialog) {
@@ -450,6 +596,39 @@ fun SkincareScreen(repository: FitFuelRepository) {
             rules = rules,
             onDismiss = { showGuideDialog = false }
         )
+    }
+}
+
+@Composable
+private fun StarterTemplateCard(
+    title: String,
+    subtitle: String,
+    onApply: () -> Unit
+) {
+    FitCard(
+        cornerRadius = 18.dp,
+        contentPadding = 14.dp,
+        modifier = Modifier.clickable(role = Role.Button, onClick = onApply)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp, color = FitColors.textPrimary)
+                Text(subtitle, fontSize = 11.sp, color = FitColors.textSecondary)
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50.dp))
+                    .background(FitColors.primaryDim)
+                    .padding(horizontal = 12.dp, vertical = 7.dp)
+            ) {
+                Text("Use", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = FitColors.primary)
+            }
+        }
     }
 }
 

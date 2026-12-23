@@ -252,3 +252,15 @@ data class SupplementQaEntry(
     val citations: String,
     val usedLlm: Boolean = false
 )
+
+// --- Module 5 (v1.5.0): Hydration, Sleep & Indian Meal Bowls ---
+data class IndianMealTemplate(
+    val name: String,
+    val mealType: String,
+    val tag: String,
+    val calories: Int,
+    val proteinG: Float,
+    val carbsG: Float,
+    val fatG: Float,
+    val description: String
+)

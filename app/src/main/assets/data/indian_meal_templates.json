@@ -1,0 +1,104 @@
+{
+  "templates": [
+    {
+      "name": "Dal Tadka + Steamed Rice + Curd",
+      "meal_type": "LUNCH",
+      "tag": "Home Classic",
+      "calories": 427,
+      "protein_g": 16.1,
+      "carbs_g": 69.7,
+      "fat_g": 8.4,
+      "description": "1 katori Toor Dal Tadka · 1 katori rice · 1 katori dahi"
+    },
+    {
+      "name": "Paneer Bhurji + 2 Phulkas",
+      "meal_type": "DINNER",
+      "tag": "High Protein",
+      "calories": 518,
+      "protein_g": 25.4,
+      "carbs_g": 48.0,
+      "fat_g": 24.6,
+      "description": "1 bowl Paneer Bhurji · 2 whole wheat phulkas"
+    },
+    {
+      "name": "Chicken Tikka Rice Bowl",
+      "meal_type": "LUNCH",
+      "tag": "Lean Protein",
+      "calories": 445,
+      "protein_g": 34.0,
+      "carbs_g": 48.0,
+      "fat_g": 9.6,
+      "description": "120 g grilled Chicken Tikka · 1 katori rice · raita"
+    },
+    {
+      "name": "Kanda Poha + 2 Boiled Eggs",
+      "meal_type": "BREAKFAST",
+      "tag": "Balanced AM",
+      "calories": 368,
+      "protein_g": 17.4,
+      "carbs_g": 38.3,
+      "fat_g": 15.5,
+      "description": "1 katori homemade Poha · 2 whole eggs"
+    },
+    {
+      "name": "2 Moong Dal Chillas + Curd",
+      "meal_type": "BREAKFAST",
+      "tag": "Veg Protein",
+      "calories": 372,
+      "protein_g": 22.5,
+      "carbs_g": 46.7,
+      "fat_g": 10.2,
+      "description": "2 Moong Dal Chillas · 1 katori plain curd"
+    },
+    {
+      "name": "Rajma Chawal + Cucumber Raita",
+      "meal_type": "LUNCH",
+      "tag": "Comfort Bowl",
+      "calories": 457,
+      "protein_g": 16.9,
+      "carbs_g": 75.9,
+      "fat_g": 8.4,
+      "description": "1 katori Rajma · 1 katori rice · 1 katori raita"
+    },
+    {
+      "name": "Soya Chunks Stir-Fry + 1 Roti",
+      "meal_type": "DINNER",
+      "tag": "Budget Protein",
+      "calories": 298,
+      "protein_g": 25.0,
+      "carbs_g": 35.0,
+      "fat_g": 5.2,
+      "description": "120 g boiled Soya Chunks · 1 whole wheat roti"
+    },
+    {
+      "name": "Egg Bhurji (3 Eggs) + 2 Toast",
+      "meal_type": "BREAKFAST",
+      "tag": "Quick Gym Meal",
+      "calories": 460,
+      "protein_g": 26.5,
+      "carbs_g": 33.5,
+      "fat_g": 22.0,
+      "description": "3-egg bhurji · 2 whole wheat bread slices"
+    },
+    {
+      "name": "Sprouts Chaat + Roasted Chana",
+      "meal_type": "SNACK",
+      "tag": "Evening Fuel",
+      "calories": 257,
+      "protein_g": 15.7,
+      "carbs_g": 40.0,
+      "fat_g": 3.3,
+      "description": "1 bowl moong sprouts chaat · 30 g roasted chana"
+    },
+    {
+      "name": "Whey Protein + Banana Milkshake",
+      "meal_type": "SNACK",
+      "tag": "Post-Workout",
+      "calories": 340,
+      "protein_g": 33.3,
+      "carbs_g": 42.0,
+      "fat_g": 5.7,
+      "description": "1 scoop whey · 1 medium banana · 250 ml toned milk"
+    }
+  ]
+}

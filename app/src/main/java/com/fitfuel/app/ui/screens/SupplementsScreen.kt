@@ -41,6 +41,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -78,7 +79,10 @@ private val popularSupplements = listOf(
 )
 
 @Composable
-fun SupplementsScreen(repository: FitFuelRepository) {
+fun SupplementsScreen(
+    repository: FitFuelRepository,
+    ctaTrigger: Int = 0
+) {
     val stack by repository.supplements.collectAsState()
     val takenIds by repository.takenSupplementsToday.collectAsState()
     val odsSheets by repository.nihOdsSheets.collectAsState()
@@ -90,6 +94,10 @@ fun SupplementsScreen(repository: FitFuelRepository) {
     var guideStatus by remember { mutableStateOf<String?>(null) }
     var isBusy by remember { mutableStateOf(false) }
     var question by remember { mutableStateOf("") }
+
+    LaunchedEffect(ctaTrigger) {
+        if (ctaTrigger > 0) showAddSupp = true
+    }
 
     val takenCount = stack.count { takenIds.contains(it.id) }
     val grouped = remember(stack) {

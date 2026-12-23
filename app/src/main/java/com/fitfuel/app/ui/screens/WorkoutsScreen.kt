@@ -51,6 +51,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -109,7 +110,8 @@ private fun routineMood(name: String): Pair<Color, Color> = when {
 @Composable
 fun WorkoutsScreen(
     repository: FitFuelRepository,
-    onOpenApiSettings: () -> Unit
+    onOpenApiSettings: () -> Unit,
+    ctaTrigger: Int = 0
 ) {
     val activeWorkout by repository.activeWorkout.collectAsState()
     val routines by repository.routines.collectAsState()
@@ -123,6 +125,15 @@ fun WorkoutsScreen(
     var showFinishEmptyWarning by remember { mutableStateOf(false) }
     var showRestPresetDialog by remember { mutableStateOf(false) }
     var showDatasetDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(ctaTrigger) {
+        if (ctaTrigger > 0) {
+            if (activeWorkout == null) {
+                repository.startWorkout("Freestyle Workout", emptyList())
+            }
+            showAddExerciseDialog = true
+        }
+    }
 
     if (activeWorkout != null) {
         ActiveWorkoutView(

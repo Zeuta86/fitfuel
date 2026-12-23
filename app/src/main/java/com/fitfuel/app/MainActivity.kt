@@ -12,49 +12,51 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.FaceRetouchingNatural
 import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Medication
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Restaurant
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.health.connect.client.PermissionController
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -63,23 +65,35 @@ import com.fitfuel.app.data.HealthConnectStatus
 import com.fitfuel.app.data.HealthConnectStepsManager
 import com.fitfuel.app.data.StepCounterManager
 import com.fitfuel.app.ui.components.ApiSettingsDialog
+import com.fitfuel.app.ui.components.FitFuelDrawerContent
+import com.fitfuel.app.ui.components.FitFuelStickyNavbar
 import com.fitfuel.app.ui.components.RestTimerBar
+import com.fitfuel.app.ui.components.ThemeCustomizeDialog
 import com.fitfuel.app.ui.screens.NutritionScreen
 import com.fitfuel.app.ui.screens.ProgressScreen
 import com.fitfuel.app.ui.screens.SkincareScreen
 import com.fitfuel.app.ui.screens.SupplementsScreen
+import com.fitfuel.app.ui.screens.WellnessHubScreen
 import com.fitfuel.app.ui.screens.WorkoutsScreen
 import com.fitfuel.app.ui.theme.FitColors
 import com.fitfuel.app.ui.theme.FitFuelTheme
 import com.fitfuel.app.ui.theme.FitFuelThemePreset
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 enum class AppTab(val label: String, val icon: ImageVector) {
-    FOOD("Food", Icons.Rounded.Restaurant),
-    WORKOUTS("Workouts", Icons.Rounded.FitnessCenter),
-    SKINCARE("Skincare", Icons.Rounded.FaceRetouchingNatural),
+    FOOD("Today", Icons.Rounded.Restaurant),
+    WORKOUTS("Train", Icons.Rounded.FitnessCenter),
+    SKINCARE("Skin", Icons.Rounded.FaceRetouchingNatural),
     SUPPS("Supps", Icons.Rounded.Medication),
-    PROGRESS("Progress", Icons.AutoMirrored.Rounded.ShowChart)
+    PROGRESS("Trends", Icons.AutoMirrored.Rounded.ShowChart)
+}
+
+private data class NavDestination(
+    val tab: AppTab,
+    val wellnessHub: Boolean
+) {
+    val sortOrder: Int get() = if (wellnessHub) 5 else tab.ordinal
 }
 
 class MainActivity : ComponentActivity() {
@@ -141,16 +155,30 @@ private fun openGoogleFitOrHealthConnect(context: Context) {
 @Composable
 fun FitFuelApp(repository: FitFuelRepository) {
     var currentTab by rememberSaveable { mutableStateOf(AppTab.FOOD) }
+    var showWellnessHub by rememberSaveable { mutableStateOf(false) }
     var showApiSettings by remember { mutableStateOf(false) }
+    var showThemePicker by remember { mutableStateOf(false) }
+
+    // Trigger counters so the single context-aware CTA in the sticky navbar drives each screen
+    var foodCtaTrigger by remember { mutableIntStateOf(0) }
+    var workoutCtaTrigger by remember { mutableIntStateOf(0) }
+    var skinCtaTrigger by remember { mutableIntStateOf(0) }
+    var suppsCtaTrigger by remember { mutableIntStateOf(0) }
+    var progressCtaTrigger by remember { mutableIntStateOf(0) }
+
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
     val apiSettings by repository.apiSettings.collectAsState()
+    val uiPrefs by repository.uiPrefs.collectAsState()
     val restTimer by repository.restTimer.collectAsState()
+    val waterMlToday by repository.waterMlToday.collectAsState()
+    val waterGoalMl by repository.waterGoalMl.collectAsState()
+
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val view = LocalView.current
     val isLight = FitColors.isLight
 
-    // Sync status & navigation bar icon brightness only when light/dark mode actually changes
     LaunchedEffect(isLight) {
         val window = (view.context as? ComponentActivity)?.window ?: return@LaunchedEffect
         val controller = WindowCompat.getInsetsController(window, view)
@@ -207,7 +235,6 @@ fun FitFuelApp(repository: FitFuelRepository) {
         }
     }
 
-    // Start/stop hardware step counter & auto-sync Health Connect on resume
     DisposableEffect(lifecycleOwner, stepManager) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -240,7 +267,6 @@ fun FitFuelApp(repository: FitFuelRepository) {
         }
     }
 
-    // Drive rest timer countdown regardless of active tab
     LaunchedEffect(restTimer.isRunning, restTimer.remainingSeconds) {
         if (restTimer.isRunning && restTimer.remainingSeconds > 0) {
             delay(1000L)
@@ -254,76 +280,165 @@ fun FitFuelApp(repository: FitFuelRepository) {
         }
     }
 
-    Scaffold(
-        containerColor = FitColors.bg,
-        bottomBar = {
-            Column {
+    val (ctaLabel, ctaIcon) = when {
+        showWellnessHub -> "Today" to Icons.Rounded.Home
+        currentTab == AppTab.FOOD -> "Meal" to Icons.Rounded.Add
+        currentTab == AppTab.WORKOUTS -> "Start" to Icons.Rounded.PlayArrow
+        currentTab == AppTab.SKINCARE -> "Scan" to Icons.Rounded.CameraAlt
+        currentTab == AppTab.SUPPS -> "Add" to Icons.Rounded.Add
+        else -> "Log" to Icons.Rounded.Add
+    }
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet(drawerContainerColor = Color.Transparent) {
+                FitFuelDrawerContent(
+                    currentTab = currentTab,
+                    isWellnessHubOpen = showWellnessHub,
+                    waterMlToday = waterMlToday,
+                    waterGoalMl = waterGoalMl,
+                    onSelectTab = { tab ->
+                        showWellnessHub = false
+                        currentTab = tab
+                        scope.launch { drawerState.close() }
+                    },
+                    onOpenWellnessHub = {
+                        showWellnessHub = true
+                        scope.launch { drawerState.close() }
+                    },
+                    onOpenThemePicker = {
+                        scope.launch { drawerState.close() }
+                        showThemePicker = true
+                    },
+                    onOpenApiSettings = {
+                        scope.launch { drawerState.close() }
+                        showApiSettings = true
+                    },
+                    onCloseDrawer = { scope.launch { drawerState.close() } }
+                )
+            }
+        }
+    ) {
+        Scaffold(
+            containerColor = FitColors.bg,
+            topBar = {
+                FitFuelStickyNavbar(
+                    currentTab = currentTab,
+                    primaryCtaLabel = ctaLabel,
+                    primaryCtaIcon = ctaIcon,
+                    isDrawerOpen = drawerState.isOpen,
+                    onLogoClick = {
+                        showWellnessHub = false
+                        currentTab = AppTab.FOOD
+                    },
+                    onSelectTab = { tab ->
+                        showWellnessHub = false
+                        currentTab = tab
+                    },
+                    onPrimaryCtaClick = {
+                        when {
+                            showWellnessHub -> {
+                                showWellnessHub = false
+                                currentTab = AppTab.FOOD
+                            }
+                            currentTab == AppTab.FOOD -> foodCtaTrigger++
+                            currentTab == AppTab.WORKOUTS -> workoutCtaTrigger++
+                            currentTab == AppTab.SKINCARE -> skinCtaTrigger++
+                            currentTab == AppTab.SUPPS -> suppsCtaTrigger++
+                            currentTab == AppTab.PROGRESS -> progressCtaTrigger++
+                        }
+                    },
+                    onMenuClick = {
+                        scope.launch {
+                            if (drawerState.isOpen) drawerState.close() else drawerState.open()
+                        }
+                    }
+                )
+            },
+            bottomBar = {
                 if (restTimer.isVisible) {
-                    RestTimerBar(
-                        state = restTimer,
-                        onTogglePause = { repository.toggleRestTimerPause() },
-                        onAddSeconds = { repository.adjustRestTimer(it) },
-                        onReset = { repository.resetRestTimer() },
-                        onDismiss = { repository.dismissRestTimer() }
-                    )
+                    Box(modifier = Modifier.navigationBarsPadding()) {
+                        RestTimerBar(
+                            state = restTimer,
+                            onTogglePause = { repository.toggleRestTimerPause() },
+                            onAddSeconds = { repository.adjustRestTimer(it) },
+                            onReset = { repository.resetRestTimer() },
+                            onDismiss = { repository.dismissRestTimer() }
+                        )
+                    }
                 }
-                Box(
-                    modifier = Modifier
-                        .navigationBarsPadding()
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(FitColors.surface)
-                        .border(1.dp, FitColors.border, RoundedCornerShape(28.dp))
-                ) {
-                    NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp) {
-                        AppTab.entries.forEach { tab ->
-                            val selected = currentTab == tab
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { currentTab = tab },
-                                icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                label = { Text(tab.label) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = FitColors.primary,
-                                    selectedTextColor = FitColors.primary,
-                                    indicatorColor = FitColors.primaryDim,
-                                    unselectedIconColor = FitColors.textMuted,
-                                    unselectedTextColor = FitColors.textMuted
-                                )
+            }
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .then(if (!restTimer.isVisible) Modifier.navigationBarsPadding() else Modifier)
+            ) {
+                AnimatedContent(
+                    targetState = NavDestination(currentTab, showWellnessHub),
+                    transitionSpec = {
+                        val forward = targetState.sortOrder >= initialState.sortOrder
+                        val slideIn = slideInHorizontally(animationSpec = tween(260)) { fullW ->
+                            if (forward) fullW / 6 else -fullW / 6
+                        } + fadeIn(animationSpec = tween(240))
+                        val slideOut = slideOutHorizontally(animationSpec = tween(220)) { fullW ->
+                            if (forward) -fullW / 8 else fullW / 8
+                        } + fadeOut(animationSpec = tween(180))
+                        slideIn togetherWith slideOut
+                    },
+                    label = "nav_transition"
+                ) { dest ->
+                    if (dest.wellnessHub) {
+                        WellnessHubScreen(repository = repository)
+                    } else {
+                        when (dest.tab) {
+                            AppTab.FOOD -> NutritionScreen(
+                                repository = repository,
+                                onRequestStepPermission = requestStepPermission,
+                                onOpenFitApp = { syncOrConnectGoogleFit() },
+                                onOpenApiSettings = { showApiSettings = true },
+                                ctaTrigger = foodCtaTrigger,
+                                onOpenWellnessHub = { showWellnessHub = true }
+                            )
+                            AppTab.WORKOUTS -> WorkoutsScreen(
+                                repository = repository,
+                                onOpenApiSettings = { showApiSettings = true },
+                                ctaTrigger = workoutCtaTrigger
+                            )
+                            AppTab.SKINCARE -> SkincareScreen(
+                                repository = repository,
+                                ctaTrigger = skinCtaTrigger
+                            )
+                            AppTab.SUPPS -> SupplementsScreen(
+                                repository = repository,
+                                ctaTrigger = suppsCtaTrigger
+                            )
+                            AppTab.PROGRESS -> ProgressScreen(
+                                repository = repository,
+                                ctaTrigger = progressCtaTrigger
                             )
                         }
                     }
                 }
             }
         }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            Crossfade(
-                targetState = currentTab,
-                animationSpec = tween(durationMillis = 220),
-                label = "tab_crossfade"
-            ) { tab ->
-                when (tab) {
-                    AppTab.FOOD -> NutritionScreen(
-                        repository = repository,
-                        onRequestStepPermission = requestStepPermission,
-                        onOpenFitApp = { syncOrConnectGoogleFit() },
-                        onOpenApiSettings = { showApiSettings = true }
-                    )
-                    AppTab.WORKOUTS -> WorkoutsScreen(
-                        repository = repository,
-                        onOpenApiSettings = { showApiSettings = true }
-                    )
-                    AppTab.SKINCARE -> SkincareScreen(repository = repository)
-                    AppTab.SUPPS -> SupplementsScreen(repository = repository)
-                    AppTab.PROGRESS -> ProgressScreen(repository = repository)
-                }
+    }
+
+    if (showThemePicker) {
+        ThemeCustomizeDialog(
+            current = uiPrefs,
+            onDismiss = { showThemePicker = false },
+            onSave = { presetName, stepGoal, name ->
+                repository.saveUiPrefs(
+                    themePresetName = presetName,
+                    stepGoal = stepGoal,
+                    displayName = name
+                )
+                showThemePicker = false
             }
-        }
+        )
     }
 
     if (showApiSettings) {

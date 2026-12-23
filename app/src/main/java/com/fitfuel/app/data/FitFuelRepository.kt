@@ -122,6 +122,22 @@ class FitFuelRepository(context: Context) {
     private val _takenSupplementsToday = MutableStateFlow<Set<Long>>(emptySet())
     val takenSupplementsToday: StateFlow<Set<Long>> = _takenSupplementsToday.asStateFlow()
 
+    // v1.5.0: Daily Skincare Checklist, Skin Check-in Mood, Hydration & Sleep
+    private val _takenSkincareToday = MutableStateFlow<Set<Long>>(emptySet())
+    val takenSkincareToday: StateFlow<Set<Long>> = _takenSkincareToday.asStateFlow()
+
+    private val _skinMoodToday = MutableStateFlow("")
+    val skinMoodToday: StateFlow<String> = _skinMoodToday.asStateFlow()
+
+    private val _waterMlToday = MutableStateFlow(0)
+    val waterMlToday: StateFlow<Int> = _waterMlToday.asStateFlow()
+
+    private val _waterGoalMl = MutableStateFlow(2500)
+    val waterGoalMl: StateFlow<Int> = _waterGoalMl.asStateFlow()
+
+    private val _sleepHoursToday = MutableStateFlow(7.0f)
+    val sleepHoursToday: StateFlow<Float> = _sleepHoursToday.asStateFlow()
+
     private var nextSetTempId = 1L
 
     init {
@@ -197,6 +213,11 @@ class FitFuelRepository(context: Context) {
         _dsldLabels.value = db.getAllDsldLabels()
         _supplementQaLogs.value = db.getSupplementQaLogs()
         _takenSupplementsToday.value = loadTakenSupplementsToday()
+        _takenSkincareToday.value = loadTakenSkincareToday()
+        _skinMoodToday.value = prefs.getString("skin_mood_${todayString()}", "").orEmpty()
+        _waterMlToday.value = prefs.getInt("water_ml_${todayString()}", 0)
+        _waterGoalMl.value = prefs.getInt("water_goal_ml", 2500)
+        _sleepHoursToday.value = prefs.getFloat("sleep_hrs_${todayString()}", 7.0f)
         refreshNutrition()
         refreshSteps()
         refreshStreak()
@@ -784,6 +805,117 @@ class FitFuelRepository(context: Context) {
     fun deleteSkincareProduct(id: Long) {
         db.deleteSkincareProduct(id)
         _skincareProducts.value = db.getAllSkincareProducts()
+        val nextTaken = _takenSkincareToday.value - id
+        if (nextTaken.size != _takenSkincareToday.value.size) {
+            _takenSkincareToday.value = nextTaken
+            prefs.edit().putString("skin_taken_${todayString()}", nextTaken.joinToString(",")).apply()
+        }
+    }
+
+    private fun loadTakenSkincareToday(): Set<Long> {
+        val raw = prefs.getString("skin_taken_${todayString()}", "").orEmpty()
+        if (raw.isBlank()) return emptySet()
+        return raw.split(",").mapNotNull { it.toLongOrNull() }.toSet()
+    }
+
+    fun toggleSkincareTakenToday(id: Long) {
+        val next = _takenSkincareToday.value.toMutableSet()
+        if (!next.add(id)) next.remove(id)
+        _takenSkincareToday.value = next
+        prefs.edit().putString("skin_taken_${todayString()}", next.joinToString(",")).apply()
+    }
+
+    fun setSkinMoodToday(mood: String) {
+        val next = if (_skinMoodToday.value == mood) "" else mood
+        _skinMoodToday.value = next
+        prefs.edit().putString("skin_mood_${todayString()}", next).apply()
+    }
+
+    fun applySkincareTemplate(templateKey: String) {
+        val items = when (templateKey) {
+            "simple" -> listOf(
+                SkincareProduct(name = "Gentle Foaming Cleanser", brand = "Daily Basic", inciRaw = "Aqua, Glycerin, Cocamidopropyl Betaine, Niacinamide, Ceramide NP", source = "manual", routineSlot = "BOTH"),
+                SkincareProduct(name = "Barrier Moisturizer", brand = "Daily Basic", inciRaw = "Aqua, Glycerin, Ceramide NP, Ceramide AP, Panthenol, Sodium Hyaluronate", source = "manual", routineSlot = "BOTH"),
+                SkincareProduct(name = "Broad-Spectrum SPF 50", brand = "Daily Basic", inciRaw = "Aqua, Zinc Oxide, Ethylhexyl Methoxycinnamate, Niacinamide, Glycerin", source = "manual", routineSlot = "AM")
+            )
+            "glow" -> listOf(
+                SkincareProduct(name = "Gentle Cleanser", brand = "Starter", inciRaw = "Aqua, Glycerin, Sodium Hyaluronate, Panthenol", source = "manual", routineSlot = "BOTH"),
+                SkincareProduct(name = "Vitamin C 10% Serum", brand = "Glow", inciRaw = "Aqua, Ascorbic Acid, Tocopherol, Ferulic Acid, Glycerin", source = "manual", routineSlot = "AM"),
+                SkincareProduct(name = "SPF 50 Fluid", brand = "Glow", inciRaw = "Aqua, Niacinamide, Glycerin, Zinc Oxide", source = "manual", routineSlot = "AM"),
+                SkincareProduct(name = "Retinol 0.3% Night Serum", brand = "Glow", inciRaw = "Aqua, Squalane, Retinol, Ceramide NP, Glycerin", source = "manual", routineSlot = "PM"),
+                SkincareProduct(name = "Ceramide Night Cream", brand = "Glow", inciRaw = "Aqua, Ceramide NP, Ceramide AP, Ceramide EOP, Panthenol, Glycerin", source = "manual", routineSlot = "PM")
+            )
+            "acne" -> listOf(
+                SkincareProduct(name = "Salicylic Acid 2% Cleanser", brand = "Clear", inciRaw = "Aqua, Salicylic Acid, Glycerin, Niacinamide", source = "manual", routineSlot = "AM"),
+                SkincareProduct(name = "Niacinamide 5% Serum", brand = "Clear", inciRaw = "Aqua, Niacinamide, Zinc PCA, Glycerin, Sodium Hyaluronate", source = "manual", routineSlot = "BOTH"),
+                SkincareProduct(name = "Gel Moisturizer", brand = "Clear", inciRaw = "Aqua, Glycerin, Sodium Hyaluronate, Ceramide NP, Panthenol", source = "manual", routineSlot = "BOTH"),
+                SkincareProduct(name = "SPF 50 Matte Gel", brand = "Clear", inciRaw = "Aqua, Niacinamide, Glycerin, Zinc Oxide", source = "manual", routineSlot = "AM"),
+                SkincareProduct(name = "Adapalene / Retinoid Gel", brand = "Clear", inciRaw = "Aqua, Adapalene, Glycerin, Carbomer", source = "manual", routineSlot = "PM")
+            )
+            else -> emptyList()
+        }
+        items.forEach { saveSkincareProduct(it) }
+    }
+
+    fun quickAddSkincareProduct(presetKey: String, slot: String) {
+        val product = when (presetKey) {
+            "cleanser" -> SkincareProduct(name = "Gentle Cleanser", brand = "Essential", inciRaw = "Aqua, Glycerin, Panthenol, Ceramide NP", source = "manual", routineSlot = slot)
+            "vit_c" -> SkincareProduct(name = "Vitamin C Serum", brand = "Active", inciRaw = "Aqua, Ascorbic Acid, Ferulic Acid, Glycerin", source = "manual", routineSlot = "AM")
+            "niacinamide" -> SkincareProduct(name = "Niacinamide 5% Serum", brand = "Active", inciRaw = "Aqua, Niacinamide, Glycerin, Sodium Hyaluronate", source = "manual", routineSlot = slot)
+            "retinol" -> SkincareProduct(name = "Retinol Serum", brand = "Active", inciRaw = "Aqua, Retinol, Squalane, Ceramide NP", source = "manual", routineSlot = "PM")
+            "salicylic" -> SkincareProduct(name = "Salicylic Acid 2%", brand = "Active", inciRaw = "Aqua, Salicylic Acid, Glycerin", source = "manual", routineSlot = slot)
+            "glycolic" -> SkincareProduct(name = "Glycolic Acid Toner", brand = "Active", inciRaw = "Aqua, Glycolic Acid, Glycerin, Aloe Barbadensis", source = "manual", routineSlot = "PM")
+            "moisturizer" -> SkincareProduct(name = "Ceramide Moisturizer", brand = "Essential", inciRaw = "Aqua, Glycerin, Ceramide NP, Ceramide AP, Panthenol", source = "manual", routineSlot = slot)
+            "spf" -> SkincareProduct(name = "Sunscreen SPF 50", brand = "Essential", inciRaw = "Aqua, Zinc Oxide, Niacinamide, Glycerin", source = "manual", routineSlot = "AM")
+            else -> return
+        }
+        saveSkincareProduct(product)
+    }
+
+    // --- v1.5.0: Hydration, Sleep & Indian Meal Bowls ---
+    fun addWaterMl(deltaMl: Int) {
+        val next = (_waterMlToday.value + deltaMl).coerceIn(0, 8000)
+        _waterMlToday.value = next
+        prefs.edit().putInt("water_ml_${todayString()}", next).apply()
+    }
+
+    fun setWaterGoalMl(goalMl: Int) {
+        val clean = goalMl.coerceIn(500, 8000)
+        _waterGoalMl.value = clean
+        prefs.edit().putInt("water_goal_ml", clean).apply()
+    }
+
+    fun adjustSleepHours(deltaHours: Float) {
+        val next = ((_sleepHoursToday.value + deltaHours) * 2f).roundToInt() / 2f
+        val clamped = next.coerceIn(0f, 16f)
+        _sleepHoursToday.value = clamped
+        prefs.edit().putFloat("sleep_hrs_${todayString()}", clamped).apply()
+    }
+
+    fun getIndianMealTemplates(): List<IndianMealTemplate> {
+        return try {
+            val raw = JsonAssetLoader.readAssetText(appContext, "data/indian_meal_templates.json")
+            val arr = JSONObject(raw).optJSONArray("templates") ?: return emptyList()
+            val out = mutableListOf<IndianMealTemplate>()
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                out.add(
+                    IndianMealTemplate(
+                        name = o.optString("name"),
+                        mealType = o.optString("meal_type", "LUNCH"),
+                        tag = o.optString("tag", "Home Classic"),
+                        calories = o.optInt("calories", 300),
+                        proteinG = o.optDouble("protein_g", 10.0).toFloat(),
+                        carbsG = o.optDouble("carbs_g", 40.0).toFloat(),
+                        fatG = o.optDouble("fat_g", 8.0).toFloat(),
+                        description = o.optString("description")
+                    )
+                )
+            }
+            out
+        } catch (_: Exception) {
+            emptyList()
+        }
     }
 
     suspend fun analyzeSkincareRoutine(): SkincareAnalysisResult = withContext(Dispatchers.IO) {

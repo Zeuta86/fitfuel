@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -53,6 +54,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -97,7 +99,9 @@ fun NutritionScreen(
     repository: FitFuelRepository,
     onRequestStepPermission: () -> Unit,
     onOpenFitApp: () -> Unit,
-    onOpenApiSettings: () -> Unit
+    onOpenApiSettings: () -> Unit,
+    ctaTrigger: Int = 0,
+    onOpenWellnessHub: () -> Unit = {}
 ) {
     val selectedDate by repository.selectedDate.collectAsState()
     val goals by repository.goals.collectAsState()
@@ -105,6 +109,8 @@ fun NutritionScreen(
     val entries by repository.mealEntries.collectAsState()
     val foods by repository.foods.collectAsState()
     val todaySteps by repository.todaySteps.collectAsState()
+    val waterMl by repository.waterMlToday.collectAsState()
+    val waterGoalMl by repository.waterGoalMl.collectAsState()
     val hasStepSensor by repository.hasStepSensor.collectAsState()
     val stepPermissionGranted by repository.stepPermissionGranted.collectAsState()
     val healthConnectConnected by repository.healthConnectConnected.collectAsState()
@@ -118,6 +124,10 @@ fun NutritionScreen(
     var showSmartFoodTools by remember { mutableStateOf(false) }
     var activeMealPicker by remember { mutableStateOf<MealType?>(null) }
     var inspectingMeal by remember { mutableStateOf<MealType?>(null) }
+
+    LaunchedEffect(ctaTrigger) {
+        if (ctaTrigger > 0) showSmartFoodTools = true
+    }
 
     val totals = remember(entries) {
         var kcal = 0
@@ -415,6 +425,50 @@ fun NutritionScreen(
                     Icon(Icons.Rounded.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text("Scan Barcode or Describe Meal", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        // Compact Hydration & Indian Meal Bowls Shortcut Tile
+        item(key = "wellness_shortcut") {
+            FitCard(
+                backgroundColor = FitColors.cardTintCool,
+                borderColor = FitColors.protein.copy(alpha = 0.22f),
+                cornerRadius = 20.dp,
+                contentPadding = 13.dp,
+                modifier = Modifier.clickable { onOpenWellnessHub() }
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(FitColors.surface),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Rounded.WaterDrop, contentDescription = null, tint = FitColors.protein, modifier = Modifier.size(18.dp))
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text("Water, Sleep & Meal Bowls", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = FitColors.textPrimary)
+                            Text("$waterMl / $waterGoalMl ml today · Tap for 10 Indian bowls", fontSize = 11.sp, color = FitColors.textSecondary)
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50.dp))
+                            .background(FitColors.surface)
+                            .border(1.dp, FitColors.border, RoundedCornerShape(50.dp))
+                            .clickable { repository.addWaterMl(250) }
+                            .padding(horizontal = 11.dp, vertical = 6.dp)
+                    ) {
+                        Text("+250 ml", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = FitColors.protein)
+                    }
                 }
             }
         }

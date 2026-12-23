@@ -35,6 +35,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,7 +61,10 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-fun ProgressScreen(repository: FitFuelRepository) {
+fun ProgressScreen(
+    repository: FitFuelRepository,
+    ctaTrigger: Int = 0
+) {
     val weights by repository.weights.collectAsState()
     val weeklyCalories by repository.weeklyCalories.collectAsState()
     val weeklySteps by repository.weeklySteps.collectAsState()
@@ -70,6 +74,10 @@ fun ProgressScreen(repository: FitFuelRepository) {
 
     var showWeightDialog by remember { mutableStateOf(false) }
     var selectedPrExercise by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(ctaTrigger) {
+        if (ctaTrigger > 0) showWeightDialog = true
+    }
 
     val personalRecords = remember(sessions) { repository.computePersonalRecords() }
     val latestWeight = weights.lastOrNull()
