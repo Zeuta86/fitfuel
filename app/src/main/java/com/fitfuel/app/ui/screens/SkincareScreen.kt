@@ -12,25 +12,34 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -40,6 +49,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -47,6 +57,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -54,10 +66,12 @@ import androidx.compose.ui.unit.sp
 import com.fitfuel.app.data.FitFuelRepository
 import com.fitfuel.app.data.SkincareAnalysisResult
 import com.fitfuel.app.data.SkincareProduct
+import com.fitfuel.app.data.SkincareRule
 import com.fitfuel.app.data.core.ApiResult
 import com.fitfuel.app.data.rules.SkincareRuleEngine
 import com.fitfuel.app.ui.components.FitCard
 import com.fitfuel.app.ui.components.MedicalDisclaimerBanner
+import com.fitfuel.app.ui.components.launchProductBarcodeScanner
 import com.fitfuel.app.ui.theme.FitColors
 import com.fitfuel.app.ui.theme.FitFonts
 import kotlinx.coroutines.launch
@@ -66,241 +80,287 @@ import kotlinx.coroutines.launch
 fun SkincareScreen(repository: FitFuelRepository) {
     val products by repository.skincareProducts.collectAsState()
     val rules by repository.skincareRules.collectAsState()
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var barcodeInput by remember { mutableStateOf("") }
-    var lookupStatus by remember { mutableStateOf<String?>(null) }
-    var isLookingUp by remember { mutableStateOf(false) }
+    var selectedSlotTab by remember { mutableIntStateOf(0) } // 0 = Morning, 1 = Night
+    var statusMessage by remember { mutableStateOf<String?>(null) }
+    var isScanning by remember { mutableStateOf(false) }
+    var showAddDialog by remember { mutableStateOf(false) }
+    var showGuideDialog by remember { mutableStateOf(false) }
     var pendingDraft by remember { mutableStateOf<SkincareProduct?>(null) }
-    var showInciDialog by remember { mutableStateOf(false) }
     var analysisResult by remember { mutableStateOf<SkincareAnalysisResult?>(null) }
-    var isAnalyzing by remember { mutableStateOf(false) }
+    var isChecking by remember { mutableStateOf(false) }
 
     val conflictsLive = remember(products, rules) { SkincareRuleEngine.detectConflicts(products, rules).second }
+    val slotKey = if (selectedSlotTab == 0) "AM" else "PM"
+    val visibleProducts = remember(products, slotKey) {
+        products.filter { it.routineSlot == slotKey || it.routineSlot == "BOTH" }
+    }
+
+    val startCameraScan = {
+        statusMessage = null
+        launchProductBarcodeScanner(
+            context = context,
+            onScanned = { barcode ->
+                isScanning = true
+                statusMessage = "Looking up barcode $barcode..."
+                scope.launch {
+                    when (val res = repository.lookupObfBarcode(barcode)) {
+                        is ApiResult.Success -> {
+                            pendingDraft = res.data.copy(routineSlot = slotKey)
+                            showAddDialog = true
+                            statusMessage = null
+                        }
+                        is ApiResult.InvalidCode -> {
+                            pendingDraft = SkincareProduct(
+                                barcode = barcode,
+                                name = "",
+                                inciRaw = "",
+                                source = "manual",
+                                routineSlot = slotKey
+                            )
+                            showAddDialog = true
+                            statusMessage = "Product not found online — add its name and ingredients manually."
+                        }
+                        is ApiResult.Offline, is ApiResult.RateLimited, is ApiResult.Error -> {
+                            statusMessage = "Could not look up that product right now — tap 'Type / Paste' to add it."
+                        }
+                    }
+                    isScanning = false
+                }
+            },
+            onError = { msg -> statusMessage = msg }
+        )
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Simple clean header
         item(key = "header") {
-            Column {
-                Text(
-                    text = "OPEN BEAUTY FACTS + RULES",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.2.sp,
-                    color = FitColors.primary
-                )
-                Text("Skincare", fontFamily = FitFonts.display, fontSize = 30.sp, color = FitColors.textPrimary)
-            }
-        }
-
-        item(key = "disclaimer") {
-            MedicalDisclaimerBanner(
-                text = "Non-diagnostic reference only. Active rules highlight common irritation/pairing cautions — consult a dermatologist for skin conditions, prescriptions, or severe reactions."
-            )
-        }
-
-        // Open Beauty Facts Barcode Lookup + Invalid/Offline Fallback
-        item(key = "obf_lookup") {
-            FitCard(backgroundColor = FitColors.cardTintRose, borderColor = FitColors.fat.copy(alpha = 0.25f)) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Barcode Lookup (Open Beauty Facts)", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = FitColors.textPrimary)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = barcodeInput,
-                            onValueChange = { barcodeInput = it.filter(Char::isDigit) },
-                            placeholder = { Text("Enter 8–14 digit barcode") },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.weight(1f)
-                        )
-                        Button(
-                            onClick = {
-                                isLookingUp = true
-                                lookupStatus = null
-                                scope.launch {
-                                    when (val res = repository.lookupObfBarcode(barcodeInput)) {
-                                        is ApiResult.Success -> {
-                                            pendingDraft = res.data
-                                            showInciDialog = true
-                                            lookupStatus = "Found on Open Beauty Facts — review and save."
-                                        }
-                                        is ApiResult.InvalidCode -> {
-                                            lookupStatus = res.message
-                                            pendingDraft = SkincareProduct(barcode = barcodeInput, name = "", inciRaw = "", source = "ocr_paste")
-                                        }
-                                        is ApiResult.Offline -> lookupStatus = res.message
-                                        is ApiResult.RateLimited -> lookupStatus = res.message
-                                        is ApiResult.Error -> lookupStatus = res.message
-                                    }
-                                    isLookingUp = false
-                                }
-                            },
-                            enabled = !isLookingUp,
-                            shape = RoundedCornerShape(50.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
-                        ) {
-                            Icon(Icons.Rounded.Search, contentDescription = "Lookup", modifier = Modifier.size(16.dp))
-                        }
-                    }
-
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = {
-                                when (val res = repository.loadObfFixture(valid = true)) {
-                                    is ApiResult.Success -> {
-                                        pendingDraft = res.data
-                                        showInciDialog = true
-                                        lookupStatus = "Loaded sample valid OBF product."
-                                    }
-                                    else -> Unit
-                                }
-                            },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            shape = RoundedCornerShape(50.dp)
-                        ) {
-                            Text("Sample Valid", fontSize = 11.sp, color = FitColors.textPrimary)
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                val res = repository.loadObfFixture(valid = false)
-                                if (res is ApiResult.InvalidCode) {
-                                    lookupStatus = res.message
-                                    pendingDraft = SkincareProduct(name = "", inciRaw = "", source = "ocr_paste")
-                                }
-                            },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            shape = RoundedCornerShape(50.dp)
-                        ) {
-                            Text("Test status:0", fontSize = 11.sp, color = FitColors.danger)
-                        }
-                        Button(
-                            onClick = {
-                                pendingDraft = null
-                                showInciDialog = true
-                            },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            shape = RoundedCornerShape(50.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = FitColors.primaryDim, contentColor = FitColors.primary)
-                        ) {
-                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(14.dp))
-                            Spacer(modifier = Modifier.width(3.dp))
-                            Text("Paste INCI", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-
-                    lookupStatus?.let { msg ->
-                        Text(
-                            msg,
-                            fontSize = 11.sp,
-                            color = if (msg.contains("Found") || msg.contains("Loaded")) FitColors.primary else FitColors.danger
-                        )
-                    }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text(
+                        text = "MY ROUTINE",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp,
+                        color = FitColors.primary
+                    )
+                    Text("Skincare", fontFamily = FitFonts.display, fontSize = 30.sp, color = FitColors.textPrimary)
+                }
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(FitColors.surface)
+                        .border(1.dp, FitColors.border, CircleShape)
+                        .clickable { showGuideDialog = true },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.MenuBook, contentDescription = "Ingredient guide", tint = FitColors.textSecondary, modifier = Modifier.size(19.dp))
                 }
             }
         }
 
-        // Conflict Status & Check Routine Button
-        item(key = "check_card") {
+        // Calm 1-line notice
+        item(key = "disclaimer") {
+            MedicalDisclaimerBanner(text = "Not medical advice — see a dermatologist for skin concerns or reactions.")
+        }
+
+        // Friendly Routine Health Card
+        item(key = "status_card") {
+            val isHealthy = conflictsLive.isEmpty()
             FitCard(
-                backgroundColor = if (conflictsLive.isEmpty()) FitColors.cardTintSage else FitColors.cardTintWarm,
-                borderColor = (if (conflictsLive.isEmpty()) FitColors.primary else FitColors.danger).copy(alpha = 0.28f)
+                backgroundColor = if (products.isEmpty()) FitColors.surface else if (isHealthy) FitColors.cardTintSage else FitColors.cardTintRose,
+                borderColor = (if (products.isEmpty()) FitColors.border else if (isHealthy) FitColors.primary else FitColors.danger).copy(alpha = 0.35f)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                             Icon(
-                                imageVector = if (conflictsLive.isEmpty()) Icons.Rounded.CheckCircle else Icons.Rounded.Warning,
+                                imageVector = if (isHealthy) Icons.Rounded.CheckCircle else Icons.Rounded.Warning,
                                 contentDescription = null,
-                                tint = if (conflictsLive.isEmpty()) FitColors.primary else FitColors.danger,
-                                modifier = Modifier.size(20.dp)
+                                tint = if (products.isEmpty()) FitColors.textMuted else if (isHealthy) FitColors.primary else FitColors.danger,
+                                modifier = Modifier.size(22.dp)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                if (conflictsLive.isEmpty()) "No Pairing Conflicts" else "${conflictsLive.size} Pairing Caution(s)",
-                                fontWeight = FontWeight.Bold,
-                                color = FitColors.textPrimary,
-                                fontSize = 14.sp
-                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = when {
+                                        products.isEmpty() -> "Ready to check your routine"
+                                        isHealthy -> "Your routine looks gentle"
+                                        else -> "${conflictsLive.size} ingredient heads-up${if (conflictsLive.size > 1) "s" else ""}"
+                                    },
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = FitColors.textPrimary
+                                )
+                                Text(
+                                    text = when {
+                                        products.isEmpty() -> "Scan or add your morning & night products."
+                                        isHealthy -> "No harsh active clashes found."
+                                        else -> "Some actives can irritate when used together."
+                                    },
+                                    fontSize = 12.sp,
+                                    color = FitColors.textSecondary
+                                )
+                            }
                         }
-                        Button(
-                            onClick = {
-                                isAnalyzing = true
-                                scope.launch {
-                                    analysisResult = repository.analyzeSkincareRoutine()
-                                    isAnalyzing = false
-                                }
-                            },
-                            enabled = !isAnalyzing,
-                            shape = RoundedCornerShape(50.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
-                        ) {
-                            Text(if (isAnalyzing) "Checking..." else "Check Routine", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        if (products.isNotEmpty()) {
+                            TextButton(
+                                onClick = {
+                                    isChecking = true
+                                    scope.launch {
+                                        analysisResult = repository.analyzeSkincareRoutine()
+                                        isChecking = false
+                                    }
+                                },
+                                enabled = !isChecking
+                            ) {
+                                Text(
+                                    if (isChecking) "..." else "Details",
+                                    color = FitColors.primary,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp
+                                )
+                            }
                         }
                     }
 
                     conflictsLive.forEach { c ->
                         Text(
-                            "• ${c.firstProduct} [${c.firstActive}] × ${c.secondProduct} [${c.secondActive}]",
+                            "• ${c.firstProduct} + ${c.secondProduct}: try alternating nights instead of layering together.",
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = FitColors.danger
+                            color = FitColors.danger,
+                            fontWeight = FontWeight.Medium
                         )
                     }
 
                     analysisResult?.let { res ->
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(FitColors.surface)
-                                .padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                if (res.usedLlm) "Rule-grounded Gemini summary" else "Deterministic local rule summary",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = FitColors.primary
-                            )
-                            Text(res.summaryText, fontSize = 12.sp, lineHeight = 16.sp, color = FitColors.textPrimary)
+                        HorizontalDivider(color = FitColors.border)
+                        Text(res.summaryText, fontSize = 12.sp, lineHeight = 17.sp, color = FitColors.textPrimary)
+                        TextButton(onClick = { analysisResult = null }, contentPadding = PaddingValues(0.dp)) {
+                            Text("Hide details", fontSize = 11.sp, color = FitColors.textMuted)
                         }
                     }
                 }
             }
         }
 
-        item(key = "shelf_title") {
-            Text(
-                "Your Shelf (${products.size})",
-                fontFamily = FitFonts.display,
-                fontSize = 22.sp,
-                color = FitColors.textPrimary
-            )
+        // Clear Add Product Actions (Real Camera Scan + Easy Type/Paste)
+        item(key = "add_actions") {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = startCameraScan,
+                    enabled = !isScanning,
+                    modifier = Modifier.weight(1.2f),
+                    shape = RoundedCornerShape(50.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
+                ) {
+                    Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(if (isScanning) "Scanning..." else "Scan Barcode", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+                OutlinedButton(
+                    onClick = {
+                        pendingDraft = SkincareProduct(name = "", inciRaw = "", source = "manual", routineSlot = slotKey)
+                        showAddDialog = true
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(50.dp)
+                ) {
+                    Icon(Icons.Rounded.Edit, contentDescription = null, tint = FitColors.primary, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Type / Paste", color = FitColors.textPrimary, fontSize = 13.sp)
+                }
+            }
         }
 
-        if (products.isEmpty()) {
-            item(key = "empty_shelf") {
+        statusMessage?.let { msg ->
+            item(key = "status_msg") {
+                Text(msg, fontSize = 12.sp, color = FitColors.carbs, fontWeight = FontWeight.Medium)
+            }
+        }
+
+        // Morning / Night Segmented Switch
+        item(key = "slot_switch") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(50.dp))
+                    .background(FitColors.surfaceElevated)
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                listOf(
+                    Triple(0, "Morning (AM)", Icons.Rounded.WbSunny),
+                    Triple(1, "Night (PM)", Icons.Rounded.NightsStay)
+                ).forEach { (idx, label, icon) ->
+                    val active = selectedSlotTab == idx
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(50.dp))
+                            .background(if (active) FitColors.surface else Color.Transparent)
+                            .clickable { selectedSlotTab = idx }
+                            .padding(vertical = 10.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            icon,
+                            contentDescription = null,
+                            tint = if (active) FitColors.primary else FitColors.textMuted,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            label,
+                            fontSize = 13.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            color = if (active) FitColors.textPrimary else FitColors.textSecondary
+                        )
+                    }
+                }
+            }
+        }
+
+        if (visibleProducts.isEmpty()) {
+            item(key = "empty_slot") {
                 FitCard {
-                    Text(
-                        "Add products via Open Beauty Facts barcode lookup, or tap 'Paste INCI' for label / OCR text.",
-                        color = FitColors.textSecondary,
-                        fontSize = 13.sp
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                        Text(
+                            "No ${if (selectedSlotTab == 0) "morning" else "night"} products yet",
+                            fontWeight = FontWeight.Bold,
+                            color = FitColors.textPrimary,
+                            fontSize = 14.sp
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            "Tap Scan Barcode or Type / Paste above to add one.",
+                            color = FitColors.textSecondary,
+                            fontSize = 12.sp
+                        )
+                    }
                 }
             }
         } else {
-            items(products, key = { it.id }) { product ->
+            items(visibleProducts, key = { it.id }) { product ->
                 val matched = remember(product.inciRaw, rules) { SkincareRuleEngine.matchRules(product.inciRaw, rules) }
                 FitCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -308,86 +368,60 @@ fun SkincareScreen(repository: FitFuelRepository) {
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = if (product.brand.isNotBlank()) "${product.brand} · ${product.name}" else product.name,
+                                    text = product.name,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
+                                    fontSize = 15.sp,
                                     color = FitColors.textPrimary
                                 )
-                                Text(
-                                    "Source: ${product.source.uppercase()}" + if (product.labels.isNotBlank()) " · ${product.labels}" else "",
-                                    fontSize = 10.sp,
-                                    color = FitColors.textMuted
-                                )
-                            }
-                            IconButton(onClick = { repository.deleteSkincareProduct(product.id) }, modifier = Modifier.size(28.dp)) {
-                                Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = FitColors.textMuted, modifier = Modifier.size(16.dp))
-                            }
-                        }
-
-                        // Slot selector pills
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf("AM", "PM", "BOTH").forEach { slot ->
-                                val active = product.routineSlot == slot
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(50.dp))
-                                        .background(if (active) FitColors.primary else FitColors.surfaceElevated)
-                                        .clickable { repository.updateSkincareSlot(product.id, slot) }
-                                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                                ) {
-                                    Text(
-                                        slot,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (active) FitColors.onPrimary else FitColors.textSecondary
-                                    )
+                                if (product.brand.isNotBlank()) {
+                                    Text(product.brand, fontSize = 12.sp, color = FitColors.textSecondary)
                                 }
+                            }
+                            IconButton(onClick = { repository.deleteSkincareProduct(product.id) }, modifier = Modifier.size(30.dp)) {
+                                Icon(Icons.Rounded.Delete, contentDescription = "Remove product", tint = FitColors.textMuted, modifier = Modifier.size(17.dp))
                             }
                         }
 
                         if (matched.isNotEmpty()) {
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 items(matched, key = { it.id }) { rule ->
-                                    val riskColor = if (rule.irritationRisk.contains("High", true)) FitColors.danger else FitColors.primary
+                                    val isStrong = rule.irritationRisk.contains("High", true)
+                                    val tintColor = if (isStrong) FitColors.danger else FitColors.primary
                                     Text(
-                                        "${rule.ingredientKey.replace('_', ' ')} (${rule.irritationRisk})",
-                                        fontSize = 10.sp,
+                                        rule.ingredientKey.replace('_', ' ').replaceFirstChar { it.uppercase() },
+                                        fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = riskColor,
+                                        color = tintColor,
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(50.dp))
-                                            .background(riskColor.copy(alpha = 0.14f))
-                                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                                            .background(tintColor.copy(alpha = 0.13f))
+                                            .padding(horizontal = 9.dp, vertical = 3.dp)
                                     )
                                 }
                             }
                         }
-                        Text(
-                            product.inciRaw,
-                            fontSize = 11.sp,
-                            color = FitColors.textSecondary,
-                            maxLines = 3
-                        )
-                    }
-                }
-            }
-        }
 
-        // Local Curated Actives Rule Reference
-        item(key = "rules_title") {
-            Text(
-                "Active Rules Reference (${rules.size})",
-                fontFamily = FitFonts.display,
-                fontSize = 20.sp,
-                color = FitColors.textPrimary
-            )
-        }
-        items(rules, key = { "rule_${it.id}" }) { rule ->
-            FitCard(cornerRadius = 18.dp, contentPadding = 12.dp) {
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("${rule.displayName} · ${rule.typicalRange}", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = FitColors.textPrimary)
-                    Text("Risk: ${rule.irritationRisk}" + if (rule.conflicts.isNotEmpty()) " · Avoid stacking: ${rule.conflicts.joinToString(", ")}" else "", fontSize = 11.sp, color = FitColors.carbs)
-                    Text(rule.notes, fontSize = 11.sp, color = FitColors.textSecondary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Use:", fontSize = 11.sp, color = FitColors.textMuted)
+                            listOf("AM" to "Morning", "PM" to "Night", "BOTH" to "Both").forEach { (code, lbl) ->
+                                val active = product.routineSlot == code
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50.dp))
+                                        .background(if (active) FitColors.primaryDim else FitColors.surfaceElevated)
+                                        .clickable { repository.updateSkincareSlot(product.id, code) }
+                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                ) {
+                                    Text(
+                                        lbl,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (active) FitColors.primary else FitColors.textSecondary
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -395,15 +429,26 @@ fun SkincareScreen(repository: FitFuelRepository) {
         item(key = "pad") { Spacer(modifier = Modifier.height(6.dp)) }
     }
 
-    if (showInciDialog) {
+    if (showAddDialog) {
         AddSkincareProductDialog(
             initial = pendingDraft,
-            onDismiss = { showInciDialog = false },
+            onDismiss = {
+                showAddDialog = false
+                pendingDraft = null
+            },
             onSave = {
                 repository.saveSkincareProduct(it)
-                showInciDialog = false
+                showAddDialog = false
                 pendingDraft = null
+                statusMessage = null
             }
+        )
+    }
+
+    if (showGuideDialog) {
+        IngredientGuideDialog(
+            rules = rules,
+            onDismiss = { showGuideDialog = false }
         )
     }
 }
@@ -416,17 +461,22 @@ private fun AddSkincareProductDialog(
 ) {
     var brand by remember { mutableStateOf(initial?.brand.orEmpty()) }
     var name by remember { mutableStateOf(initial?.name.orEmpty()) }
-    var inci by remember { mutableStateOf(initial?.inciRaw.orEmpty()) }
+    var ingredients by remember { mutableStateOf(initial?.inciRaw.orEmpty()) }
     var slot by remember { mutableStateOf(initial?.routineSlot ?: "PM") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = FitColors.surface,
-        title = {
-            Text("Add Skincare Product", fontFamily = FitFonts.display, fontSize = 22.sp, color = FitColors.textPrimary)
-        },
+        title = { Text("Add Product", fontFamily = FitFonts.display, fontSize = 23.sp, color = FitColors.textPrimary) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Product name (e.g., Retinol Serum)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 OutlinedTextField(
                     value = brand,
                     onValueChange = { brand = it },
@@ -434,19 +484,13 @@ private fun AddSkincareProductDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = { Text("Product name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Text("When do you use it?", fontSize = 11.sp, color = FitColors.textSecondary)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("AM", "PM", "BOTH").forEach { s ->
+                    listOf("AM" to "Morning", "PM" to "Night", "BOTH" to "Both").forEach { (code, lbl) ->
                         FilterChip(
-                            selected = slot == s,
-                            onClick = { slot = s },
-                            label = { Text(s, fontSize = 11.sp) },
+                            selected = slot == code,
+                            onClick = { slot = code },
+                            label = { Text(lbl, fontSize = 11.sp) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = FitColors.primaryDim,
                                 selectedLabelColor = FitColors.primary
@@ -455,9 +499,9 @@ private fun AddSkincareProductDialog(
                     }
                 }
                 OutlinedTextField(
-                    value = inci,
-                    onValueChange = { inci = it },
-                    label = { Text("Paste INCI ingredients / label OCR text") },
+                    value = ingredients,
+                    onValueChange = { ingredients = it },
+                    label = { Text("Ingredients (paste from bottle or website)") },
                     minLines = 3,
                     maxLines = 6,
                     modifier = Modifier.fillMaxWidth()
@@ -472,7 +516,7 @@ private fun AddSkincareProductDialog(
                             barcode = initial?.barcode.orEmpty(),
                             brand = brand,
                             name = name,
-                            inciRaw = inci,
+                            inciRaw = ingredients,
                             allergens = initial?.allergens.orEmpty(),
                             labels = initial?.labels.orEmpty(),
                             source = initial?.source ?: "manual",
@@ -480,13 +524,49 @@ private fun AddSkincareProductDialog(
                         )
                     )
                 },
-                enabled = name.isNotBlank() && inci.isNotBlank(),
+                enabled = name.isNotBlank() && ingredients.isNotBlank(),
                 shape = RoundedCornerShape(50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
-            ) { Text("Save Product") }
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Save", fontWeight = FontWeight.Bold)
+            }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel", color = FitColors.textSecondary) }
+        }
+    )
+}
+
+@Composable
+private fun IngredientGuideDialog(
+    rules: List<SkincareRule>,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = FitColors.surface,
+        title = { Text("Ingredient Guide", fontFamily = FitFonts.display, fontSize = 23.sp, color = FitColors.textPrimary) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 380.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                rules.forEachIndexed { idx, r ->
+                    if (idx > 0) HorizontalDivider(color = FitColors.border)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(r.displayName, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = FitColors.textPrimary)
+                        Text("Irritation risk: ${r.irritationRisk} · Typical: ${r.typicalRange}", fontSize = 11.sp, color = FitColors.carbs)
+                        Text(r.notes, fontSize = 11.sp, color = FitColors.textSecondary)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Done", color = FitColors.primary, fontWeight = FontWeight.Bold) }
         }
     )
 }

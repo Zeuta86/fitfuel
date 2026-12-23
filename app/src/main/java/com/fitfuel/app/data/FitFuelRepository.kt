@@ -112,6 +112,9 @@ class FitFuelRepository(context: Context) {
     private val _supplementQaLogs = MutableStateFlow<List<SupplementQaEntry>>(emptyList())
     val supplementQaLogs: StateFlow<List<SupplementQaEntry>> = _supplementQaLogs.asStateFlow()
 
+    private val _takenSupplementsToday = MutableStateFlow<Set<Long>>(emptySet())
+    val takenSupplementsToday: StateFlow<Set<Long>> = _takenSupplementsToday.asStateFlow()
+
     private var nextSetTempId = 1L
 
     init {
@@ -186,6 +189,7 @@ class FitFuelRepository(context: Context) {
         _nihOdsSheets.value = db.getAllNihOdsSheets()
         _dsldLabels.value = db.getAllDsldLabels()
         _supplementQaLogs.value = db.getSupplementQaLogs()
+        _takenSupplementsToday.value = loadTakenSupplementsToday()
         refreshNutrition()
         refreshSteps()
         refreshStreak()
@@ -750,7 +754,20 @@ class FitFuelRepository(context: Context) {
         SkincareAnalysisResult(matchedMap, conflicts, SkincareRuleEngine.buildOfflineSummary(matchedMap, products, conflicts), usedLlm = false)
     }
 
-    // --- Module 4: Supplements, NIH ODS & DSLD ---
+    // --- Module 4: Supplements, Daily Checklist, NIH ODS & DSLD ---
+    private fun loadTakenSupplementsToday(): Set<Long> {
+        val raw = prefs.getString("supp_taken_${todayString()}", "").orEmpty()
+        if (raw.isBlank()) return emptySet()
+        return raw.split(",").mapNotNull { it.toLongOrNull() }.toSet()
+    }
+
+    fun toggleSupplementTakenToday(id: Long) {
+        val next = _takenSupplementsToday.value.toMutableSet()
+        if (!next.add(id)) next.remove(id)
+        _takenSupplementsToday.value = next
+        prefs.edit().putString("supp_taken_${todayString()}", next.joinToString(",")).apply()
+    }
+
     fun addSupplement(entry: SupplementEntry) {
         db.insertSupplement(entry)
         _supplements.value = db.getAllSupplements()

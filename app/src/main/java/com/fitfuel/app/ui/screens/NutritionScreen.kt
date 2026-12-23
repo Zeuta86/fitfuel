@@ -412,7 +412,7 @@ fun NutritionScreen(
                 ) {
                     Icon(Icons.Rounded.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Barcode / USDA / Smart Meal", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Scan Barcode or Describe Meal", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

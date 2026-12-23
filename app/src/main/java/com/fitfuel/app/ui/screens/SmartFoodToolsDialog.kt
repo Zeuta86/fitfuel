@@ -7,15 +7,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -47,6 +50,7 @@ import com.fitfuel.app.data.MealType
 import com.fitfuel.app.data.ResolvedMealSuggestion
 import com.fitfuel.app.data.core.ApiResult
 import com.fitfuel.app.data.core.JsonAssetLoader
+import com.fitfuel.app.ui.components.launchProductBarcodeScanner
 import com.fitfuel.app.ui.theme.FitColors
 import com.fitfuel.app.ui.theme.FitFonts
 import kotlinx.coroutines.CoroutineScope
@@ -60,22 +64,41 @@ fun SmartFoodToolsDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    var mode by remember { mutableIntStateOf(0) } // 0 = Smart Meal, 1 = OFF Barcode, 2 = USDA FDC
+    var mode by remember { mutableIntStateOf(0) } // 0 = Describe, 1 = Scan, 2 = Search
     var mealType by remember { mutableStateOf(MealType.LUNCH) }
     var statusMsg by remember { mutableStateOf<String?>(null) }
     var isBusy by remember { mutableStateOf(false) }
 
-    // Smart Meal state
     var mealText by remember { mutableStateOf("2 roti, 1 katori dal tadka, 1 katori bhindi") }
     var parsedSuggestions by remember { mutableStateOf<List<ResolvedMealSuggestion>>(emptyList()) }
 
-    // OFF Barcode state
     var barcode by remember { mutableStateOf("") }
+    var showManualCode by remember { mutableStateOf(false) }
     var offResult by remember { mutableStateOf<FoodItem?>(null) }
 
-    // USDA state
     var usdaQuery by remember { mutableStateOf("") }
     var usdaResults by remember { mutableStateOf<List<FoodItem>>(emptyList()) }
+
+    val lookupBarcode: (String) -> Unit = { code ->
+        isBusy = true
+        statusMsg = "Looking up product..."
+        scope.launch {
+            when (val res = repository.lookupOffBarcode(code)) {
+                is ApiResult.Success -> {
+                    offResult = res.data
+                    statusMsg = null
+                }
+                is ApiResult.InvalidCode -> {
+                    offResult = null
+                    statusMsg = "Product not found for that barcode — try Describe or search USDA."
+                }
+                is ApiResult.Offline -> statusMsg = "You're offline — connect once to look up barcodes."
+                is ApiResult.RateLimited -> statusMsg = "Busy right now — try again in a moment."
+                is ApiResult.Error -> statusMsg = "Could not load product details — try again."
+            }
+            isBusy = false
+        }
+    }
 
     val fileImportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -87,7 +110,7 @@ fun SmartFoodToolsDialog(
                 is ApiResult.Success -> {
                     val isCsv = fileRes.data.trimStart().firstOrNull() !in listOf('{', '[')
                     statusMsg = when (val imp = repository.importFoodsText(fileRes.data, isCsv = isCsv)) {
-                        is ApiResult.Success -> "Imported ${imp.data} new food(s) into SQLite!"
+                        is ApiResult.Success -> "Added ${imp.data} food(s) to your list."
                         is ApiResult.InvalidCode -> imp.message
                         is ApiResult.Offline -> imp.message
                         is ApiResult.RateLimited -> imp.message
@@ -108,7 +131,7 @@ fun SmartFoodToolsDialog(
         containerColor = FitColors.surface,
         title = {
             Text(
-                "Smart Food Lookup",
+                "Add Food Easily",
                 fontFamily = FitFonts.display,
                 fontSize = 23.sp,
                 color = FitColors.textPrimary
@@ -117,7 +140,7 @@ fun SmartFoodToolsDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Meal AI", "Barcode", "USDA").forEachIndexed { idx, label ->
+                    listOf("Describe", "Scan", "Search").forEachIndexed { idx, label ->
                         FilterChip(
                             selected = mode == idx,
                             onClick = {
@@ -151,7 +174,7 @@ fun SmartFoodToolsDialog(
                         OutlinedTextField(
                             value = mealText,
                             onValueChange = { mealText = it },
-                            label = { Text("Describe meal (katori / piece / g)") },
+                            label = { Text("Type what you ate") },
                             minLines = 2,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -159,9 +182,9 @@ fun SmartFoodToolsDialog(
                             onClick = {
                                 isBusy = true
                                 scope.launch {
-                                    val (items, note) = repository.parseAndMatchMealText(mealText)
+                                    val (items, _) = repository.parseAndMatchMealText(mealText)
                                     parsedSuggestions = items
-                                    statusMsg = if (items.isEmpty()) "No local matches found — try simpler dish names." else "$note (${items.size} matched)"
+                                    statusMsg = if (items.isEmpty()) "No matches found — try simpler dish names." else "${items.size} dish(es) matched!"
                                     isBusy = false
                                 }
                             },
@@ -169,7 +192,7 @@ fun SmartFoodToolsDialog(
                             shape = RoundedCornerShape(50.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
                         ) {
-                            Text(if (isBusy) "Matching..." else "Parse & Match Locally", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(if (isBusy) "Finding..." else "Find Calories", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                         LazyColumn(
                             modifier = Modifier.fillMaxWidth().heightIn(max = 170.dp),
@@ -199,66 +222,59 @@ fun SmartFoodToolsDialog(
                     }
 
                     1 -> {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            OutlinedTextField(
-                                value = barcode,
-                                onValueChange = { barcode = it.filter(Char::isDigit) },
-                                label = { Text("OFF barcode") },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier.weight(1f)
+                        Button(
+                            onClick = {
+                                launchProductBarcodeScanner(
+                                    context = context,
+                                    onScanned = { scanned ->
+                                        barcode = scanned
+                                        lookupBarcode(scanned)
+                                    },
+                                    onError = { msg -> statusMsg = msg }
+                                )
+                            },
+                            enabled = !isBusy,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(50.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
+                        ) {
+                            Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(if (isBusy) "Looking up..." else "Scan Barcode with Camera", fontWeight = FontWeight.Bold)
+                        }
+
+                        TextButton(
+                            onClick = { showManualCode = !showManualCode },
+                            contentPadding = PaddingValues(0.dp)
+                        ) {
+                            Text(
+                                if (showManualCode) "Hide manual code input" else "Or type barcode number",
+                                fontSize = 11.sp,
+                                color = FitColors.textSecondary
                             )
-                            Button(
-                                onClick = {
-                                    isBusy = true
-                                    scope.launch {
-                                        when (val res = repository.lookupOffBarcode(barcode)) {
-                                            is ApiResult.Success -> {
-                                                offResult = res.data
-                                                statusMsg = if (res.fromCache) "Loaded from offline cache." else "Found on Open Food Facts."
-                                            }
-                                            is ApiResult.InvalidCode -> {
-                                                offResult = null
-                                                statusMsg = res.message
-                                            }
-                                            is ApiResult.Offline -> statusMsg = res.message
-                                            is ApiResult.RateLimited -> statusMsg = res.message
-                                            is ApiResult.Error -> statusMsg = res.message
-                                        }
-                                        isBusy = false
-                                    }
-                                },
-                                enabled = !isBusy,
-                                shape = RoundedCornerShape(50.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
-                            ) {
-                                Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(16.dp))
+                        }
+
+                        if (showManualCode) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                OutlinedTextField(
+                                    value = barcode,
+                                    onValueChange = { barcode = it.filter(Char::isDigit) },
+                                    label = { Text("Barcode number") },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Button(
+                                    onClick = { lookupBarcode(barcode) },
+                                    enabled = !isBusy && barcode.isNotBlank(),
+                                    shape = RoundedCornerShape(50.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
+                                ) {
+                                    Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(16.dp))
+                                }
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OutlinedButton(
-                                onClick = {
-                                    when (val r = repository.loadOffFixture(valid = true)) {
-                                        is ApiResult.Success -> {
-                                            offResult = r.data
-                                            statusMsg = "Loaded sample Indian OFF product."
-                                        }
-                                        else -> Unit
-                                    }
-                                },
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                shape = RoundedCornerShape(50.dp)
-                            ) { Text("Sample Valid", fontSize = 10.sp) }
-                            OutlinedButton(
-                                onClick = {
-                                    val r = repository.loadOffFixture(valid = false)
-                                    offResult = null
-                                    if (r is ApiResult.InvalidCode) statusMsg = r.message
-                                },
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                shape = RoundedCornerShape(50.dp)
-                            ) { Text("Test status:0", fontSize = 10.sp, color = FitColors.danger) }
-                        }
+
                         offResult?.let { item ->
                             Column(
                                 modifier = Modifier
@@ -274,27 +290,26 @@ fun SmartFoodToolsDialog(
                                     fontSize = 11.sp,
                                     color = FitColors.textSecondary
                                 )
-                                Text(
-                                    "Nutri-Score: ${item.nutriscore.ifBlank { "N/A" }} · NOVA: ${if (item.novaGroup > 0) item.novaGroup else "N/A"}",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = FitColors.primary
-                                )
+                                if (item.nutriscore.isNotBlank() || item.novaGroup > 0) {
+                                    Text(
+                                        "Nutri-Score: ${item.nutriscore.ifBlank { "—" }} · Processing: NOVA ${if (item.novaGroup > 0) item.novaGroup else "—"}",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = FitColors.primary
+                                    )
+                                }
                                 if (item.allergens.isNotBlank()) {
                                     Text("Allergens: ${item.allergens}", fontSize = 10.sp, color = FitColors.carbs)
-                                }
-                                if (item.additives.isNotBlank()) {
-                                    Text("Additives: ${item.additives}", fontSize = 10.sp, color = FitColors.textSecondary)
                                 }
                                 Button(
                                     onClick = {
                                         repository.saveImportedFood(item)
                                         repository.logFood(item, mealType, 100f)
-                                        statusMsg = "Saved & logged 100g of ${item.name}!"
+                                        statusMsg = "Logged 100g of ${item.name}!"
                                     },
                                     shape = RoundedCornerShape(50.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = FitColors.primary, contentColor = FitColors.onPrimary)
-                                ) { Text("Save & Log 100g", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+                                ) { Text("Log 100g", fontSize = 11.sp, fontWeight = FontWeight.Bold) }
                             }
                         }
                     }
@@ -304,7 +319,7 @@ fun SmartFoodToolsDialog(
                             OutlinedTextField(
                                 value = usdaQuery,
                                 onValueChange = { usdaQuery = it },
-                                label = { Text("USDA FDC search") },
+                                label = { Text("Search food database") },
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
                             )
@@ -315,11 +330,11 @@ fun SmartFoodToolsDialog(
                                         when (val res = repository.searchUsdaFoods(usdaQuery)) {
                                             is ApiResult.Success -> {
                                                 usdaResults = res.data
-                                                statusMsg = "Found ${res.data.size} USDA FDC items."
+                                                statusMsg = "Found ${res.data.size} foods."
                                             }
                                             is ApiResult.InvalidCode -> statusMsg = res.message
-                                            is ApiResult.Offline -> statusMsg = res.message
-                                            is ApiResult.RateLimited -> statusMsg = res.message
+                                            is ApiResult.Offline -> statusMsg = "You're offline — try Describe or Import."
+                                            is ApiResult.RateLimited -> statusMsg = "Search limit reached — try again shortly."
                                             is ApiResult.Error -> statusMsg = res.message
                                         }
                                         isBusy = false
@@ -332,26 +347,11 @@ fun SmartFoodToolsDialog(
                                 Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(16.dp))
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OutlinedButton(
-                                onClick = {
-                                    when (val r = repository.loadUsdaFixture()) {
-                                        is ApiResult.Success -> {
-                                            usdaResults = r.data
-                                            statusMsg = "Loaded ${r.data.size} sample USDA FDC foods."
-                                        }
-                                        else -> Unit
-                                    }
-                                },
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                shape = RoundedCornerShape(50.dp)
-                            ) { Text("Load Sample", fontSize = 10.sp) }
-                            OutlinedButton(
-                                onClick = { fileImportLauncher.launch(arrayOf("application/json", "text/csv", "text/*")) },
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                shape = RoundedCornerShape(50.dp)
-                            ) { Text("Import JSON/CSV", fontSize = 10.sp) }
-                        }
+                        OutlinedButton(
+                            onClick = { fileImportLauncher.launch(arrayOf("application/json", "text/csv", "text/*")) },
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                            shape = RoundedCornerShape(50.dp)
+                        ) { Text("Import Food File (JSON / CSV)", fontSize = 10.sp) }
                         LazyColumn(
                             modifier = Modifier.fillMaxWidth().heightIn(max = 170.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -372,7 +372,7 @@ fun SmartFoodToolsDialog(
                                     TextButton(
                                         onClick = {
                                             repository.saveImportedFood(item)
-                                            statusMsg = "Saved ${item.name} to local DB."
+                                            statusMsg = "Saved ${item.name}!"
                                         }
                                     ) { Text("Save", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = FitColors.primary) }
                                 }
@@ -385,7 +385,7 @@ fun SmartFoodToolsDialog(
                     Text(
                         msg,
                         fontSize = 11.sp,
-                        color = if (msg.contains("invalid", true) || msg.contains("status") || msg.contains("No ")) FitColors.danger else FitColors.primary
+                        color = if (msg.contains("not found", true) || msg.contains("No ") || msg.contains("offline", true)) FitColors.danger else FitColors.primary
                     )
                 }
             }
