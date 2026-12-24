@@ -7,7 +7,7 @@
  *
  * Secrets to set in Cloudflare Worker → Settings → Variables & Secrets:
  *   GEMINI_API_KEY   (required for /analyze-meal vision; default for /coach)
- *   GEMINI_MODEL     (optional, default: gemini-2.5-flash)
+ *   GEMINI_MODEL     (optional, default: gemini-3.5-flash-lite)
  *   GROQ_API_KEY     (optional — ultra-fast free Llama fallback for /coach chat)
  *   APP_SHARED_TOKEN (optional — simple extra guard header if desired)
  */
@@ -45,8 +45,9 @@ function jsonResponse(data, status = 200) {
 async function callGemini(env, parts, systemInstruction, jsonMode = false) {
   const key = env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY secret is not configured on this Worker.");
-  const model = env.GEMINI_MODEL || "gemini-2.5-flash";
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+  const preferred = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+  const candidates = [preferred, "gemini-3.5-flash-lite", "gemini-3-flash-preview"]
+    .filter((m, idx, arr) => arr.indexOf(m) === idx);
 
   const body = {
     system_instruction: { parts: [{ text: systemInstruction }] },
@@ -58,19 +59,27 @@ async function callGemini(env, parts, systemInstruction, jsonMode = false) {
     },
   };
 
-  const resp = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!resp.ok) {
-    const errText = await resp.text();
-    throw new Error(`Gemini error (${resp.status}): ${errText.slice(0, 180)}`);
+  let lastErr = "Empty response from Gemini.";
+  for (const model of candidates) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+    const resp = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (resp.ok) {
+      const data = await resp.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      if (text) return text;
+    } else {
+      const errText = await resp.text();
+      lastErr = `Gemini ${model} (${resp.status}): ${errText.slice(0, 140)}`;
+      if (resp.status !== 404 && resp.status !== 429 && resp.status !== 503) {
+        break;
+      }
+    }
   }
-  const data = await resp.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-  if (!text) throw new Error("Empty response from Gemini.");
-  return text;
+  throw new Error(lastErr);
 }
 
 async function callGroq(env, systemInstruction, prompt) {

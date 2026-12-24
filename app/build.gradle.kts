@@ -48,7 +48,7 @@ android {
         }
 
         buildConfigField("String", "GEMINI_API_KEY", "\"${envOrDotEnv("GEMINI_API_KEY")}\"")
-        buildConfigField("String", "GEMINI_MODEL", "\"${envOrDotEnv("GEMINI_MODEL", "gemini-2.5-flash")}\"")
+        buildConfigField("String", "GEMINI_MODEL", "\"${envOrDotEnv("GEMINI_MODEL", "gemini-3.5-flash-lite")}\"")
         buildConfigField("String", "USDA_FDC_API_KEY", "\"${envOrDotEnv("USDA_FDC_API_KEY")}\"")
         buildConfigField("String", "EXERCISEDB_BASE_URL", "\"${envOrDotEnv("EXERCISEDB_BASE_URL")}\"")
         buildConfigField("String", "COACH_PROXY_URL", "\"${envOrDotEnv("COACH_PROXY_URL")}\"")

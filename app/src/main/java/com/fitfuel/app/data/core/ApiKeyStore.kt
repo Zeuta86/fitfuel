@@ -5,7 +5,7 @@ import com.fitfuel.app.BuildConfig
 
 data class ApiSettings(
     val geminiApiKey: String = "",
-    val geminiModel: String = "gemini-2.5-flash",
+    val geminiModel: String = "gemini-3.5-flash-lite",
     val usdaApiKey: String = "",
     val exerciseDbBaseUrl: String = "",
     val userAgent: String = "HealthBuddy/1.5.2 (Android; offline-first wellness tracker)"
