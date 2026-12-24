@@ -163,7 +163,7 @@ object AiCoachClient {
  * so Coach always feels smart, personal, and genuinely helpful — even offline.
  */
 object OfflineWellnessCoach {
-    fun answer(question: String, s: CoachDailySnapshot): Pair<String, String> = answerInternal(question.lowercase(), s) to ""
+    fun answer(question: String, s: CoachDailySnapshot): String = answerInternal(question.lowercase(), s)
 
     private fun answerInternal(q: String, s: CoachDailySnapshot): String {
         val kcalLeft = max(0, s.caloriesGoal - s.caloriesConsumed)
