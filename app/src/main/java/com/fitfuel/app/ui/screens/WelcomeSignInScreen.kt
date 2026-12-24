@@ -52,6 +52,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.fitfuel.app.ui.components.FancyCoachBotIcon
+import com.fitfuel.app.ui.theme.CoastalTokens
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -93,17 +95,17 @@ fun WelcomeSignInScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(FitColors.heroGlowStart, FitColors.bg, FitColors.bg)
+                    colors = listOf(CoastalTokens.LightBlue, Color(0xFFD6EEF9), FitColors.bg)
                 )
             )
     ) {
-        // Subtle soft botanical backdrop circles
+        // Subtle sunlit coastal backdrop circles
         Box(
             modifier = Modifier
                 .size(260.dp)
                 .offset(x = (-70).dp, y = (-50).dp)
                 .clip(CircleShape)
-                .background(FitColors.primaryDim.copy(alpha = 0.7f))
+                .background(Color.White.copy(alpha = 0.28f))
         )
         Box(
             modifier = Modifier
@@ -111,7 +113,7 @@ fun WelcomeSignInScreen(
                 .align(Alignment.TopEnd)
                 .offset(x = 60.dp, y = 40.dp)
                 .clip(CircleShape)
-                .background(FitColors.cardTintWarm.copy(alpha = 0.85f))
+                .background(CoastalTokens.SunnyYellow.copy(alpha = 0.28f))
         )
 
         Column(
@@ -130,34 +132,22 @@ fun WelcomeSignInScreen(
                 enter = fadeIn(tween(420)) + slideInVertically(tween(420)) { -28 }
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    // Brand Emblem
-                    Box(
-                        modifier = Modifier
-                            .size(66.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(FitColors.primary),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Spa,
-                            contentDescription = "Health Buddy",
-                            tint = FitColors.onPrimary,
-                            modifier = Modifier.size(34.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(14.dp))
+                    // Friendly 3D Coastal Mascot
+                    FancyCoachBotIcon(size = 94.dp)
+                    Spacer(modifier = Modifier.height(10.dp))
                     Text(
                         text = "Health Buddy",
                         fontFamily = FitFonts.display,
-                        fontSize = 36.sp,
-                        color = FitColors.textPrimary
+                        fontSize = 38.sp,
+                        color = CoastalTokens.OceanBlue
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Your calm daily space for meals, gym sessions,\nskincare & supplements.",
+                        text = "Your calm, colorful daily wellness companion.",
                         fontSize = 13.sp,
                         lineHeight = 19.sp,
-                        color = FitColors.textSecondary,
+                        fontWeight = FontWeight.Medium,
+                        color = CoastalTokens.OceanBlue.copy(alpha = 0.80f),
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(18.dp))

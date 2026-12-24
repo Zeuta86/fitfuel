@@ -43,6 +43,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -181,7 +183,7 @@ fun FitFuelStickyNavbar(
         }
 
         // Row 2: 5 Journey Links with Spring-Animated Accent Underline Indicator
-        val tabs = AppTab.entries
+        val tabs = AppTab.entries.filter { it != AppTab.PROFILE }
         val selectedIndex = tabs.indexOf(currentTab).coerceAtLeast(0)
         val haptic = LocalHapticFeedback.current
 
@@ -341,6 +343,7 @@ fun FitFuelDrawerContent(
                     AppTab.SKINCARE -> "AM/PM checklist & clash checks"
                     AppTab.SUPPS -> "Daily pills & quick guides"
                     AppTab.PROGRESS -> "Weight, steps & records"
+                    AppTab.PROFILE -> "Badges, calendar & settings"
                 },
                 active = active,
                 onClick = { onSelectTab(tab) }
@@ -405,11 +408,150 @@ fun FitFuelDrawerContent(
 
         Spacer(modifier = Modifier.weight(1f))
         Text(
-            text = "Health Buddy v2.0.0 · Offline + Cloud",
+            text = "Health Buddy v3.0.0 · Coastal Edition",
             fontSize = 10.sp,
             color = FitColors.textMuted,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
         )
+    }
+}
+
+/**
+ * Instagram-style floating rounded pill bottom navigation dock featuring
+ * Health Buddy's handcrafted 3D glossy duotone icons:
+ *   1. Home (Today)
+ *   2. Train (Workouts & Gym Sessions)
+ *   3. Camera (elevated Sunny Yellow orb — Meal Photo & Barcode Scanner)
+ *   4. AI Coach (shimmering dual-star emblem)
+ *   5. Profile (circular avatar with golden active dot)
+ */
+@Composable
+fun FloatingPillBottomNav(
+    activeSlot: Int, // 0=Home, 1=Train, 2=Camera, 3=Coach, 4=Profile
+    userInitial: String,
+    onSelectHome: () -> Unit,
+    onSelectTrain: () -> Unit,
+    onSelectCamera: () -> Unit,
+    onSelectCoach: () -> Unit,
+    onSelectProfile: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val haptic = LocalHapticFeedback.current
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        // Main frosted white floating pill dock
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .shadow(
+                    elevation = 16.dp,
+                    shape = RoundedCornerShape(34.dp),
+                    ambientColor = Color(0x28003060),
+                    spotColor = Color(0x282571BC)
+                )
+                .clip(RoundedCornerShape(34.dp))
+                .background(FitColors.surface.copy(alpha = 0.96f))
+                .border(1.dp, FitColors.border.copy(alpha = 0.7f), RoundedCornerShape(34.dp))
+                .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceAround
+        ) {
+            NavDockSlot(
+                active = activeSlot == 0,
+                contentDesc = "Home",
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onSelectHome()
+                }
+            ) {
+                FancyHomeIcon(active = activeSlot == 0, size = 27.dp)
+            }
+            NavDockSlot(
+                active = activeSlot == 1,
+                contentDesc = "Train",
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onSelectTrain()
+                }
+            ) {
+                FancyTrainDumbbellIcon(active = activeSlot == 1, size = 29.dp)
+            }
+            // Spacer reserved for elevated center Camera Orb
+            Spacer(modifier = Modifier.width(62.dp))
+            NavDockSlot(
+                active = activeSlot == 3,
+                contentDesc = "AI Coach",
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onSelectCoach()
+                }
+            ) {
+                FancyAiSparkleIcon(active = activeSlot == 3, size = 27.dp)
+            }
+            NavDockSlot(
+                active = activeSlot == 4,
+                contentDesc = "Profile",
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onSelectProfile()
+                }
+            ) {
+                FancyProfileAvatarIcon(
+                    initial = userInitial,
+                    active = activeSlot == 4,
+                    size = 31.dp
+                )
+            }
+        }
+
+        // Elevated popping Sunny Yellow Camera Orb centered over the dock
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .offset(y = (-14).dp)
+                .size(60.dp)
+                .clickable(role = Role.Button) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onSelectCamera()
+                }
+                .semantics { contentDescription = "Scan meal or barcode" },
+            contentAlignment = Alignment.Center
+        ) {
+            FancyCameraOrbIcon(size = 56.dp)
+        }
+    }
+}
+
+@Composable
+private fun NavDockSlot(
+    active: Boolean,
+    contentDesc: String,
+    onClick: () -> Unit,
+    icon: @Composable () -> Unit
+) {
+    val pillBg by animateColorAsState(
+        targetValue = if (active) FitColors.primaryDim else Color.Transparent,
+        animationSpec = tween(220),
+        label = "dock_pill_bg"
+    )
+    Box(
+        modifier = Modifier
+            .size(50.dp)
+            .clip(CircleShape)
+            .background(pillBg)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics {
+                contentDescription = contentDesc
+                selected = active
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        icon()
     }
 }
 

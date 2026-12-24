@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -45,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,9 +56,11 @@ import com.fitfuel.app.data.remote.AiCoachClient
 import com.fitfuel.app.data.remote.CoachChatMessage
 import com.fitfuel.app.data.remote.CoachDailySnapshot
 import com.fitfuel.app.data.rules.SkincareRuleEngine
+import com.fitfuel.app.ui.components.FancyCoachBotIcon
 import com.fitfuel.app.ui.components.MedicalDisclaimerBanner
 import com.fitfuel.app.ui.components.ScreenBackHeader
 import com.fitfuel.app.ui.components.TypingDotsIndicator
+import com.fitfuel.app.ui.theme.CoastalTokens
 import com.fitfuel.app.ui.theme.FitColors
 import com.fitfuel.app.ui.theme.FitFonts
 import kotlinx.coroutines.Dispatchers
@@ -154,37 +159,45 @@ fun CoachScreen(
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
     }
 
-    Column(modifier = Modifier.fillMaxSize().imePadding()) {
-        // Header + Back Button + Mode Badge + Disclaimer
+    Column(modifier = Modifier.fillMaxSize().background(FitColors.bg).statusBarsPadding().navigationBarsPadding().imePadding()) {
+        // Sky Blue Coach Header + Mascot Avatar + Back Button
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(CoastalTokens.SkyBlue)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            ScreenBackHeader(
-                eyebrow = "PERSONAL ASSISTANT",
-                title = "Health Buddy Coach",
-                onBack = onBack,
-                trailing = {
-                    Row(
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50.dp))
-                            .background(FitColors.primaryDim)
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.20f))
+                            .clickable(onClick = onBack),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = FitColors.primary, modifier = Modifier.size(14.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("‹‹", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+                    FancyCoachBotIcon(size = 42.dp)
+                    Column {
+                        Text("Health Buddy AI", fontFamily = FitFonts.display, fontSize = 20.sp, color = Color.White)
                         Text(
-                            if (AiCoachClient.isProxyConfigured) "AI Online" else "Offline",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = FitColors.primary
+                            if (AiCoachClient.isProxyConfigured) "● Online · Gemini + Offline" else "● Offline Smart Coach",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = CoastalTokens.SunnyGlow
                         )
                     }
                 }
-            )
+            }
+        }
+        Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             MedicalDisclaimerBanner(text = "Wellness coaching only — not medical advice. Consult a doctor for health concerns.")
         }
 
@@ -277,11 +290,11 @@ fun CoachScreen(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(FitColors.primaryDim)
+                    .background(CoastalTokens.SunnyYellow)
                     .clickable { showMealCamera = true },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Rounded.CameraAlt, contentDescription = "Scan meal photo", tint = FitColors.primary, modifier = Modifier.size(21.dp))
+                Icon(Icons.Rounded.CameraAlt, contentDescription = "Scan meal photo", tint = CoastalTokens.OceanBlue, modifier = Modifier.size(21.dp))
             }
             OutlinedTextField(
                 value = inputText,

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -65,8 +66,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.fitfuel.app.ui.components.FancyCalorieFlameIcon
+import com.fitfuel.app.ui.components.FancyCapsulesIcon
+import com.fitfuel.app.ui.components.FancyGoogleSmartSearchPill
+import com.fitfuel.app.ui.components.FancyHeartStreakIcon
+import com.fitfuel.app.ui.components.FancyKettlebellIcon
+import com.fitfuel.app.ui.components.FancyMealBowlIcon
+import com.fitfuel.app.ui.components.FancyPlusPebbleIcon
+import com.fitfuel.app.ui.components.FancyRunningSneakerIcon
+import com.fitfuel.app.ui.components.FancySerumDropperIcon
+import com.fitfuel.app.ui.components.FancySunToastSticker
+import com.fitfuel.app.ui.components.FancyTrainDumbbellIcon
+import com.fitfuel.app.ui.components.FancyWaterDropIcon
+import com.fitfuel.app.ui.theme.CoastalTokens
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -104,6 +120,12 @@ fun NutritionScreen(
     ctaTrigger: Int = 0,
     onOpenWellnessHub: () -> Unit = {},
     onOpenCoach: () -> Unit = {},
+    onOpenQuickSearch: () -> Unit = {},
+    onOpenVoiceSearch: () -> Unit = {},
+    onOpenCameraScanner: () -> Unit = {},
+    onOpenTrain: () -> Unit = {},
+    onOpenSkincare: () -> Unit = {},
+    onOpenSupps: () -> Unit = {},
     onShowUndoMealDelete: (MealEntry) -> Unit = {}
 ) {
     val selectedDate by repository.selectedDate.collectAsState()
@@ -178,64 +200,231 @@ fun NutritionScreen(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        modifier = Modifier.fillMaxSize().background(FitColors.bg).statusBarsPadding(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Editorial Header
+        // Minimal Instagram-style Top Header (+ left · Health Buddy centered · Heart Streak right)
         item(key = "header") {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clickable { showSmartFoodTools = true },
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    FancyPlusPebbleIcon(size = 38.dp)
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = greeting.uppercase(Locale.US),
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.2.sp,
-                        color = FitColors.primary
-                    )
-                    Text(
-                        text = "Health Buddy Journal",
+                        text = "Health Buddy",
                         fontFamily = FitFonts.display,
-                        fontSize = 30.sp,
+                        fontSize = 24.sp,
                         color = FitColors.textPrimary
                     )
+                    Text(
+                        text = greeting,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = FitColors.textMuted
+                    )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(FitColors.primaryDim)
-                            .border(1.dp, FitColors.primary.copy(alpha = 0.25f), CircleShape)
-                            .clickable { showCustomizeDialog = true },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Rounded.Palette,
-                            contentDescription = "Customize aesthetic",
-                            tint = FitColors.primary,
-                            modifier = Modifier.size(18.dp)
-                        )
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clickable { showGoalsDialog = true },
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    FancyHeartStreakIcon(size = 38.dp)
+                }
+            }
+        }
+
+        // Instagram-style Horizontal Story Rings Row with 3D Glossy Emblems
+        item(key = "story_rings") {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(horizontal = 2.dp)
+            ) {
+                item {
+                    StoryRingItem("Calories", listOf(CoastalTokens.SunnyYellow, Color(0xFFFF8F00)), onClick = { showGoalsDialog = true }) {
+                        FancyCalorieFlameIcon(size = 28.dp)
                     }
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(FitColors.surface)
-                            .border(1.dp, FitColors.border, CircleShape)
-                            .clickable { showGoalsDialog = true },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Rounded.Settings,
-                            contentDescription = "Edit goals",
-                            tint = FitColors.textSecondary,
-                            modifier = Modifier.size(18.dp)
+                }
+                item {
+                    StoryRingItem("Steps", listOf(CoastalTokens.SkyBlue, CoastalTokens.LightBlue), onClick = onOpenFitApp) {
+                        FancyRunningSneakerIcon(size = 29.dp)
+                    }
+                }
+                item {
+                    StoryRingItem("Water", listOf(CoastalTokens.LightBlue, CoastalTokens.SkyBlue), onClick = { repository.addWaterMl(250) }) {
+                        FancyWaterDropIcon(size = 27.dp)
+                    }
+                }
+                item {
+                    StoryRingItem("Gym", listOf(CoastalTokens.SkyBlue, CoastalTokens.SunnyYellow), onClick = onOpenTrain) {
+                        FancyKettlebellIcon(size = 27.dp)
+                    }
+                }
+                item {
+                    StoryRingItem("Skin", listOf(CoastalTokens.SunnyYellow, CoastalTokens.LightBlue), onClick = onOpenSkincare) {
+                        FancySerumDropperIcon(size = 27.dp)
+                    }
+                }
+                item {
+                    StoryRingItem("Supps", listOf(CoastalTokens.LightBlue, CoastalTokens.OceanBlue), onClick = onOpenSupps) {
+                        FancyCapsulesIcon(size = 27.dp)
+                    }
+                }
+            }
+        }
+
+        // Vibrant Sunny Yellow Hero Banner ("Fuel your day!") with Smiling Sun & Toast Sticker
+        item(key = "hero_card") {
+            val kcalLeft = (goals.calories - totalCalories).coerceAtLeast(0)
+            val isOver = totalCalories > goals.calories
+            val heroProgress = (totalCalories.toFloat() / goals.calories.coerceAtLeast(1)).coerceIn(0f, 1f)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(
+                        elevation = 12.dp,
+                        shape = RoundedCornerShape(28.dp),
+                        ambientColor = CoastalTokens.SunnyYellow.copy(alpha = 0.45f),
+                        spotColor = CoastalTokens.SunnyYellow.copy(alpha = 0.40f)
+                    )
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color(0xFFFFCF40), CoastalTokens.SunnyYellow)
                         )
+                    )
+                    .clickable { showGoalsDialog = true }
+                    .padding(18.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "Fuel your day!",
+                            fontFamily = FitFonts.display,
+                            fontSize = 24.sp,
+                            color = CoastalTokens.OceanBlue
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(modifier = Modifier.size(56.dp), contentAlignment = Alignment.Center) {
+                                androidx.compose.foundation.Canvas(modifier = Modifier.size(56.dp)) {
+                                    drawArc(
+                                        color = Color.White.copy(alpha = 0.45f),
+                                        startAngle = 0f,
+                                        sweepAngle = 360f,
+                                        useCenter = false,
+                                        style = androidx.compose.ui.graphics.drawscope.Stroke(
+                                            width = 7.dp.toPx(),
+                                            cap = androidx.compose.ui.graphics.StrokeCap.Round
+                                        )
+                                    )
+                                    drawArc(
+                                        color = if (isOver) Color(0xFFC94444) else CoastalTokens.SkyBlue,
+                                        startAngle = -90f,
+                                        sweepAngle = 360f * heroProgress,
+                                        useCenter = false,
+                                        style = androidx.compose.ui.graphics.drawscope.Stroke(
+                                            width = 7.dp.toPx(),
+                                            cap = androidx.compose.ui.graphics.StrokeCap.Round
+                                        )
+                                    )
+                                }
+                                Text(
+                                    text = "${(heroProgress * 100).roundToInt()}%",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = CoastalTokens.OceanBlue
+                                )
+                            }
+                            Column {
+                                Text(
+                                    text = if (isOver) "+${totalCalories - goals.calories} kcal over" else "$kcalLeft kcal left",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = CoastalTokens.OceanBlue
+                                )
+                                Text(
+                                    text = "P ${totalProtein.roundToInt()}g · C ${totalCarbs.roundToInt()}g · F ${totalFat.roundToInt()}g",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = CoastalTokens.OceanBlue.copy(alpha = 0.78f)
+                                )
+                            }
+                        }
+                    }
+                    FancySunToastSticker(size = 82.dp)
+                }
+            }
+        }
+
+        // Google-style Smart Search Pill (AI Sparkle, Voice Mic, Camera Lens)
+        item(key = "google_search_pill") {
+            FancyGoogleSmartSearchPill(
+                placeholder = "Search Health Buddy…",
+                onSearchClick = onOpenQuickSearch,
+                onAiClick = onOpenCoach,
+                onVoiceClick = onOpenVoiceSearch,
+                onLensClick = onOpenCameraScanner
+            )
+        }
+
+        // Quick Modules Row (3 lush 3D sticker tiles: Meals, Workouts, Skincare)
+        item(key = "quick_modules") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Quick Modules",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = FitColors.textPrimary
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    QuickModuleStickerCard(
+                        label = "Meals",
+                        tint = CoastalTokens.SoftYellowTint,
+                        onClick = { showSmartFoodTools = true },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        FancyMealBowlIcon(size = 44.dp)
+                    }
+                    QuickModuleStickerCard(
+                        label = "Workouts",
+                        tint = CoastalTokens.SoftBlueTint,
+                        onClick = onOpenTrain,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        FancyTrainDumbbellIcon(active = true, size = 44.dp)
+                    }
+                    QuickModuleStickerCard(
+                        label = "Skincare",
+                        tint = Color(0xFFE7F5FC),
+                        onClick = onOpenSkincare,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        FancySerumDropperIcon(size = 42.dp)
                     }
                 }
             }
@@ -273,50 +462,6 @@ fun NutritionScreen(
                         contentDescription = "Next day",
                         tint = if (isToday) FitColors.textMuted else FitColors.textPrimary
                     )
-                }
-            }
-        }
-
-        // Pinterest Hero Calorie Card
-        item(key = "hero_card") {
-            GradientHeroCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    CalorieRing(consumed = totalCalories, goal = goals.calories, size = 142.dp)
-                    Spacer(modifier = Modifier.width(18.dp))
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column {
-                                Text("Nourished", fontSize = 10.sp, color = FitColors.textSecondary, fontWeight = FontWeight.Medium)
-                                Text(
-                                    "$totalCalories",
-                                    fontFamily = FitFonts.display,
-                                    fontSize = 20.sp,
-                                    color = FitColors.textPrimary
-                                )
-                            }
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text("Daily Goal", fontSize = 10.sp, color = FitColors.textSecondary, fontWeight = FontWeight.Medium)
-                                Text(
-                                    "${goals.calories}",
-                                    fontFamily = FitFonts.display,
-                                    fontSize = 20.sp,
-                                    color = FitColors.primary
-                                )
-                            }
-                        }
-                        MacroProgressBar("Protein", totalProtein, goals.proteinG, FitColors.protein)
-                        MacroProgressBar("Carbs", totalCarbs, goals.carbsG, FitColors.carbs)
-                        MacroProgressBar("Fat", totalFat, goals.fatG, FitColors.fat)
-                    }
                 }
             }
         }
@@ -1320,4 +1465,77 @@ private fun AddFoodDialog(
             TextButton(onClick = onDismiss) { Text("Close", color = FitColors.textSecondary) }
         }
     )
+}
+
+@Composable
+private fun StoryRingItem(
+    label: String,
+    ringColors: List<Color>,
+    onClick: () -> Unit,
+    emblem: @Composable () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+        modifier = Modifier.clickable(onClick = onClick)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(62.dp)
+                .shadow(4.dp, CircleShape, ambientColor = ringColors.first().copy(alpha = 0.28f))
+                .clip(CircleShape)
+                .background(Brush.linearGradient(ringColors))
+                .padding(3.dp)
+                .clip(CircleShape)
+                .background(Color.White),
+            contentAlignment = Alignment.Center
+        ) {
+            emblem()
+        }
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = FitColors.textPrimary,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun QuickModuleStickerCard(
+    label: String,
+    tint: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    sticker: @Composable () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .shadow(6.dp, RoundedCornerShape(22.dp), ambientColor = CoastalTokens.OceanBlue.copy(alpha = 0.12f))
+            .clip(RoundedCornerShape(22.dp))
+            .background(Color.White)
+            .border(1.dp, CoastalTokens.LightBlue.copy(alpha = 0.35f), RoundedCornerShape(22.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp, horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(tint),
+            contentAlignment = Alignment.Center
+        ) {
+            sticker()
+        }
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = FitColors.textPrimary,
+            maxLines = 1
+        )
+    }
 }

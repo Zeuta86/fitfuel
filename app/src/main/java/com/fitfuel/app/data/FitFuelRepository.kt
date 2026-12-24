@@ -168,11 +168,19 @@ class FitFuelRepository(context: Context) {
         fatG = prefs.getInt("goal_fat", 70)
     )
 
-    private fun loadUiPrefs(): UiPreferences = UiPreferences(
-        themePresetName = prefs.getString("theme_preset", "MATCHA_CREAM") ?: "MATCHA_CREAM",
-        stepGoal = prefs.getInt("step_goal", 8000),
-        displayName = prefs.getString("display_name", "") ?: ""
-    )
+    private fun loadUiPrefs(): UiPreferences {
+        if (!prefs.getBoolean("v3_coastal_default_applied", false)) {
+            prefs.edit()
+                .putString("theme_preset", "COASTAL_SUNNY")
+                .putBoolean("v3_coastal_default_applied", true)
+                .apply()
+        }
+        return UiPreferences(
+            themePresetName = prefs.getString("theme_preset", "COASTAL_SUNNY") ?: "COASTAL_SUNNY",
+            stepGoal = prefs.getInt("step_goal", 8000),
+            displayName = prefs.getString("display_name", "") ?: ""
+        )
+    }
 
     fun saveApiSettings(geminiKey: String, geminiModel: String, usdaKey: String, exerciseDbUrl: String) {
         keyStore.save(geminiKey, geminiModel, usdaKey, exerciseDbUrl)
