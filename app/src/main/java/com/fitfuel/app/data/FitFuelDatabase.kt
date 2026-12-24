@@ -15,7 +15,7 @@ class FitFuelDatabase(private val appContext: Context) :
 
     companion object {
         private const val DB_NAME = "fitfuel.db"
-        private const val DB_VERSION = 3
+        private const val DB_VERSION = 4
 
         private const val T_FOODS = "foods"
         private const val T_FOOD_CACHE = "food_import_cache"
@@ -198,6 +198,30 @@ class FitFuelDatabase(private val appContext: Context) :
                 db.setTransactionSuccessful()
             } finally {
                 db.endTransaction()
+            }
+        }
+        if (oldVersion < 4) {
+            db.beginTransaction()
+            try {
+                seedMissingFoodsFromList(db, SeedData.foods)
+                seedHomemadeIndianFoods(db)
+                seedMissingExercisesFromList(db, SeedData.exercises)
+                db.setTransactionSuccessful()
+            } finally {
+                db.endTransaction()
+            }
+        }
+    }
+
+    private fun seedMissingExercisesFromList(db: SQLiteDatabase, exercises: List<ExerciseItem>) {
+        val existing = mutableSetOf<String>()
+        db.rawQuery("SELECT name FROM $T_EXERCISES", null).use { c ->
+            while (c.moveToNext()) existing.add(c.getString(0).lowercase())
+        }
+        exercises.forEach { ex ->
+            if (!existing.contains(ex.name.lowercase())) {
+                db.insert(T_EXERCISES, null, exerciseValues(ex))
+                existing.add(ex.name.lowercase())
             }
         }
     }

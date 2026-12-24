@@ -104,7 +104,53 @@ object SeedData {
         FoodItem(name = "Masala Chai (Milk & Sugar)", category = "Indian Drink", servingLabel = "1 cup (150 ml)", servingGrams = 150f, calories = 90, proteinG = 2.8f, carbsG = 12f, fatG = 3.2f),
         FoodItem(name = "Filter Coffee (with Milk)", category = "Indian Drink", servingLabel = "1 cup (150 ml)", servingGrams = 150f, calories = 95, proteinG = 3.2f, carbsG = 11f, fatG = 3.8f),
         FoodItem(name = "Fresh Coconut Water", category = "Indian Drink", servingLabel = "1 glass (250 ml)", servingGrams = 250f, calories = 48, proteinG = 1.8f, carbsG = 9.5f, fatG = 0.5f),
-        FoodItem(name = "Mango (Ripe)", category = "Fruit", servingLabel = "100 g", servingGrams = 100f, calories = 60, proteinG = 0.8f, carbsG = 15f, fatG = 0.4f)
+        FoodItem(name = "Mango (Ripe)", category = "Fruit", servingLabel = "100 g", servingGrams = 100f, calories = 60, proteinG = 0.8f, carbsG = 15f, fatG = 0.4f),
+
+        // --- Expanded Everyday Indian, Regional & Gym Foods (v1.8) ---
+        FoodItem(name = "Thepla (Methi)", category = "Indian Bread", servingLabel = "1 thepla (45 g)", servingGrams = 45f, calories = 148, proteinG = 3.8f, carbsG = 21f, fatG = 5.4f),
+        FoodItem(name = "Ragi Mudde / Malt", category = "Indian Breakfast", servingLabel = "1 bowl (200 g)", servingGrams = 200f, calories = 190, proteinG = 4.6f, carbsG = 39f, fatG = 1.4f),
+        FoodItem(name = "Appam (Plain)", category = "Indian Breakfast", servingLabel = "1 appam (70 g)", servingGrams = 70f, calories = 120, proteinG = 2.2f, carbsG = 24f, fatG = 1.2f),
+        FoodItem(name = "Puttu (Rice)", category = "Indian Breakfast", servingLabel = "1 cup (150 g)", servingGrams = 150f, calories = 225, proteinG = 4.2f, carbsG = 44f, fatG = 3.2f),
+        FoodItem(name = "Pongal (Ven Pongal)", category = "Indian Breakfast", servingLabel = "1 bowl (200 g)", servingGrams = 200f, calories = 290, proteinG = 8.2f, carbsG = 41f, fatG = 10.5f),
+        FoodItem(name = "Sambar (South Indian)", category = "Indian Mains", servingLabel = "1 katori (150 g)", servingGrams = 150f, calories = 115, proteinG = 4.8f, carbsG = 16f, fatG = 3.4f),
+        FoodItem(name = "Rasam", category = "Indian Mains", servingLabel = "1 katori (150 ml)", servingGrams = 150f, calories = 45, proteinG = 1.6f, carbsG = 7.2f, fatG = 1.1f),
+        FoodItem(name = "Kadhi Pakora", category = "Indian Mains", servingLabel = "1 katori (180 g)", servingGrams = 180f, calories = 215, proteinG = 6.8f, carbsG = 20f, fatG = 11.8f),
+        FoodItem(name = "Black Chana Curry (Kala Chana)", category = "Indian Mains", servingLabel = "1 katori (150 g)", servingGrams = 150f, calories = 195, proteinG = 9.8f, carbsG = 27f, fatG = 5.0f),
+        FoodItem(name = "Matar Paneer", category = "Indian Mains", servingLabel = "1 katori (150 g)", servingGrams = 150f, calories = 245, proteinG = 11.5f, carbsG = 15f, fatG = 15.5f),
+        FoodItem(name = "Aloo Matar", category = "Indian Mains", servingLabel = "1 katori (150 g)", servingGrams = 150f, calories = 160, proteinG = 4.2f, carbsG = 24f, fatG = 5.2f),
+        FoodItem(name = "Mixed Veg Sabzi", category = "Indian Mains", servingLabel = "1 katori (150 g)", servingGrams = 150f, calories = 135, proteinG = 3.6f, carbsG = 16f, fatG = 6.1f),
+        FoodItem(name = "Bhature", category = "Indian Bread", servingLabel = "1 bhatura (80 g)", servingGrams = 80f, calories = 285, proteinG = 6.5f, carbsG = 38f, fatG = 12f),
+        FoodItem(name = "Puri (Whole Wheat)", category = "Indian Bread", servingLabel = "1 puri (35 g)", servingGrams = 35f, calories = 130, proteinG = 2.6f, carbsG = 15f, fatG = 6.5f),
+        FoodItem(name = "Missi Roti", category = "Indian Bread", servingLabel = "1 roti (50 g)", servingGrams = 50f, calories = 148, proteinG = 6.2f, carbsG = 23f, fatG = 3.5f),
+        FoodItem(name = "Egg Curry (2 Eggs)", category = "Indian Mains", servingLabel = "1 bowl (200 g)", servingGrams = 200f, calories = 265, proteinG = 14.5f, carbsG = 9.5f, fatG = 18.5f),
+        FoodItem(name = "Chicken Keema", category = "Indian Mains", servingLabel = "1 katori (150 g)", servingGrams = 150f, calories = 240, proteinG = 27f, carbsG = 6f, fatG = 11.5f),
+        FoodItem(name = "Mutton Curry", category = "Indian Mains", servingLabel = "1 bowl (180 g)", servingGrams = 180f, calories = 320, proteinG = 24f, carbsG = 6.5f, fatG = 22f),
+        FoodItem(name = "Prawn Masala", category = "Indian Mains", servingLabel = "150 g", servingGrams = 150f, calories = 185, proteinG = 24f, carbsG = 5.5f, fatG = 7.2f),
+        FoodItem(name = "Pav Bhaji (2 Pav)", category = "Indian Snack", servingLabel = "1 plate (280 g)", servingGrams = 280f, calories = 430, proteinG = 10f, carbsG = 62f, fatG = 16f),
+        FoodItem(name = "Pani Puri (6 pcs)", category = "Indian Snack", servingLabel = "6 pcs (150 g)", servingGrams = 150f, calories = 180, proteinG = 3.5f, carbsG = 31f, fatG = 4.5f),
+        FoodItem(name = "Dahi Bhalla / Vada", category = "Indian Snack", servingLabel = "1 plate (160 g)", servingGrams = 160f, calories = 225, proteinG = 7.5f, carbsG = 30f, fatG = 8.2f),
+        FoodItem(name = "Roasted Peanuts", category = "Indian Snack", servingLabel = "30 g", servingGrams = 30f, calories = 175, proteinG = 7.8f, carbsG = 6.2f, fatG = 14.8f),
+        FoodItem(name = "Boiled Corn (Bhutta)", category = "Indian Snack", servingLabel = "1 cup (150 g)", servingGrams = 150f, calories = 144, proteinG = 5.1f, carbsG = 31f, fatG = 1.8f),
+        FoodItem(name = "Chia Seeds", category = "Fats", servingLabel = "1 tbsp (12 g)", servingGrams = 12f, calories = 58, proteinG = 2.0f, carbsG = 5.0f, fatG = 3.7f),
+        FoodItem(name = "Flaxseeds (Alsi)", category = "Fats", servingLabel = "1 tbsp (10 g)", servingGrams = 10f, calories = 55, proteinG = 1.9f, carbsG = 3.0f, fatG = 4.2f),
+        FoodItem(name = "Walnuts", category = "Fats", servingLabel = "30 g", servingGrams = 30f, calories = 196, proteinG = 4.6f, carbsG = 4.1f, fatG = 19.6f),
+        FoodItem(name = "Pumpkin Seeds", category = "Fats", servingLabel = "30 g", servingGrams = 30f, calories = 168, proteinG = 9.0f, carbsG = 3.2f, fatG = 14.7f),
+        FoodItem(name = "Papaya", category = "Fruit", servingLabel = "150 g", servingGrams = 150f, calories = 65, proteinG = 0.7f, carbsG = 16.5f, fatG = 0.4f),
+        FoodItem(name = "Watermelon", category = "Fruit", servingLabel = "200 g", servingGrams = 200f, calories = 60, proteinG = 1.2f, carbsG = 15f, fatG = 0.3f),
+        FoodItem(name = "Guava (Amrood)", category = "Fruit", servingLabel = "1 medium (100 g)", servingGrams = 100f, calories = 68, proteinG = 2.6f, carbsG = 14f, fatG = 1.0f),
+        FoodItem(name = "Pomegranate (Anar)", category = "Fruit", servingLabel = "100 g", servingGrams = 100f, calories = 83, proteinG = 1.7f, carbsG = 19f, fatG = 1.2f),
+        FoodItem(name = "Orange", category = "Fruit", servingLabel = "1 medium (130 g)", servingGrams = 130f, calories = 62, proteinG = 1.2f, carbsG = 15.4f, fatG = 0.2f),
+        FoodItem(name = "Dates (Khajoor)", category = "Fruit", servingLabel = "2 dates (48 g)", servingGrams = 48f, calories = 133, proteinG = 0.9f, carbsG = 36f, fatG = 0.1f),
+        FoodItem(name = "Quinoa (Cooked)", category = "Carbs", servingLabel = "100 g", servingGrams = 100f, calories = 120, proteinG = 4.4f, carbsG = 21f, fatG = 1.9f),
+        FoodItem(name = "Sourdough Bread", category = "Carbs", servingLabel = "1 slice (50 g)", servingGrams = 50f, calories = 130, proteinG = 4.8f, carbsG = 26f, fatG = 0.8f),
+        FoodItem(name = "Turkey Breast (Cooked)", category = "Protein", servingLabel = "100 g", servingGrams = 100f, calories = 135, proteinG = 30f, carbsG = 0f, fatG = 1.5f),
+        FoodItem(name = "Prawns / Shrimp (Cooked)", category = "Protein", servingLabel = "100 g", servingGrams = 100f, calories = 99, proteinG = 24f, carbsG = 0.2f, fatG = 0.3f),
+        FoodItem(name = "Edamame (Boiled)", category = "Protein", servingLabel = "100 g", servingGrams = 100f, calories = 121, proteinG = 12f, carbsG = 8.9f, fatG = 5.2f),
+        FoodItem(name = "Tempeh", category = "Protein", servingLabel = "100 g", servingGrams = 100f, calories = 192, proteinG = 20f, carbsG = 7.6f, fatG = 11f),
+        FoodItem(name = "Plant Protein Powder", category = "Protein", servingLabel = "1 scoop (32 g)", servingGrams = 32f, calories = 120, proteinG = 22f, carbsG = 4f, fatG = 2f),
+        FoodItem(name = "Black Coffee (Unsweetened)", category = "Indian Drink", servingLabel = "1 cup (200 ml)", servingGrams = 200f, calories = 4, proteinG = 0.2f, carbsG = 0f, fatG = 0f),
+        FoodItem(name = "Green Tea (Unsweetened)", category = "Indian Drink", servingLabel = "1 cup (200 ml)", servingGrams = 200f, calories = 2, proteinG = 0f, carbsG = 0f, fatG = 0f),
+        FoodItem(name = "Protein Lassi (Curd + Whey)", category = "Indian Drink", servingLabel = "1 glass (300 ml)", servingGrams = 300f, calories = 195, proteinG = 28f, carbsG = 10f, fatG = 4.5f)
     )
 
     val exercises: List<ExerciseItem> = listOf(
@@ -149,7 +195,52 @@ object SeedData {
         // Core
         ExerciseItem(name = "Hanging Leg Raise", muscleGroup = "Core", equipment = "Bodyweight"),
         ExerciseItem(name = "Cable Crunch", muscleGroup = "Core", equipment = "Cable"),
-        ExerciseItem(name = "Plank", muscleGroup = "Core", equipment = "Bodyweight")
+        ExerciseItem(name = "Plank", muscleGroup = "Core", equipment = "Bodyweight"),
+
+        // Expanded Gym, Bodyweight, Cardio & Mobility Library (v1.8)
+        ExerciseItem(name = "Dumbbell Flat Bench Press", muscleGroup = "Chest", equipment = "Dumbbell"),
+        ExerciseItem(name = "Decline Barbell Bench Press", muscleGroup = "Chest", equipment = "Barbell"),
+        ExerciseItem(name = "Pec Deck Fly", muscleGroup = "Chest", equipment = "Machine"),
+        ExerciseItem(name = "Incline Push-Ups", muscleGroup = "Chest", equipment = "Bodyweight"),
+        ExerciseItem(name = "Machine Chest Press", muscleGroup = "Chest", equipment = "Machine"),
+
+        ExerciseItem(name = "Chin-Ups", muscleGroup = "Back", equipment = "Bodyweight"),
+        ExerciseItem(name = "T-Bar Row", muscleGroup = "Back", equipment = "Barbell"),
+        ExerciseItem(name = "Chest-Supported Dumbbell Row", muscleGroup = "Back", equipment = "Dumbbell"),
+        ExerciseItem(name = "Straight-Arm Pulldown", muscleGroup = "Back", equipment = "Cable"),
+        ExerciseItem(name = "Hyperextension (Back Extension)", muscleGroup = "Back", equipment = "Bodyweight"),
+        ExerciseItem(name = "Inverted Row", muscleGroup = "Back", equipment = "Bodyweight"),
+
+        ExerciseItem(name = "Front Squat", muscleGroup = "Legs", equipment = "Barbell"),
+        ExerciseItem(name = "Goblet Squat", muscleGroup = "Legs", equipment = "Dumbbell"),
+        ExerciseItem(name = "Walking Lunges", muscleGroup = "Legs", equipment = "Dumbbell"),
+        ExerciseItem(name = "Barbell Hip Thrust", muscleGroup = "Legs", equipment = "Barbell"),
+        ExerciseItem(name = "Hack Squat", muscleGroup = "Legs", equipment = "Machine"),
+        ExerciseItem(name = "Lying Leg Curl", muscleGroup = "Legs", equipment = "Machine"),
+        ExerciseItem(name = "Seated Calf Raise", muscleGroup = "Legs", equipment = "Machine"),
+        ExerciseItem(name = "Glute Bridge", muscleGroup = "Legs", equipment = "Bodyweight"),
+
+        ExerciseItem(name = "Arnold Press", muscleGroup = "Shoulders", equipment = "Dumbbell"),
+        ExerciseItem(name = "Cable Lateral Raise", muscleGroup = "Shoulders", equipment = "Cable"),
+        ExerciseItem(name = "Upright Row", muscleGroup = "Shoulders", equipment = "Barbell"),
+        ExerciseItem(name = "Machine Shoulder Press", muscleGroup = "Shoulders", equipment = "Machine"),
+        ExerciseItem(name = "Dumbbell Shrugs", muscleGroup = "Shoulders", equipment = "Dumbbell"),
+
+        ExerciseItem(name = "Preacher Curl", muscleGroup = "Arms", equipment = "Machine"),
+        ExerciseItem(name = "EZ-Bar Bicep Curl", muscleGroup = "Arms", equipment = "Barbell"),
+        ExerciseItem(name = "Cable Bicep Curl", muscleGroup = "Arms", equipment = "Cable"),
+        ExerciseItem(name = "Skullcrushers", muscleGroup = "Arms", equipment = "Barbell"),
+        ExerciseItem(name = "Close-Grip Bench Press", muscleGroup = "Arms", equipment = "Barbell"),
+        ExerciseItem(name = "Diamond Push-Ups", muscleGroup = "Arms", equipment = "Bodyweight"),
+
+        ExerciseItem(name = "Ab Wheel Rollout", muscleGroup = "Core", equipment = "Bodyweight"),
+        ExerciseItem(name = "Side Plank", muscleGroup = "Core", equipment = "Bodyweight"),
+        ExerciseItem(name = "Russian Twist", muscleGroup = "Core", equipment = "Bodyweight"),
+        ExerciseItem(name = "Dead Bug", muscleGroup = "Core", equipment = "Bodyweight"),
+        ExerciseItem(name = "Incline Treadmill Walk", muscleGroup = "Cardio", equipment = "Machine"),
+        ExerciseItem(name = "Stationary Cycling", muscleGroup = "Cardio", equipment = "Machine"),
+        ExerciseItem(name = "Jump Rope", muscleGroup = "Cardio", equipment = "Bodyweight"),
+        ExerciseItem(name = "Surya Namaskar (Sun Salutation)", muscleGroup = "Mobility", equipment = "Bodyweight")
     )
 
     val starterRoutines: List<WorkoutRoutine> = listOf(

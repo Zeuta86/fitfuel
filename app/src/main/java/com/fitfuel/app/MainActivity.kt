@@ -71,6 +71,7 @@ import com.fitfuel.app.ui.components.FitFuelStickyNavbar
 import com.fitfuel.app.ui.components.RestTimerBar
 import com.fitfuel.app.ui.components.ThemeCustomizeDialog
 import com.fitfuel.app.ui.screens.AccountSyncScreen
+import com.fitfuel.app.ui.screens.CoachScreen
 import com.fitfuel.app.ui.screens.NutritionScreen
 import com.fitfuel.app.ui.screens.ProgressScreen
 import com.fitfuel.app.ui.screens.SkincareScreen
@@ -94,11 +95,12 @@ enum class AppTab(val label: String, val icon: ImageVector) {
 
 private data class NavDestination(
     val tab: AppTab,
-    val overlay: Int // 0 = tab, 1 = wellness hub, 2 = account & sync
+    val overlay: Int // 0 = tab, 1 = wellness hub, 2 = account & sync, 3 = coach
 ) {
     val sortOrder: Int get() = when (overlay) {
         1 -> 5
         2 -> 6
+        3 -> 7
         else -> tab.ordinal
     }
 }
@@ -164,6 +166,7 @@ fun FitFuelApp(repository: FitFuelRepository) {
     var currentTab by rememberSaveable { mutableStateOf(AppTab.FOOD) }
     var showWellnessHub by rememberSaveable { mutableStateOf(false) }
     var showAccountSync by rememberSaveable { mutableStateOf(false) }
+    var showCoach by rememberSaveable { mutableStateOf(false) }
     var showAboutCredits by remember { mutableStateOf(false) }
     var showThemePicker by remember { mutableStateOf(false) }
 
@@ -299,7 +302,7 @@ fun FitFuelApp(repository: FitFuelRepository) {
     }
 
     val (ctaLabel, ctaIcon) = when {
-        showWellnessHub || showAccountSync -> "Today" to Icons.Rounded.Home
+        showWellnessHub || showAccountSync || showCoach -> "Today" to Icons.Rounded.Home
         currentTab == AppTab.FOOD -> "Meal" to Icons.Rounded.Add
         currentTab == AppTab.WORKOUTS -> "Start" to Icons.Rounded.PlayArrow
         currentTab == AppTab.SKINCARE -> "Scan" to Icons.Rounded.CameraAlt
@@ -324,22 +327,32 @@ fun FitFuelApp(repository: FitFuelRepository) {
                     currentTab = currentTab,
                     isWellnessHubOpen = showWellnessHub,
                     isAccountSyncOpen = showAccountSync,
+                    isCoachOpen = showCoach,
                     syncSubtitle = syncSubtitle,
                     waterMlToday = waterMlToday,
                     waterGoalMl = waterGoalMl,
                     onSelectTab = { tab ->
                         showWellnessHub = false
                         showAccountSync = false
+                        showCoach = false
                         currentTab = tab
                         scope.launch { drawerState.close() }
                     },
                     onOpenWellnessHub = {
                         showAccountSync = false
+                        showCoach = false
                         showWellnessHub = true
+                        scope.launch { drawerState.close() }
+                    },
+                    onOpenCoach = {
+                        showAccountSync = false
+                        showWellnessHub = false
+                        showCoach = true
                         scope.launch { drawerState.close() }
                     },
                     onOpenAccountSync = {
                         showWellnessHub = false
+                        showCoach = false
                         showAccountSync = true
                         scope.launch { drawerState.close() }
                     },
@@ -367,18 +380,21 @@ fun FitFuelApp(repository: FitFuelRepository) {
                     onLogoClick = {
                         showWellnessHub = false
                         showAccountSync = false
+                        showCoach = false
                         currentTab = AppTab.FOOD
                     },
                     onSelectTab = { tab ->
                         showWellnessHub = false
                         showAccountSync = false
+                        showCoach = false
                         currentTab = tab
                     },
                     onPrimaryCtaClick = {
                         when {
-                            showWellnessHub || showAccountSync -> {
+                            showWellnessHub || showAccountSync || showCoach -> {
                                 showWellnessHub = false
                                 showAccountSync = false
+                                showCoach = false
                                 currentTab = AppTab.FOOD
                             }
                             currentTab == AppTab.FOOD -> foodCtaTrigger++
@@ -416,6 +432,7 @@ fun FitFuelApp(repository: FitFuelRepository) {
                     .then(if (!restTimer.isVisible) Modifier.navigationBarsPadding() else Modifier)
             ) {
                 val currentOverlay = when {
+                    showCoach -> 3
                     showAccountSync -> 2
                     showWellnessHub -> 1
                     else -> 0
@@ -437,13 +454,15 @@ fun FitFuelApp(repository: FitFuelRepository) {
                     when (dest.overlay) {
                         1 -> WellnessHubScreen(repository = repository)
                         2 -> AccountSyncScreen(repository = repository)
+                        3 -> CoachScreen(repository = repository)
                         else -> when (dest.tab) {
                             AppTab.FOOD -> NutritionScreen(
                                 repository = repository,
                                 onRequestStepPermission = requestStepPermission,
                                 onOpenFitApp = { syncOrConnectGoogleFit() },
                                 ctaTrigger = foodCtaTrigger,
-                                onOpenWellnessHub = { showWellnessHub = true }
+                                onOpenWellnessHub = { showWellnessHub = true },
+                                onOpenCoach = { showCoach = true }
                             )
                             AppTab.WORKOUTS -> WorkoutsScreen(
                                 repository = repository,

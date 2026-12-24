@@ -24,6 +24,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Delete
@@ -99,7 +101,8 @@ fun NutritionScreen(
     onRequestStepPermission: () -> Unit,
     onOpenFitApp: () -> Unit,
     ctaTrigger: Int = 0,
-    onOpenWellnessHub: () -> Unit = {}
+    onOpenWellnessHub: () -> Unit = {},
+    onOpenCoach: () -> Unit = {}
 ) {
     val selectedDate by repository.selectedDate.collectAsState()
     val goals by repository.goals.collectAsState()
@@ -120,6 +123,8 @@ fun NutritionScreen(
     var showCustomizeDialog by remember { mutableStateOf(false) }
     var showStepEditDialog by remember { mutableStateOf(false) }
     var showSmartFoodTools by remember { mutableStateOf(false) }
+    var showMealCamera by remember { mutableStateOf(false) }
+    var mealPhotoNotice by remember { mutableStateOf<String?>(null) }
     var activeMealPicker by remember { mutableStateOf<MealType?>(null) }
     var inspectingMeal by remember { mutableStateOf<MealType?>(null) }
 
@@ -389,24 +394,65 @@ fun NutritionScreen(
             }
         }
 
-        // Smart Lookup & Meal Parser Bar (USDA FDC · Open Food Facts · Homemade Indian · Gemini)
+        // Smart Lookup, AI Photo Scan & Coach Action Bar
         item(key = "smart_food_bar") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = { showSmartFoodTools = true },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(50.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = FitColors.primaryDim,
-                        contentColor = FitColors.primary
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Rounded.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Scan Barcode or Describe Meal", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Button(
+                        onClick = { showSmartFoodTools = true },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(50.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = FitColors.primaryDim,
+                            contentColor = FitColors.primary
+                        )
+                    ) {
+                        Icon(Icons.Rounded.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Barcode / Text", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Button(
+                        onClick = { showMealCamera = true },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(50.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = FitColors.primary,
+                            contentColor = FitColors.onPrimary
+                        )
+                    ) {
+                        Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("AI Photo Scan", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                FitCard(
+                    backgroundColor = FitColors.cardTintWarm,
+                    borderColor = FitColors.carbs.copy(alpha = 0.25f),
+                    cornerRadius = 18.dp,
+                    contentPadding = 12.dp,
+                    modifier = Modifier.clickable { onOpenCoach() }
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = FitColors.carbs, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column {
+                                Text("Ask Health Buddy Coach", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = FitColors.textPrimary)
+                                Text("Meal ideas, skincare checks & daily recap", fontSize = 10.sp, color = FitColors.textSecondary)
+                            }
+                        }
+                        Text("Open →", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = FitColors.carbs)
+                    }
+                }
+                mealPhotoNotice?.let { msg ->
+                    Text(msg, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = FitColors.primary)
                 }
             }
         }
@@ -583,6 +629,17 @@ fun NutritionScreen(
             repository = repository,
             scope = scope,
             onDismiss = { showSmartFoodTools = false }
+        )
+    }
+
+    if (showMealCamera) {
+        MealCameraScannerDialog(
+            repository = repository,
+            onDismiss = { showMealCamera = false },
+            onLogged = { summary ->
+                mealPhotoNotice = summary
+                showMealCamera = false
+            }
         )
     }
 

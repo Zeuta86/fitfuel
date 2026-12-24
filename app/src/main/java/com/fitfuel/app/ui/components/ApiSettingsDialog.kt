@@ -38,7 +38,7 @@ fun AboutCreditsDialog(onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    "Health Buddy v1.7.0 is an offline-first wellness companion with optional cloud & Google Sign-In auto-sync. Your meals, workouts, steps, skincare routine, supplements, and habits stay privately on your device (and in your own private account when signed in).",
+                    "Health Buddy v1.8.0 is an offline-first wellness companion with optional cloud & Google Sign-In auto-sync, expanded food & exercise libraries, AI Coach, and camera meal tracking. Your data stays privately on your device (and in your own account when signed in).",
                     fontSize = 12.sp,
                     lineHeight = 17.sp,
                     color = FitColors.textSecondary

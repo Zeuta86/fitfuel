@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Info
@@ -256,11 +257,13 @@ fun FitFuelDrawerContent(
     currentTab: AppTab,
     isWellnessHubOpen: Boolean,
     isAccountSyncOpen: Boolean,
+    isCoachOpen: Boolean,
     syncSubtitle: String,
     waterMlToday: Int,
     waterGoalMl: Int,
     onSelectTab: (AppTab) -> Unit,
     onOpenWellnessHub: () -> Unit,
+    onOpenCoach: () -> Unit,
     onOpenAccountSync: () -> Unit,
     onOpenThemePicker: () -> Unit,
     onOpenAboutCredits: () -> Unit,
@@ -320,7 +323,7 @@ fun FitFuelDrawerContent(
         )
 
         AppTab.entries.forEach { tab ->
-            val active = !isWellnessHubOpen && !isAccountSyncOpen && currentTab == tab
+            val active = !isWellnessHubOpen && !isAccountSyncOpen && !isCoachOpen && currentTab == tab
             DrawerNavItem(
                 icon = tab.icon,
                 label = tab.label,
@@ -349,6 +352,13 @@ fun FitFuelDrawerContent(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
         )
 
+        DrawerNavItem(
+            icon = Icons.Rounded.AutoAwesome,
+            label = "Health Buddy Coach",
+            subtitle = "AI + offline assistant & meal photo scan",
+            active = isCoachOpen,
+            onClick = onOpenCoach
+        )
         DrawerNavItem(
             icon = Icons.Rounded.WaterDrop,
             label = "Hydration & Meal Bowls",
@@ -380,7 +390,7 @@ fun FitFuelDrawerContent(
 
         Spacer(modifier = Modifier.weight(1f))
         Text(
-            text = "Health Buddy v1.7.0 · Offline + Cloud",
+            text = "Health Buddy v1.8.0 · Offline + Cloud",
             fontSize = 10.sp,
             color = FitColors.textMuted,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)

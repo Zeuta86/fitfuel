@@ -64,6 +64,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           USDA_FDC_API_KEY: ${{ secrets.USDA_FDC_API_KEY }}
           EXERCISEDB_BASE_URL: ${{ secrets.EXERCISEDB_BASE_URL }}
+          COACH_PROXY_URL: ${{ secrets.COACH_PROXY_URL }}
         run: gradle assembleRelease --stacktrace --no-daemon
 
       - name: Cleanup secrets
