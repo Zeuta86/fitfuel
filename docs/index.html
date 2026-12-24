@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="matcha">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -9,32 +9,138 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      --bg: #f6f4ee;
-      --surface: #fffdf9;
-      --elevated: #efeae0;
-      --border: #e1dacb;
-      --primary: #3b6b4f;
-      --primary-hover: #2f5740;
-      --primary-dim: #e6efe9;
-      --on-primary: #ffffff;
-      --text: #1f241f;
-      --text-2: #525952;
-      --muted: #70776f;
-      --tint-sage: #eaf1ec;
-      --tint-cool: #ebf1f5;
-      --tint-warm: #f6efe3;
-      --tint-rose: #f5ebe8;
-      --protein: #3b6d94;
-      --carbs: #a86c2f;
-      --fat: #a35249;
-      --radius: 24px;
-      --nav-h: 68px;
-      --shadow: 0 18px 48px rgba(31, 36, 31, 0.08);
+    /* Exact palettes mirrored from Health Buddy's Theme.kt */
+    :root, [data-theme="matcha"] {
+      --bg: #FAF6F0;
+      --surface: #FFFFFF;
+      --nav-bg: rgba(255, 255, 255, 0.88);
+      --elevated: #F2ECE2;
+      --border: #E5DDD0;
+      --primary: #456E52;
+      --primary-hover: #365941;
+      --primary-dim: #E2ECE4;
+      --on-primary: #FFFFFF;
+      --text: #231F1A;
+      --text-2: #6A6258;
+      --muted: #7C7368;
+      --tint-warm: #FAF0E1;
+      --tint-cool: #EBF1F6;
+      --tint-rose: #F8EBE7;
+      --tint-sage: #E7F0E9;
+      --protein: #3B6D94;
+      --carbs: #A86C2F;
+      --fat: #A35249;
+      --orb-1: rgba(69, 110, 82, 0.16);
+      --orb-2: rgba(168, 108, 47, 0.13);
+      --shadow: 0 22px 54px rgba(35, 31, 26, 0.09);
+      --phone-bezel: #1F1B17;
+    }
+    [data-theme="blush"] {
+      --bg: #FCF6F6;
+      --surface: #FFFFFF;
+      --nav-bg: rgba(255, 255, 255, 0.88);
+      --elevated: #F5EAEC;
+      --border: #EAD7DA;
+      --primary: #B34E6F;
+      --primary-hover: #963F5B;
+      --primary-dim: #F5E0E7;
+      --on-primary: #FFFFFF;
+      --text: #2B1D23;
+      --text-2: #755D66;
+      --muted: #846D76;
+      --tint-warm: #FBEEE5;
+      --tint-cool: #EEEAF6;
+      --tint-rose: #F9E6EC;
+      --tint-sage: #E6F1EE;
+      --protein: #5E5B9C;
+      --carbs: #B5733C;
+      --fat: #B34E6F;
+      --orb-1: rgba(179, 78, 111, 0.15);
+      --orb-2: rgba(181, 115, 60, 0.13);
+      --shadow: 0 22px 54px rgba(43, 29, 35, 0.10);
+      --phone-bezel: #271C21;
+    }
+    [data-theme="espresso"] {
+      --bg: #161210;
+      --surface: #211B18;
+      --nav-bg: rgba(33, 27, 24, 0.88);
+      --elevated: #2D2521;
+      --border: #3E342E;
+      --primary: #8CB996;
+      --primary-hover: #9FC9A9;
+      --primary-dim: #273429;
+      --on-primary: #121A14;
+      --text: #F7F1E7;
+      --text-2: #C2B5A5;
+      --muted: #A19384;
+      --tint-warm: #2E2419;
+      --tint-cool: #1D2630;
+      --tint-rose: #30211D;
+      --tint-sage: #1F2B22;
+      --protein: #7FB2D9;
+      --carbs: #E2A96B;
+      --fat: #DF8A7E;
+      --orb-1: rgba(140, 185, 150, 0.18);
+      --orb-2: rgba(226, 169, 107, 0.13);
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+      --phone-bezel: #0D0A09;
+    }
+    [data-theme="lime"] {
+      --bg: #0A0E14;
+      --surface: #141B26;
+      --nav-bg: rgba(20, 27, 38, 0.88);
+      --elevated: #1D2736;
+      --border: #283447;
+      --primary: #A3E635;
+      --primary-hover: #B4EE55;
+      --primary-dim: #24360E;
+      --on-primary: #0D1408;
+      --text: #F8FAFC;
+      --text-2: #94A3B8;
+      --muted: #7A8A9F;
+      --tint-warm: #262013;
+      --tint-cool: #132230;
+      --tint-rose: #29171E;
+      --tint-sage: #132620;
+      --protein: #38BDF8;
+      --carbs: #FBBF24;
+      --fat: #FB7185;
+      --orb-1: rgba(163, 230, 53, 0.16);
+      --orb-2: rgba(56, 189, 248, 0.14);
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+      --phone-bezel: #05070B;
+    }
+    [data-theme="ocean"] {
+      --bg: #07111C;
+      --surface: #0F1E2E;
+      --nav-bg: rgba(15, 30, 46, 0.88);
+      --elevated: #162A3E;
+      --border: #223C56;
+      --primary: #2DD4BF;
+      --primary-hover: #5EEAD4;
+      --primary-dim: #103537;
+      --on-primary: #061A1B;
+      --text: #F0F9FF;
+      --text-2: #93C5FD;
+      --muted: #6CA0D8;
+      --tint-warm: #1C1D35;
+      --tint-cool: #11263B;
+      --tint-rose: #29182D;
+      --tint-sage: #0E2B2E;
+      --protein: #60A5FA;
+      --carbs: #FCD34D;
+      --fat: #F472B6;
+      --orb-1: rgba(45, 212, 191, 0.18);
+      --orb-2: rgba(96, 165, 250, 0.15);
+      --shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+      --phone-bezel: #040A11;
     }
 
     * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; scroll-padding-top: calc(var(--nav-h) + 20px); }
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 90px;
+    }
     body {
       margin: 0;
       font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
@@ -42,35 +148,43 @@
       color: var(--text);
       line-height: 1.6;
       -webkit-font-smoothing: antialiased;
+      transition: background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease;
+      overflow-x: hidden;
     }
-
     h1, h2, h3, .serif {
       font-family: "DM Serif Display", Georgia, serif;
       font-weight: 400;
-      line-height: 1.15;
+      line-height: 1.13;
       margin: 0;
     }
-
     a { color: inherit; }
+    button { font: inherit; }
     .container { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
 
-    /* Skip link for keyboard accessibility */
+    /* Skip link */
     .skip-link {
-      position: fixed; left: 12px; top: -60px; z-index: 200;
+      position: fixed; left: 12px; top: -64px; z-index: 300;
       background: var(--primary); color: var(--on-primary);
-      padding: 10px 16px; border-radius: 999px; font-weight: 700; text-decoration: none;
+      padding: 10px 18px; border-radius: 999px; font-weight: 700; text-decoration: none;
       transition: top 0.2s ease;
     }
     .skip-link:focus { top: 12px; }
 
-    /* Sticky Editorial Navbar */
+    /* Sticky Editorial Navbar + Spring Sliding Underline + Scroll Progress */
     .navbar {
       position: sticky; top: 0; z-index: 100;
-      height: var(--nav-h);
-      background: rgba(255, 253, 249, 0.92);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      height: 68px;
+      background: var(--nav-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--border);
+      transition: background-color 0.4s ease, border-color 0.4s ease, box-shadow 0.3s ease;
+    }
+    .navbar.scrolled { box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06); }
+    .scroll-progress {
+      position: absolute; left: 0; bottom: -1px; height: 2px; width: 0%;
+      background: var(--primary);
+      transition: width 0.08s linear, background-color 0.4s ease;
     }
     .nav-inner {
       height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px;
@@ -80,94 +194,139 @@
       text-decoration: none; min-height: 48px; padding: 0 4px;
     }
     .brand-dot {
-      width: 10px; height: 10px; border-radius: 999px; background: var(--primary);
+      width: 10px; height: 10px; border-radius: 50%; background: var(--primary);
+      box-shadow: 0 0 0 0 var(--orb-1);
+      animation: pulseDot 3s ease-in-out infinite;
+      transition: background-color 0.4s ease;
     }
-    .brand-name { font-family: "DM Serif Display", Georgia, serif; font-size: 24px; color: var(--text); }
+    @keyframes pulseDot {
+      0%, 100% { box-shadow: 0 0 0 0 var(--orb-1); }
+      50% { box-shadow: 0 0 0 7px transparent; }
+    }
+    .brand-name { font-family: "DM Serif Display", Georgia, serif; font-size: 24px; }
 
+    .nav-links-wrap { position: relative; }
     .nav-links {
+      position: relative;
       display: flex; align-items: center; gap: 28px;
       list-style: none; margin: 0; padding: 0;
     }
     .nav-links a {
-      position: relative; display: inline-flex; align-items: center; min-height: 48px;
+      display: inline-flex; align-items: center; min-height: 48px;
       font-size: 14px; font-weight: 500; color: var(--text-2); text-decoration: none;
-      transition: color 0.2s ease;
+      transition: color 0.25s ease;
     }
     .nav-links a:hover, .nav-links a.active { color: var(--primary); font-weight: 700; }
-    .nav-links a::after {
-      content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+    .nav-slider {
+      position: absolute; bottom: 0; left: 0; height: 3px; width: 0;
       border-radius: 3px 3px 0 0; background: var(--primary);
-      transform: scaleX(0); transform-origin: center;
-      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.4s ease;
+      pointer-events: none;
     }
-    .nav-links a.active::after { transform: scaleX(1); }
 
     .nav-actions { display: flex; align-items: center; gap: 10px; }
     .cta-btn {
+      position: relative; overflow: hidden;
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
       min-height: 42px; padding: 0 18px; border-radius: 999px;
       background: var(--primary); color: var(--on-primary);
       font-size: 13px; font-weight: 700; text-decoration: none; border: none; cursor: pointer;
-      transition: background 0.2s ease, transform 0.15s ease;
+      transition: background-color 0.25s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
     }
-    .cta-btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
+    .cta-btn::before {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.22) 50%, transparent 70%);
+      transform: translateX(-120%); transition: transform 0.6s ease;
+    }
+    .cta-btn:hover { background: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 10px 24px var(--orb-1); }
+    .cta-btn:hover::before { transform: translateX(120%); }
+    .cta-btn:active { transform: translateY(0) scale(0.98); }
+
     .ghost-link {
       display: inline-flex; align-items: center; min-height: 42px; padding: 0 12px;
       font-size: 13px; font-weight: 600; color: var(--text-2); text-decoration: none;
-      border-radius: 999px; transition: background 0.2s ease, color 0.2s ease;
+      border-radius: 999px; transition: background-color 0.2s ease, color 0.2s ease;
     }
     .ghost-link:hover { background: var(--elevated); color: var(--text); }
 
     .menu-btn {
       display: none; align-items: center; gap: 6px; min-height: 48px; padding: 0 12px;
       background: transparent; border: 1px solid var(--border); border-radius: 12px;
-      font: inherit; font-size: 13px; font-weight: 700; color: var(--text); cursor: pointer;
+      font-size: 13px; font-weight: 700; color: var(--text); cursor: pointer;
     }
 
     /* Mobile Drawer */
     .drawer-backdrop {
       position: fixed; inset: 0; z-index: 150;
-      background: rgba(20, 24, 20, 0.42); opacity: 0; pointer-events: none;
-      transition: opacity 0.25s ease;
+      background: rgba(12, 14, 12, 0.45); opacity: 0; pointer-events: none;
+      backdrop-filter: blur(4px);
+      transition: opacity 0.26s ease;
     }
     .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
     .drawer {
       position: fixed; top: 0; right: 0; bottom: 0; z-index: 160; width: min(320px, 88vw);
       background: var(--surface); border-left: 1px solid var(--border);
       padding: 20px; display: flex; flex-direction: column; gap: 8px;
-      transform: translateX(100%); transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translateX(100%); transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .drawer.open { transform: translateX(0); }
     .drawer a {
       display: flex; align-items: center; min-height: 50px; padding: 0 14px;
-      border-radius: 14px; text-decoration: none; font-weight: 600; font-size: 15px;
-      color: var(--text);
+      border-radius: 14px; text-decoration: none; font-weight: 600; font-size: 15px; color: var(--text);
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
     .drawer a:hover, .drawer a.active { background: var(--primary-dim); color: var(--primary); }
 
-    /* Hero */
-    .hero {
-      position: relative; overflow: hidden;
-      padding: 64px 0 72px;
+    /* Hero + Floating Ambient Orbs */
+    .hero { position: relative; overflow: hidden; padding: 58px 0 78px; }
+    .orb {
+      position: absolute; border-radius: 50%; filter: blur(40px); pointer-events: none;
+      transition: background-color 0.55s ease;
     }
-    .hero-glow {
-      position: absolute; width: 420px; height: 420px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(59, 107, 79, 0.14), transparent 70%);
-      top: -120px; left: -120px; pointer-events: none;
+    .orb-1 {
+      width: 460px; height: 460px; background: var(--orb-1); top: -150px; left: -120px;
+      animation: driftA 14s ease-in-out infinite;
     }
+    .orb-2 {
+      width: 360px; height: 360px; background: var(--orb-2); top: 40px; right: -110px;
+      animation: driftB 17s ease-in-out infinite;
+    }
+    @keyframes driftA {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(36px, 28px) scale(1.06); }
+    }
+    @keyframes driftB {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-32px, 24px) scale(1.08); }
+    }
+
     .hero-grid {
-      position: relative; display: grid; grid-template-columns: 1.15fr 0.85fr;
+      position: relative; display: grid; grid-template-columns: 1.12fr 0.88fr;
       gap: 48px; align-items: center;
     }
+    .hero-enter {
+      opacity: 0; transform: translateY(20px);
+      animation: heroUp 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .hero-enter.d2 { animation-delay: 0.1s; }
+    .hero-enter.d3 { animation-delay: 0.2s; }
+    .hero-enter.d4 { animation-delay: 0.3s; }
+    .hero-enter.d5 { animation-delay: 0.4s; }
+    @keyframes heroUp { to { opacity: 1; transform: translateY(0); } }
+
     .eyebrow {
       display: inline-flex; align-items: center; gap: 8px;
       padding: 6px 14px; border-radius: 999px;
       background: var(--primary-dim); color: var(--primary);
       font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
-      margin-bottom: 18px;
+      margin-bottom: 18px; transition: background-color 0.4s ease, color 0.4s ease;
     }
-    .hero h1 { font-size: clamp(38px, 5vw, 58px); letter-spacing: -0.01em; margin-bottom: 18px; }
-    .hero-sub { font-size: 17px; color: var(--text-2); max-width: 540px; margin: 0 0 28px; }
+    .eyebrow::before {
+      content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--primary);
+    }
+    .hero h1 { font-size: clamp(38px, 5.2vw, 60px); letter-spacing: -0.015em; margin-bottom: 18px; }
+    .hero h1 em { font-style: italic; color: var(--primary); transition: color 0.4s ease; }
+    .hero-sub { font-size: 17px; color: var(--text-2); max-width: 530px; margin: 0 0 28px; }
     .hero-cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 24px; }
     .cta-lg { min-height: 52px; padding: 0 26px; font-size: 15px; }
     .sec-btn {
@@ -175,155 +334,279 @@
       min-height: 52px; padding: 0 22px; border-radius: 999px;
       background: var(--surface); border: 1px solid var(--border);
       font-size: 14px; font-weight: 700; text-decoration: none; color: var(--text);
-      transition: background 0.2s ease, border-color 0.2s ease;
+      transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
     }
-    .sec-btn:hover { background: var(--elevated); border-color: #cfc6b4; }
+    .sec-btn:hover { background: var(--elevated); transform: translateY(-1px); }
     .meta-strip {
       display: flex; flex-wrap: wrap; gap: 18px; font-size: 12px; color: var(--muted); font-weight: 600;
     }
 
-    /* Interactive Phone Mockup */
-    .phone-wrap { display: flex; justify-content: center; }
+    /* Quick Theme Pills right under hero meta */
+    .quick-themes { display: flex; align-items: center; gap: 8px; margin-top: 22px; flex-wrap: wrap; }
+    .quick-themes span { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-right: 4px; }
+    .t-dot {
+      width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border);
+      cursor: pointer; padding: 0; transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease;
+    }
+    .t-dot:hover { transform: scale(1.16); }
+    .t-dot.active { border-color: var(--text); transform: scale(1.14); box-shadow: 0 0 0 3px var(--primary-dim); }
+
+    /* Interactive 3D Floating Phone Mockup */
+    .phone-stage {
+      perspective: 1200px; display: flex; justify-content: center;
+      animation: heroUp 0.85s 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    .phone-float {
+      animation: phoneFloat 6s ease-in-out infinite;
+      transform-style: preserve-3d;
+    }
+    @keyframes phoneFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
     .phone {
-      width: 310px; border-radius: 38px; padding: 14px;
-      background: #1f241f; box-shadow: 0 28px 70px rgba(31, 36, 31, 0.22);
+      width: 316px; border-radius: 40px; padding: 13px;
+      background: var(--phone-bezel);
+      box-shadow: 0 34px 80px rgba(0, 0, 0, 0.24), inset 0 0 0 1px rgba(255,255,255,0.1);
+      transition: transform 0.16s ease-out, background-color 0.45s ease;
+      will-change: transform;
     }
     .phone-screen {
-      background: var(--bg); border-radius: 28px; overflow: hidden;
-      min-height: 540px; display: flex; flex-direction: column;
+      background: var(--bg); border-radius: 29px; overflow: hidden;
+      min-height: 556px; display: flex; flex-direction: column;
+      transition: background-color 0.45s ease;
     }
     .phone-nav {
       background: var(--surface); padding: 12px 14px 0; border-bottom: 1px solid var(--border);
+      transition: background-color 0.45s ease, border-color 0.45s ease;
     }
-    .phone-nav-top {
-      display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
-    }
+    .phone-nav-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
     .phone-logo { font-family: "DM Serif Display", Georgia, serif; font-size: 17px; display: flex; align-items: center; gap: 6px; }
     .phone-logo i { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); display: inline-block; }
-    .phone-pill { background: var(--primary); color: #fff; font-size: 10px; font-weight: 700; padding: 5px 10px; border-radius: 999px; }
-    .phone-tabs { display: flex; gap: 4px; }
-    .phone-tabs button {
-      flex: 1; background: none; border: none; padding: 8px 2px 10px; font: inherit;
-      font-size: 10px; font-weight: 600; color: var(--muted); cursor: pointer;
-      border-bottom: 2.5px solid transparent; transition: all 0.2s ease;
+    .phone-pill {
+      background: var(--primary); color: var(--on-primary);
+      font-size: 10px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+      transition: background-color 0.4s ease, transform 0.2s ease;
     }
-    .phone-tabs button.active { color: var(--primary); font-weight: 800; border-bottom-color: var(--primary); }
-    .phone-body { padding: 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .phone-tabs { position: relative; display: flex; }
+    .phone-tabs button {
+      flex: 1; background: none; border: none; padding: 8px 2px 11px;
+      font-size: 10px; font-weight: 600; color: var(--muted); cursor: pointer;
+      transition: color 0.22s ease;
+    }
+    .phone-tabs button.active { color: var(--primary); font-weight: 800; }
+    .phone-slider {
+      position: absolute; bottom: 0; left: 0; height: 2.5px; width: 25%;
+      border-radius: 3px 3px 0 0; background: var(--primary);
+      transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.4s ease;
+    }
+    .phone-body {
+      padding: 13px; display: flex; flex-direction: column; gap: 10px; flex: 1;
+      transition: opacity 0.18s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .phone-body.swap { opacity: 0; transform: translateX(10px); }
+
     .mini-card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 12px;
+      transition: background-color 0.4s ease, border-color 0.4s ease;
     }
-    .mini-card.sage { background: var(--tint-sage); border-color: rgba(59, 107, 79, 0.22); }
-    .mini-card.warm { background: var(--tint-warm); border-color: rgba(168, 108, 47, 0.22); }
-    .mini-card.cool { background: var(--tint-cool); border-color: rgba(59, 109, 148, 0.22); }
+    .mini-card.sage { background: var(--tint-sage); border-color: color-mix(in srgb, var(--primary) 24%, transparent); }
+    .mini-card.warm { background: var(--tint-warm); border-color: color-mix(in srgb, var(--carbs) 24%, transparent); }
+    .mini-card.cool { background: var(--tint-cool); border-color: color-mix(in srgb, var(--protein) 24%, transparent); }
     .mini-title { font-family: "DM Serif Display", Georgia, serif; font-size: 19px; margin-bottom: 2px; }
     .mini-kicker { font-size: 9px; font-weight: 800; letter-spacing: 0.09em; color: var(--primary); text-transform: uppercase; }
     .bar { height: 6px; border-radius: 99px; background: var(--elevated); overflow: hidden; margin-top: 4px; }
-    .bar > span { display: block; height: 100%; border-radius: 99px; }
+    .bar > span { display: block; height: 100%; border-radius: 99px; transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+
+    .ring-row { display: flex; align-items: center; gap: 12px; }
+    .ring-svg { width: 78px; height: 78px; flex-shrink: 0; transform: rotate(-90deg); }
+    .ring-track { fill: none; stroke: var(--elevated); stroke-width: 8; }
+    .ring-fill {
+      fill: none; stroke: var(--primary); stroke-width: 8; stroke-linecap: round;
+      stroke-dasharray: 201; stroke-dashoffset: 201;
+      transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s ease;
+    }
+
+    .water-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--protein);
+      border-radius: 999px; font-size: 10px; font-weight: 800; padding: 5px 10px; cursor: pointer;
+      transition: transform 0.16s ease, background-color 0.2s ease;
+    }
+    .water-btn:hover { background: var(--elevated); transform: scale(1.05); }
+    .water-btn:active { transform: scale(0.95); }
+
     .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
-    .cal-dot { aspect-ratio: 1; border-radius: 6px; background: var(--elevated); display: grid; place-items: center; font-size: 9px; font-weight: 700; color: var(--text-2); }
-    .cal-dot.on { background: var(--primary); color: #fff; }
-    .cal-dot.chk { background: rgba(59, 107, 79, 0.65); color: #fff; }
-    .check-row { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; padding: 6px 0; }
-    .check-circle { width: 18px; height: 18px; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; font-size: 10px; flex-shrink: 0; }
+    .cal-dot {
+      aspect-ratio: 1; border-radius: 7px; border: none; background: var(--elevated);
+      display: grid; place-items: center; font-size: 9px; font-weight: 700; color: var(--text-2);
+      cursor: pointer; transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.22s ease, color 0.2s ease;
+    }
+    .cal-dot:hover { transform: scale(1.1); }
+    .cal-dot.on { background: var(--primary); color: var(--on-primary); }
+    .cal-dot.chk { background: color-mix(in srgb, var(--primary) 68%, transparent); color: var(--on-primary); }
+
+    .check-row {
+      display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600;
+      padding: 6px 4px; width: 100%; background: none; border: none; text-align: left;
+      color: var(--text); cursor: pointer; border-radius: 10px;
+      transition: background-color 0.18s ease;
+    }
+    .check-row:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+    .check-circle {
+      width: 20px; height: 20px; border-radius: 50%; background: var(--primary); color: var(--on-primary);
+      display: grid; place-items: center; font-size: 11px; flex-shrink: 0;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.22s ease;
+    }
     .check-circle.empty { background: var(--elevated); border: 1.5px solid var(--border); color: transparent; }
+    .check-row.done .check-text { text-decoration: line-through; color: var(--muted); }
+
+    .mood-chip {
+      font-size: 10px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+      background: var(--elevated); color: var(--text-2); border: 1px solid transparent; cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .mood-chip.active { background: var(--primary-dim); color: var(--primary); border-color: color-mix(in srgb, var(--primary) 30%, transparent); }
+    .phone-hint { text-align: center; font-size: 11px; color: var(--muted); margin-top: 12px; font-weight: 600; }
 
     /* Sections */
-    section { padding: 72px 0; }
-    .section-head { max-width: 640px; margin-bottom: 36px; }
-    .section-head .kicker { font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: var(--primary); text-transform: uppercase; margin-bottom: 8px; display: block; }
-    .section-head h2 { font-size: clamp(30px, 4vw, 42px); margin-bottom: 10px; }
+    section { padding: 76px 0; }
+    .section-head { max-width: 650px; margin-bottom: 36px; }
+    .kicker {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.1em; color: var(--primary);
+      text-transform: uppercase; margin-bottom: 8px; display: block;
+    }
+    .section-head h2 { font-size: clamp(30px, 4vw, 44px); margin-bottom: 10px; }
     .section-head p { color: var(--text-2); margin: 0; font-size: 16px; }
 
-    .bento {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
-    }
+    /* Spotlight Bento Cards */
+    .bento { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
     .card {
+      position: relative; overflow: hidden;
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 24px;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      border-radius: 26px; padding: 26px;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, background-color 0.45s ease, border-color 0.45s ease;
     }
-    .card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
-    .card.sage { background: var(--tint-sage); border-color: rgba(59, 107, 79, 0.22); }
-    .card.cool { background: var(--tint-cool); border-color: rgba(59, 109, 148, 0.22); }
-    .card.warm { background: var(--tint-warm); border-color: rgba(168, 108, 47, 0.22); }
-    .card.rose { background: var(--tint-rose); border-color: rgba(163, 82, 73, 0.22); }
+    .card::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), var(--orb-1), transparent 70%);
+      opacity: 0; transition: opacity 0.35s ease;
+    }
+    .card:hover { transform: translateY(-5px); box-shadow: var(--shadow); }
+    .card:hover::after { opacity: 0.7; }
+    .card > * { position: relative; z-index: 1; }
+    .card.sage { background: var(--tint-sage); border-color: color-mix(in srgb, var(--primary) 22%, transparent); }
+    .card.cool { background: var(--tint-cool); border-color: color-mix(in srgb, var(--protein) 22%, transparent); }
+    .card.warm { background: var(--tint-warm); border-color: color-mix(in srgb, var(--carbs) 22%, transparent); }
+    .card.rose { background: var(--tint-rose); border-color: color-mix(in srgb, var(--fat) 22%, transparent); }
     .icon-badge {
-      width: 44px; height: 44px; border-radius: 14px; background: var(--surface);
-      border: 1px solid var(--border); display: grid; place-items: center; font-size: 20px; margin-bottom: 14px;
+      width: 46px; height: 46px; border-radius: 15px; background: var(--surface);
+      border: 1px solid var(--border); display: grid; place-items: center; font-size: 21px; margin-bottom: 14px;
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
+    .card:hover .icon-badge { transform: rotate(-6deg) scale(1.08); }
     .card h3 { font-size: 23px; margin-bottom: 8px; }
     .card p { color: var(--text-2); font-size: 14px; margin: 0; }
+
+    /* Stats Ribbon */
+    .stats-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+      margin-top: 26px;
+    }
+    .stat-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 22px;
+      padding: 20px; text-align: center;
+      transition: background-color 0.4s ease, border-color 0.4s ease;
+    }
+    .stat-num { font-family: "DM Serif Display", Georgia, serif; font-size: 34px; color: var(--primary); line-height: 1.1; }
+    .stat-lbl { font-size: 12px; color: var(--text-2); font-weight: 600; margin-top: 4px; }
 
     /* Sync Band */
     .sync-band {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 32px; padding: 38px;
-      display: grid; grid-template-columns: 1fr 1fr; gap: 36px; align-items: center;
+      border-radius: 32px; padding: 40px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 38px; align-items: center;
+      transition: background-color 0.45s ease, border-color 0.45s ease;
     }
     .step-list { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
     .step-list li {
       display: flex; gap: 14px; align-items: flex-start;
-      background: var(--bg); padding: 14px 16px; border-radius: 18px; border: 1px solid var(--border);
+      background: var(--bg); padding: 15px 16px; border-radius: 18px; border: 1px solid var(--border);
+      transition: transform 0.25s ease, border-color 0.25s ease, background-color 0.4s ease;
     }
+    .step-list li:hover { transform: translateX(6px); border-color: color-mix(in srgb, var(--primary) 40%, transparent); }
     .step-num {
-      width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: #fff;
+      width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: var(--on-primary);
       font-weight: 800; font-size: 13px; display: grid; place-items: center; flex-shrink: 0;
     }
 
-    /* Themes Preview */
+    /* Interactive Theme Cards */
     .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 24px; }
     .swatch {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 14px;
-      display: flex; flex-direction: column; gap: 8px;
+      background: var(--surface); border: 1.5px solid var(--border); border-radius: 20px; padding: 16px;
+      display: flex; flex-direction: column; gap: 8px; text-align: left; color: var(--text); cursor: pointer;
+      transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.4s ease;
     }
+    .swatch:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+    .swatch.active { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-dim); }
     .swatch-dots { display: flex; gap: 6px; }
-    .swatch-dots span { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.08); }
+    .swatch-dots span { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(128,128,128,0.22); }
     .swatch strong { font-size: 13px; }
     .swatch small { font-size: 11px; color: var(--muted); }
 
-    /* Tech & Credits */
     .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
     .pill-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
     .tech-pill {
       font-size: 12px; font-weight: 600; padding: 7px 13px; border-radius: 999px;
       background: var(--elevated); color: var(--text);
+      transition: background-color 0.4s ease, transform 0.2s ease;
     }
+    .tech-pill:hover { transform: translateY(-2px); }
 
     /* Bottom CTA */
     .cta-box {
+      position: relative; overflow: hidden;
       text-align: center; background: var(--tint-sage);
-      border: 1px solid rgba(59, 107, 79, 0.24); border-radius: 32px; padding: 52px 24px;
+      border: 1px solid color-mix(in srgb, var(--primary) 26%, transparent);
+      border-radius: 34px; padding: 56px 24px;
+      transition: background-color 0.45s ease, border-color 0.45s ease;
     }
-    .cta-box h2 { font-size: clamp(30px, 4vw, 44px); margin-bottom: 12px; }
-    .cta-box p { max-width: 520px; margin: 0 auto 24px; color: var(--text-2); }
+    .cta-box h2 { font-size: clamp(30px, 4vw, 46px); margin-bottom: 12px; }
+    .cta-box p { max-width: 520px; margin: 0 auto 26px; color: var(--text-2); }
 
     footer {
-      border-top: 1px solid var(--border); padding: 28px 0 40px;
+      border-top: 1px solid var(--border); padding: 28px 0 42px;
       font-size: 13px; color: var(--muted);
     }
     .footer-inner { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
 
+    /* Staggered scroll reveals */
+    .reveal {
+      opacity: 0; transform: translateY(22px) scale(0.985);
+      transition: opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1), transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+      transition-delay: var(--delay, 0ms);
+    }
+    .reveal.in { opacity: 1; transform: translateY(0) scale(1); }
+
     /* Responsive */
-    @media (max-width: 920px) {
+    @media (max-width: 960px) {
       .hero-grid, .sync-band, .two-col { grid-template-columns: 1fr; }
       .bento { grid-template-columns: repeat(2, 1fr); }
-      .swatches { grid-template-columns: repeat(2, 1fr); }
+      .swatches { grid-template-columns: repeat(3, 1fr); }
+      .stats-strip { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 680px) {
-      .nav-links, .nav-actions .ghost-link { display: none; }
+      .nav-links-wrap, .nav-actions .ghost-link { display: none; }
       .menu-btn { display: inline-flex; }
       .bento { grid-template-columns: 1fr; }
-      .hero { padding: 36px 0 48px; }
-      section { padding: 52px 0; }
+      .swatches { grid-template-columns: repeat(2, 1fr); }
+      .hero { padding: 34px 0 48px; }
+      section { padding: 54px 0; }
       .sync-band { padding: 24px; }
-      .swatches { grid-template-columns: 1fr 1fr; }
     }
 
-    /* Reveal animation */
-    .reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.55s ease, transform 0.55s ease; }
-    .reveal.in { opacity: 1; transform: translateY(0); }
     @media (prefers-reduced-motion: reduce) {
-      .reveal { opacity: 1; transform: none; transition: none; }
+      *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
+      .reveal, .hero-enter { opacity: 1 !important; transform: none !important; }
       html { scroll-behavior: auto; }
     }
   </style>
@@ -331,20 +614,21 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <header class="navbar">
+  <header class="navbar" id="navbar">
     <div class="container nav-inner">
       <a href="#top" class="brand" aria-label="Health Buddy home">
         <span class="brand-dot" aria-hidden="true"></span>
         <span class="brand-name">Health Buddy</span>
       </a>
 
-      <nav aria-label="Primary navigation">
+      <nav class="nav-links-wrap" aria-label="Primary navigation">
         <ul class="nav-links" id="navLinks">
           <li><a href="#features" class="active">Features</a></li>
           <li><a href="#sync">Offline + Cloud</a></li>
           <li><a href="#themes">Themes</a></li>
           <li><a href="#credits">Open Data</a></li>
         </ul>
+        <span class="nav-slider" id="navSlider" aria-hidden="true"></span>
       </nav>
 
       <div class="nav-actions">
@@ -355,13 +639,14 @@
         </button>
       </div>
     </div>
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
   </header>
 
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <aside class="drawer" id="mobileDrawer" aria-label="Mobile menu">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
       <span class="brand-name">Health Buddy</span>
-      <button id="drawerClose" type="button" style="min-width:48px;min-height:48px;border:none;background:var(--elevated);border-radius:12px;font-size:18px;cursor:pointer;" aria-label="Close menu">✕</button>
+      <button id="drawerClose" type="button" style="min-width:48px;min-height:48px;border:none;background:var(--elevated);color:var(--text);border-radius:12px;font-size:18px;cursor:pointer;" aria-label="Close menu">✕</button>
     </div>
     <a href="#features">Features</a>
     <a href="#sync">Offline + Cloud</a>
@@ -375,17 +660,19 @@
 
   <main id="main">
     <section class="hero" id="top">
-      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="orb orb-1" aria-hidden="true"></div>
+      <div class="orb orb-2" aria-hidden="true"></div>
+
       <div class="container hero-grid">
         <div>
-          <span class="eyebrow">Android · Free · Offline-First</span>
-          <h1>Your calm daily space for meals, gym, skin &amp; habits.</h1>
-          <p class="hero-sub">
+          <span class="eyebrow hero-enter">Android · Free · Offline-First</span>
+          <h1 class="hero-enter d2">Your calm daily space for <em>meals, gym, skin</em> &amp; habits.</h1>
+          <p class="hero-sub hero-enter d3">
             <strong>Health Buddy</strong> brings calorie &amp; Indian meal tracking, gym session streaks,
             simple AM/PM skincare checklists, supplement guides, and Health Connect steps into one
-            fast, <strong>3.3 MB</strong> Kotlin &amp; Compose app — with automatic Google Sign-In cloud sync.
+            fast, <strong>3.3 MB</strong> Kotlin &amp; Compose app — with live Google Sign-In cloud sync.
           </p>
-          <div class="hero-cta-row">
+          <div class="hero-cta-row hero-enter d4">
             <a class="cta-btn cta-lg" href="https://github.com/Zeuta86/health-buddy/releases/latest/download/HealthBuddy-v1.7.0.apk">
               ⬇ Download v1.7.0 APK
             </a>
@@ -393,30 +680,44 @@
               View Source on GitHub
             </a>
           </div>
-          <div class="meta-strip">
+          <div class="meta-strip hero-enter d5">
             <span>✓ Android 8.0+ (API 26–35)</span>
             <span>✓ 100% Free &amp; Ad-Free</span>
-            <span>✓ Works Offline + Cloud Auto-Sync</span>
+            <span>✓ Offline + Cloud Auto-Sync</span>
+          </div>
+          <div class="quick-themes hero-enter d5" aria-label="Try a live theme">
+            <span>Try theme:</span>
+            <button class="t-dot active" data-set-theme="matcha" title="Matcha Cream" aria-label="Matcha Cream theme" style="background:linear-gradient(135deg,#FAF6F0 50%,#456E52 50%);"></button>
+            <button class="t-dot" data-set-theme="blush" title="Blush Berry" aria-label="Blush Berry theme" style="background:linear-gradient(135deg,#FCF6F6 50%,#B34E6F 50%);"></button>
+            <button class="t-dot" data-set-theme="espresso" title="Espresso Sage" aria-label="Espresso Sage theme" style="background:linear-gradient(135deg,#161210 50%,#8CB996 50%);"></button>
+            <button class="t-dot" data-set-theme="lime" title="Electric Lime" aria-label="Electric Lime theme" style="background:linear-gradient(135deg,#0A0E14 50%,#A3E635 50%);"></button>
+            <button class="t-dot" data-set-theme="ocean" title="Ocean Mint" aria-label="Ocean Mint theme" style="background:linear-gradient(135deg,#07111C 50%,#2DD4BF 50%);"></button>
           </div>
         </div>
 
-        <div class="phone-wrap">
-          <div class="phone" aria-label="Interactive preview of Health Buddy app screens">
-            <div class="phone-screen">
-              <div class="phone-nav">
-                <div class="phone-nav-top">
-                  <span class="phone-logo"><i></i> Health Buddy</span>
-                  <span class="phone-pill" id="phoneCta">+ Meal</span>
-                </div>
-                <div class="phone-tabs" role="tablist">
-                  <button class="active" data-tab="today" role="tab" aria-selected="true">Today</button>
-                  <button data-tab="train" role="tab" aria-selected="false">Train</button>
-                  <button data-tab="skin" role="tab" aria-selected="false">Skin</button>
-                  <button data-tab="supps" role="tab" aria-selected="false">Supps</button>
+        <div class="phone-stage">
+          <div>
+            <div class="phone-float">
+              <div class="phone" id="phoneFrame" aria-label="Interactive Health Buddy preview">
+                <div class="phone-screen">
+                  <div class="phone-nav">
+                    <div class="phone-nav-top">
+                      <span class="phone-logo"><i></i> Health Buddy</span>
+                      <span class="phone-pill" id="phoneCta">+ Meal</span>
+                    </div>
+                    <div class="phone-tabs" role="tablist">
+                      <button class="active" data-tab="today" data-idx="0" role="tab" aria-selected="true">Today</button>
+                      <button data-tab="train" data-idx="1" role="tab" aria-selected="false">Train</button>
+                      <button data-tab="skin" data-idx="2" role="tab" aria-selected="false">Skin</button>
+                      <button data-tab="supps" data-idx="3" role="tab" aria-selected="false">Supps</button>
+                      <span class="phone-slider" id="phoneSlider" aria-hidden="true"></span>
+                    </div>
+                  </div>
+                  <div class="phone-body" id="phoneBody"></div>
                 </div>
               </div>
-              <div class="phone-body" id="phoneBody"></div>
             </div>
+            <div class="phone-hint">Interactive demo — tap tabs, checkboxes &amp; gym days!</div>
           </div>
         </div>
       </div>
@@ -431,41 +732,55 @@
         </div>
 
         <div class="bento">
-          <article class="card sage reveal">
+          <article class="card sage reveal" style="--delay:0ms;">
             <div class="icon-badge">🥗</div>
             <h3>Nutrition &amp; Indian Meals</h3>
             <p>Track calories &amp; macros with per-katori homemade Indian dishes, 10 one-tap meal bowls, USDA FoodData Central, and a real camera barcode scanner (Open Food Facts).</p>
           </article>
-
-          <article class="card cool reveal">
+          <article class="card cool reveal" style="--delay:70ms;">
             <div class="icon-badge">🏋️</div>
             <h3>Workouts &amp; Gym Sessions</h3>
             <p>Log sets, reps, weight (kg), PRs, and rest timers — plus a dedicated <strong>Sessions</strong> tab with 1-tap gym check-in, streaks, and a monthly calendar heatmap.</p>
           </article>
-
-          <article class="card warm reveal">
+          <article class="card warm reveal" style="--delay:140ms;">
             <div class="icon-badge">✨</div>
             <h3>Simple Skincare Checklist</h3>
             <p>Check off AM &amp; PM steps with progress bars, 1-tap starter templates, quick-add active chips, skin mood check-ins, barcode scanning, and plain-English clash warnings.</p>
           </article>
-
-          <article class="card rose reveal">
+          <article class="card rose reveal" style="--delay:40ms;">
             <div class="icon-badge">💊</div>
             <h3>Supplements &amp; NIH Guides</h3>
             <p>Daily morning/meal/night checklist with 8 built-in offline reference guides and live NIH ODS fact sheet lookup — always with non-diagnostic medical notices.</p>
           </article>
-
-          <article class="card reveal">
+          <article class="card reveal" style="--delay:110ms;">
             <div class="icon-badge">🚶</div>
             <h3>Google Fit &amp; Step Sync</h3>
             <p>Connects directly via Android Health Connect to pull deduplicated daily steps alongside hardware pedometer fallback, distance, and burn estimates.</p>
           </article>
-
-          <article class="card sage reveal">
+          <article class="card sage reveal" style="--delay:180ms;">
             <div class="icon-badge">💧</div>
             <h3>Water, Sleep &amp; Wellness Score</h3>
             <p>Track hydration (-250 / +250 / +500 ml), last night's sleep hours, and a live Daily Wellness Score — reachable straight from the sticky Menu drawer.</p>
           </article>
+        </div>
+
+        <div class="stats-strip">
+          <div class="stat-box reveal" style="--delay:0ms;">
+            <div class="stat-num" data-count="3.3" data-suffix=" MB" data-decimals="1">0</div>
+            <div class="stat-lbl">R8-optimized APK</div>
+          </div>
+          <div class="stat-box reveal" style="--delay:70ms;">
+            <div class="stat-num" data-count="10" data-suffix="+">0</div>
+            <div class="stat-lbl">1-tap Indian meal bowls</div>
+          </div>
+          <div class="stat-box reveal" style="--delay:140ms;">
+            <div class="stat-num" data-count="5">0</div>
+            <div class="stat-lbl">Live editorial palettes</div>
+          </div>
+          <div class="stat-box reveal" style="--delay:210ms;">
+            <div class="stat-num" data-count="0" data-prefix="₹">0</div>
+            <div class="stat-lbl">Forever free · No ads</div>
+          </div>
         </div>
       </div>
     </section>
@@ -474,7 +789,7 @@
       <div class="container">
         <div class="sync-band reveal">
           <div>
-            <span class="kicker" style="font-size:11px;font-weight:800;letter-spacing:0.1em;color:var(--primary);text-transform:uppercase;">Hybrid Architecture</span>
+            <span class="kicker">Hybrid Architecture</span>
             <h2 style="font-size:clamp(28px,3.8vw,40px);margin:8px 0 12px;">Works offline. Syncs automatically when you're online.</h2>
             <p style="color:var(--text-2);margin:0 0 18px;">
               Whether you're in a zero-signal gym basement or switching phones, every record is protected with both local SQLite storage and private Firebase cloud sync.
@@ -482,7 +797,7 @@
             <div class="pill-wrap">
               <span class="tech-pill">1-Tap Google Sign-In</span>
               <span class="tech-pill">Email / Password</span>
-              <span class="tech-pill">Offline JSON Export / Import</span>
+              <span class="tech-pill">Offline JSON Backup</span>
             </div>
           </div>
 
@@ -516,37 +831,37 @@
     <section id="themes">
       <div class="container">
         <div class="section-head reveal">
-          <span class="kicker">Visual craft</span>
+          <span class="kicker">Interactive Preview</span>
           <h2>Five calm editorial palettes.</h2>
-          <p>Switch themes anytime inside the app, paired with DM Serif Display headings and Plus Jakarta Sans readability.</p>
+          <p>Click any palette below to transform this entire website — paired with DM Serif Display headings and Plus Jakarta Sans readability.</p>
         </div>
 
         <div class="swatches reveal">
-          <div class="swatch">
-            <div class="swatch-dots"><span style="background:#f6f4ee"></span><span style="background:#3b6b4f"></span><span style="background:#a86c2f"></span></div>
+          <button class="swatch active" data-set-theme="matcha" type="button">
+            <div class="swatch-dots"><span style="background:#FAF6F0"></span><span style="background:#456E52"></span><span style="background:#A86C2F"></span></div>
             <strong>Matcha Cream</strong>
             <small>Warm light default</small>
-          </div>
-          <div class="swatch">
-            <div class="swatch-dots"><span style="background:#faf3f4"></span><span style="background:#9d4563"></span><span style="background:#4b7b8f"></span></div>
+          </button>
+          <button class="swatch" data-set-theme="blush" type="button">
+            <div class="swatch-dots"><span style="background:#FCF6F6"></span><span style="background:#B34E6F"></span><span style="background:#5E5B9C"></span></div>
             <strong>Blush Berry</strong>
             <small>Soft rose editorial</small>
-          </div>
-          <div class="swatch">
-            <div class="swatch-dots"><span style="background:#1c1a17"></span><span style="background:#8cb38f"></span><span style="background:#d99a5b"></span></div>
+          </button>
+          <button class="swatch" data-set-theme="espresso" type="button">
+            <div class="swatch-dots"><span style="background:#161210"></span><span style="background:#8CB996"></span><span style="background:#E2A96B"></span></div>
             <strong>Espresso Sage</strong>
             <small>Cozy dark studio</small>
-          </div>
-          <div class="swatch">
-            <div class="swatch-dots"><span style="background:#121512"></span><span style="background:#a3e635"></span><span style="background:#38bdf8"></span></div>
+          </button>
+          <button class="swatch" data-set-theme="lime" type="button">
+            <div class="swatch-dots"><span style="background:#0A0E14"></span><span style="background:#A3E635"></span><span style="background:#38BDF8"></span></div>
             <strong>Electric Lime</strong>
             <small>High-contrast dark</small>
-          </div>
-          <div class="swatch">
-            <div class="swatch-dots"><span style="background:#f0f7f5"></span><span style="background:#1e7a6d"></span><span style="background:#4e73a8"></span></div>
+          </button>
+          <button class="swatch" data-set-theme="ocean" type="button">
+            <div class="swatch-dots"><span style="background:#07111C"></span><span style="background:#2DD4BF"></span><span style="background:#60A5FA"></span></div>
             <strong>Ocean Mint</strong>
-            <small>Fresh coastal light</small>
-          </div>
+            <small>Fresh coastal dark</small>
+          </button>
         </div>
       </div>
     </section>
@@ -570,7 +885,7 @@
             </div>
           </div>
 
-          <div class="card reveal">
+          <div class="card reveal" style="--delay:80ms;">
             <h3>Open Data Credits</h3>
             <p style="margin-bottom:8px;">All nutrition, exercise, skincare, and supplement references come from free open or public sources.</p>
             <div class="pill-wrap">
@@ -614,7 +929,22 @@
   </footer>
 
   <script>
-    // Mobile drawer toggle
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // 1. Live 5-Theme Webpage Switcher (exact Theme.kt hex colors!)
+    function setTheme(name) {
+      document.documentElement.setAttribute("data-theme", name);
+      document.querySelectorAll("[data-set-theme]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.setTheme === name);
+      });
+    }
+    document.querySelectorAll("[data-set-theme]").forEach(btn => {
+      btn.addEventListener("click", () => setTheme(btn.dataset.setTheme));
+    });
+
+    // 2. Sticky Navbar: Mobile Drawer + Spring Sliding Underline + Scroll Progress
+    const navbar = document.getElementById("navbar");
+    const scrollProgress = document.getElementById("scrollProgress");
     const menuToggle = document.getElementById("menuToggle");
     const drawer = document.getElementById("mobileDrawer");
     const backdrop = document.getElementById("drawerBackdrop");
@@ -630,127 +960,285 @@
     drawer.querySelectorAll("a").forEach(a => a.addEventListener("click", () => setDrawer(false)));
     document.addEventListener("keydown", e => { if (e.key === "Escape") setDrawer(false); });
 
-    // Scroll-spy active link in sticky navbar
-    const sections = ["features", "sync", "themes", "credits"].map(id => document.getElementById(id));
+    const navSlider = document.getElementById("navSlider");
     const navAnchors = Array.from(document.querySelectorAll("#navLinks a"));
+    function moveNavSlider(anchor) {
+      if (!anchor || !navSlider) return;
+      navAnchors.forEach(a => a.classList.toggle("active", a === anchor));
+      navSlider.style.width = anchor.offsetWidth + "px";
+      navSlider.style.transform = `translateX(${anchor.offsetLeft}px)`;
+    }
+    navAnchors.forEach(a => a.addEventListener("click", () => moveNavSlider(a)));
+    window.addEventListener("resize", () => {
+      moveNavSlider(document.querySelector("#navLinks a.active") || navAnchors[0]);
+    });
+    requestAnimationFrame(() => moveNavSlider(navAnchors[0]));
+
+    window.addEventListener("scroll", () => {
+      const y = window.scrollY;
+      navbar.classList.toggle("scrolled", y > 10);
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      scrollProgress.style.width = (max > 0 ? Math.min(100, (y / max) * 100) : 0) + "%";
+    }, { passive: true });
+
+    const sections = ["features", "sync", "themes", "credits"].map(id => document.getElementById(id));
     const spy = new IntersectionObserver(entries => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
-          navAnchors.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + entry.target.id));
+          const match = navAnchors.find(a => a.getAttribute("href") === "#" + entry.target.id);
+          if (match) moveNavSlider(match);
         }
       });
     }, { rootMargin: "-35% 0px -55% 0px" });
     sections.forEach(s => s && spy.observe(s));
 
-    // Gentle reveal on scroll
+    // 3. Staggered Scroll Reveals + Count-Up Numbers
+    function animateCount(el) {
+      const target = parseFloat(el.dataset.count);
+      const decimals = parseInt(el.dataset.decimals || "0", 10);
+      const prefix = el.dataset.prefix || "";
+      const suffix = el.dataset.suffix || "";
+      if (reducedMotion || target === 0) {
+        el.textContent = prefix + target.toFixed(decimals) + suffix;
+        return;
+      }
+      const start = performance.now();
+      const dur = 1100;
+      const tick = (now) => {
+        const p = Math.min(1, (now - start) / dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = prefix + (target * eased).toFixed(decimals) + suffix;
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+
     const rev = new IntersectionObserver(entries => {
-      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); rev.unobserve(e.target); } });
-    }, { threshold: 0.12 });
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add("in");
+          e.target.querySelectorAll("[data-count]").forEach(animateCount);
+          rev.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.14 });
     document.querySelectorAll(".reveal").forEach(el => rev.observe(el));
 
-    // Interactive Phone Preview Switcher
-    const phoneViews = {
-      today: {
-        cta: "+ Meal",
-        html: `
-          <div class="mini-card sage">
-            <div class="mini-kicker">Daily Target</div>
-            <div class="mini-title">1,480 / 2,200 kcal</div>
-            <div style="font-size:10px;color:var(--text-2);margin-top:6px;">Protein · 98 / 150g</div>
-            <div class="bar"><span style="width:65%;background:var(--protein)"></span></div>
-            <div style="font-size:10px;color:var(--text-2);margin-top:6px;">Carbs · 164 / 230g</div>
-            <div class="bar"><span style="width:71%;background:var(--carbs)"></span></div>
-            <div style="font-size:10px;color:var(--text-2);margin-top:6px;">Fat · 44 / 70g</div>
-            <div class="bar"><span style="width:62%;background:var(--fat)"></span></div>
-          </div>
-          <div class="mini-card cool">
-            <div class="mini-kicker">Water &amp; Steps</div>
-            <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:2px;">
-              <strong style="font-size:18px;">7,420</strong>
-              <span style="font-size:10px;color:var(--protein);font-weight:700;">1,750 / 2,500 ml</span>
-            </div>
-            <div style="font-size:10px;color:var(--text-2);">Synced via Health Connect</div>
-          </div>
-          <div class="mini-card">
-            <div class="mini-kicker">Today's Plate</div>
-            <div style="font-size:12px;font-weight:700;margin-top:4px;">Dal Tadka + Rice + Curd</div>
-            <div style="font-size:10px;color:var(--text-2);">427 kcal · 16g P · 70g C · 8g F</div>
-          </div>`
-      },
-      train: {
-        cta: "+ Start",
-        html: `
-          <div class="mini-card sage">
-            <div class="mini-kicker">Gym Attendance</div>
-            <div class="mini-title">14 sessions this month</div>
-            <div style="font-size:10px;color:var(--text-2);">Current streak: 4 days · Best: 9 days</div>
-            <div class="cal-grid">
-              ${Array.from({length:21}, (_,i)=>{
-                const cls = [0,1,3,4,6,8,10,11,13,15,17,18,19,20].includes(i)
-                  ? (i % 4 === 0 ? "cal-dot chk" : "cal-dot on") : "cal-dot";
-                return `<span class="${cls}">${i+1}</span>`;
-              }).join("")}
-            </div>
-          </div>
-          <div class="mini-card warm">
-            <div class="mini-kicker">Quick Check-in</div>
-            <div style="font-size:12px;font-weight:700;margin-top:2px;">✓ Checked in today</div>
-            <div style="font-size:10px;color:var(--text-2);">1-tap attendance · tap any day to toggle</div>
-          </div>`
-      },
-      skin: {
-        cta: "Scan",
-        html: `
-          <div class="mini-card sage">
-            <div class="mini-kicker">Morning Routine</div>
-            <div class="mini-title">2 of 3 done today</div>
-            <div class="bar"><span style="width:66%;background:var(--primary)"></span></div>
-            <div class="check-row" style="margin-top:6px;"><span class="check-circle">✓</span><span style="text-decoration:line-through;color:var(--muted);">Gentle Cleanser</span></div>
-            <div class="check-row"><span class="check-circle">✓</span><span style="text-decoration:line-through;color:var(--muted);">Vitamin C Serum</span></div>
-            <div class="check-row"><span class="check-circle empty">✓</span><span>Broad-Spectrum SPF 50</span></div>
-          </div>
-          <div class="mini-card">
-            <div class="mini-kicker">Skin Check-in</div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
-              <span style="font-size:10px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--primary-dim);color:var(--primary);">Calm</span>
-              <span style="font-size:10px;padding:5px 10px;border-radius:999px;background:var(--elevated);">Dry</span>
-              <span style="font-size:10px;padding:5px 10px;border-radius:999px;background:var(--elevated);">Oily</span>
-            </div>
-          </div>`
-      },
-      supps: {
-        cta: "+ Add",
-        html: `
-          <div class="mini-card sage">
-            <div class="mini-kicker">Daily Checklist</div>
-            <div class="mini-title">3 of 4 taken today</div>
-            <div class="bar"><span style="width:75%;background:var(--primary)"></span></div>
-            <div class="check-row" style="margin-top:6px;"><span class="check-circle">✓</span><span style="text-decoration:line-through;color:var(--muted);">Vitamin D3 · 2000 IU</span></div>
-            <div class="check-row"><span class="check-circle">✓</span><span style="text-decoration:line-through;color:var(--muted);">Creatine · 5 g</span></div>
-            <div class="check-row"><span class="check-circle">✓</span><span style="text-decoration:line-through;color:var(--muted);">Omega-3 · 1000 mg</span></div>
-            <div class="check-row"><span class="check-circle empty">✓</span><span>Magnesium · 200 mg</span></div>
-          </div>
-          <div class="mini-card cool">
-            <div class="mini-kicker">Built-in NIH Guide</div>
-            <div style="font-size:11px;color:var(--text-2);">8 offline summaries + live NIH ODS sheet caching.</div>
-          </div>`
-      }
+    // 4. Cursor Spotlight Hover on Bento Cards
+    document.querySelectorAll(".card").forEach(card => {
+      card.addEventListener("mousemove", e => {
+        const r = card.getBoundingClientRect();
+        card.style.setProperty("--mx", (e.clientX - r.left) + "px");
+        card.style.setProperty("--my", (e.clientY - r.top) + "px");
+      });
+    });
+
+    // 5. Gentle 3D Tilt on Phone Frame (desktop pointers only)
+    const phoneFrame = document.getElementById("phoneFrame");
+    if (!reducedMotion && window.matchMedia("(pointer: fine)").matches) {
+      phoneFrame.addEventListener("mousemove", e => {
+        const r = phoneFrame.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width - 0.5;
+        const py = (e.clientY - r.top) / r.height - 0.5;
+        phoneFrame.style.transform = `rotateY(${px * 10}deg) rotateX(${-py * 8}deg)`;
+      });
+      phoneFrame.addEventListener("mouseleave", () => {
+        phoneFrame.style.transform = "rotateY(0deg) rotateX(0deg)";
+      });
+    }
+
+    // 6. Truly Interactive Phone Preview (Water, Gym Calendar, Skincare & Supps!)
+    const state = {
+      tab: "today",
+      waterMl: 1750,
+      waterGoal: 2500,
+      gymDays: new Set([1, 2, 4, 5, 7, 9, 11, 12, 14, 16, 18, 19, 20, 21]),
+      loggedDays: new Set([1, 4, 7, 11, 14, 18, 21]),
+      skinMood: "Calm",
+      skinItems: [
+        { name: "Gentle Cleanser", done: true },
+        { name: "Vitamin C Serum", done: true },
+        { name: "Broad-Spectrum SPF 50", done: false }
+      ],
+      suppItems: [
+        { name: "Vitamin D3 · 2000 IU", done: true },
+        { name: "Creatine · 5 g", done: true },
+        { name: "Omega-3 · 1000 mg", done: true },
+        { name: "Magnesium · 200 mg", done: false }
+      ]
     };
 
     const phoneBody = document.getElementById("phoneBody");
     const phoneCta = document.getElementById("phoneCta");
+    const phoneSlider = document.getElementById("phoneSlider");
     const tabBtns = document.querySelectorAll(".phone-tabs button");
-    function renderPhone(tab) {
-      const view = phoneViews[tab];
-      phoneCta.textContent = view.cta;
-      phoneBody.innerHTML = view.html;
+
+    function renderPhone(tab, animateSwap = false) {
+      state.tab = tab;
+      const idx = Array.from(tabBtns).findIndex(b => b.dataset.tab === tab);
+      phoneSlider.style.transform = `translateX(${idx * 100}%)`;
       tabBtns.forEach(b => {
         const active = b.dataset.tab === tab;
         b.classList.toggle("active", active);
         b.setAttribute("aria-selected", String(active));
       });
+
+      const draw = () => {
+        if (tab === "today") {
+          phoneCta.textContent = "+ Meal";
+          const pct = Math.min(100, Math.round((state.waterMl / state.waterGoal) * 100));
+          phoneBody.innerHTML = `
+            <div class="mini-card sage">
+              <div class="ring-row">
+                <svg class="ring-svg" viewBox="0 0 80 80" aria-hidden="true">
+                  <circle class="ring-track" cx="40" cy="40" r="32"></circle>
+                  <circle class="ring-fill" id="calRing" cx="40" cy="40" r="32"></circle>
+                </svg>
+                <div style="flex:1;">
+                  <div class="mini-kicker">Daily Target</div>
+                  <div class="mini-title" style="font-size:21px;">1,480 kcal</div>
+                  <div style="font-size:10px;color:var(--text-2);">720 left of 2,200</div>
+                </div>
+              </div>
+              <div style="font-size:10px;color:var(--text-2);margin-top:8px;">Protein · 98 / 150g</div>
+              <div class="bar"><span id="barP" style="width:0%;background:var(--protein)"></span></div>
+              <div style="font-size:10px;color:var(--text-2);margin-top:6px;">Carbs · 164 / 230g</div>
+              <div class="bar"><span id="barC" style="width:0%;background:var(--carbs)"></span></div>
+              <div style="font-size:10px;color:var(--text-2);margin-top:6px;">Fat · 44 / 70g</div>
+              <div class="bar"><span id="barF" style="width:0%;background:var(--fat)"></span></div>
+            </div>
+            <div class="mini-card cool">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                  <div class="mini-kicker">Water Intake</div>
+                  <strong style="font-size:16px;">${state.waterMl} / ${state.waterGoal} ml</strong>
+                </div>
+                <button class="water-btn" id="addWaterBtn" type="button">+250 ml</button>
+              </div>
+              <div class="bar" style="margin-top:7px;"><span style="width:${pct}%;background:var(--protein)"></span></div>
+            </div>
+            <div class="mini-card">
+              <div class="mini-kicker">Today's Plate</div>
+              <div style="font-size:12px;font-weight:700;margin-top:3px;">Dal Tadka + Rice + Curd</div>
+              <div style="font-size:10px;color:var(--text-2);">427 kcal · 16g P · 70g C · 8g F</div>
+            </div>`;
+          requestAnimationFrame(() => {
+            const ring = document.getElementById("calRing");
+            if (ring) ring.style.strokeDashoffset = String(201 * (1 - 1480 / 2200));
+            const bp = document.getElementById("barP"); if (bp) bp.style.width = "65%";
+            const bc = document.getElementById("barC"); if (bc) bc.style.width = "71%";
+            const bf = document.getElementById("barF"); if (bf) bf.style.width = "62%";
+          });
+          document.getElementById("addWaterBtn").addEventListener("click", () => {
+            state.waterMl = state.waterMl >= 3500 ? 1000 : state.waterMl + 250;
+            renderPhone("today");
+          });
+        } else if (tab === "train") {
+          phoneCta.textContent = "+ Start";
+          const count = state.gymDays.size;
+          const cells = Array.from({ length: 21 }, (_, i) => {
+            const day = i + 1;
+            const cls = state.loggedDays.has(day) ? "cal-dot on" : state.gymDays.has(day) ? "cal-dot chk" : "cal-dot";
+            return `<button type="button" class="${cls}" data-day="${day}" aria-label="Toggle day ${day}">${day}</button>`;
+          }).join("");
+          phoneBody.innerHTML = `
+            <div class="mini-card sage">
+              <div class="mini-kicker">Gym Attendance</div>
+              <div class="mini-title">${count} sessions this month</div>
+              <div style="font-size:10px;color:var(--text-2);">Tap any day below to toggle a check-in</div>
+              <div class="cal-grid">${cells}</div>
+            </div>
+            <div class="mini-card warm">
+              <div class="mini-kicker">Legend</div>
+              <div style="font-size:11px;color:var(--text-2);margin-top:4px;">Solid = Logged workout · Soft = Quick check-in</div>
+            </div>`;
+          phoneBody.querySelectorAll("[data-day]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const d = Number(btn.dataset.day);
+              if (state.loggedDays.has(d)) return;
+              if (state.gymDays.has(d)) state.gymDays.delete(d); else state.gymDays.add(d);
+              renderPhone("train");
+            });
+          });
+        } else if (tab === "skin") {
+          phoneCta.textContent = "Scan";
+          const done = state.skinItems.filter(i => i.done).length;
+          const pct = Math.round((done / state.skinItems.length) * 100);
+          phoneBody.innerHTML = `
+            <div class="mini-card sage">
+              <div class="mini-kicker">Morning Routine</div>
+              <div class="mini-title">${done === state.skinItems.length ? "Routine complete!" : `${done} of ${state.skinItems.length} done today`}</div>
+              <div class="bar"><span style="width:${pct}%;background:var(--primary)"></span></div>
+              <div style="margin-top:6px;">
+                ${state.skinItems.map((it, i) => `
+                  <button type="button" class="check-row ${it.done ? "done" : ""}" data-skin="${i}">
+                    <span class="check-circle ${it.done ? "" : "empty"}">✓</span>
+                    <span class="check-text">${it.name}</span>
+                  </button>`).join("")}
+              </div>
+            </div>
+            <div class="mini-card">
+              <div class="mini-kicker">Skin Check-in</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;">
+                ${["Calm", "Dry", "Oily", "Breakout"].map(m => `
+                  <button type="button" class="mood-chip ${state.skinMood === m ? "active" : ""}" data-mood="${m}">${m}</button>`).join("")}
+              </div>
+            </div>`;
+          phoneBody.querySelectorAll("[data-skin]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const i = Number(btn.dataset.skin);
+              state.skinItems[i].done = !state.skinItems[i].done;
+              renderPhone("skin");
+            });
+          });
+          phoneBody.querySelectorAll("[data-mood]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              state.skinMood = btn.dataset.mood;
+              renderPhone("skin");
+            });
+          });
+        } else {
+          phoneCta.textContent = "+ Add";
+          const done = state.suppItems.filter(i => i.done).length;
+          const pct = Math.round((done / state.suppItems.length) * 100);
+          phoneBody.innerHTML = `
+            <div class="mini-card sage">
+              <div class="mini-kicker">Daily Checklist</div>
+              <div class="mini-title">${done === state.suppItems.length ? "All done for today!" : `${done} of ${state.suppItems.length} taken today`}</div>
+              <div class="bar"><span style="width:${pct}%;background:var(--primary)"></span></div>
+              <div style="margin-top:6px;">
+                ${state.suppItems.map((it, i) => `
+                  <button type="button" class="check-row ${it.done ? "done" : ""}" data-supp="${i}">
+                    <span class="check-circle ${it.done ? "" : "empty"}">✓</span>
+                    <span class="check-text">${it.name}</span>
+                  </button>`).join("")}
+              </div>
+            </div>
+            <div class="mini-card cool">
+              <div class="mini-kicker">Built-in NIH Guides</div>
+              <div style="font-size:11px;color:var(--text-2);margin-top:3px;">8 offline summaries + live NIH ODS caching.</div>
+            </div>`;
+          phoneBody.querySelectorAll("[data-supp]").forEach(btn => {
+            btn.addEventListener("click", () => {
+              const i = Number(btn.dataset.supp);
+              state.suppItems[i].done = !state.suppItems[i].done;
+              renderPhone("supps");
+            });
+          });
+        }
+      };
+
+      if (animateSwap && !reducedMotion) {
+        phoneBody.classList.add("swap");
+        setTimeout(() => { draw(); phoneBody.classList.remove("swap"); }, 140);
+      } else {
+        draw();
+      }
     }
-    tabBtns.forEach(b => b.addEventListener("click", () => renderPhone(b.dataset.tab)));
+
+    tabBtns.forEach(b => b.addEventListener("click", () => {
+      if (b.dataset.tab !== state.tab) renderPhone(b.dataset.tab, true);
+    }));
     renderPhone("today");
   </script>
 </body>
