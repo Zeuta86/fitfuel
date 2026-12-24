@@ -7,7 +7,7 @@
  *
  * Secrets to set in Cloudflare Worker → Settings → Variables & Secrets:
  *   GEMINI_API_KEY   (required for /analyze-meal vision; default for /coach)
- *   GEMINI_MODEL     (optional, default: gemini-2.0-flash)
+ *   GEMINI_MODEL     (optional, default: gemini-2.5-flash)
  *   GROQ_API_KEY     (optional — ultra-fast free Llama fallback for /coach chat)
  *   APP_SHARED_TOKEN (optional — simple extra guard header if desired)
  */
@@ -45,7 +45,7 @@ function jsonResponse(data, status = 200) {
 async function callGemini(env, parts, systemInstruction, jsonMode = false) {
   const key = env.GEMINI_API_KEY;
   if (!key) throw new Error("GEMINI_API_KEY secret is not configured on this Worker.");
-  const model = env.GEMINI_MODEL || "gemini-2.0-flash";
+  const model = env.GEMINI_MODEL || "gemini-2.5-flash";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
 
   const body = {
