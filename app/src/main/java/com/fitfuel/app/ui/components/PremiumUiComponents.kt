@@ -321,13 +321,17 @@ fun QuickSearchBottomSheet(
 
     data class JumpItem(val title: String, val subtitle: String, val icon: ImageVector, val tint: Color, val action: () -> Unit)
 
-    val shortcuts = remember {
+    val carbsColor = FitColors.carbs
+    val proteinColor = FitColors.protein
+    val primaryColor = FitColors.primary
+    val fatColor = FitColors.fat
+    val shortcuts = remember(carbsColor, proteinColor, primaryColor, fatColor) {
         listOf(
-            JumpItem("Health Buddy Coach", "AI + offline assistant & photo scan", Icons.Rounded.AutoAwesome, FitColors.carbs) { onOpenCoach() },
-            JumpItem("Water, Sleep & Meal Bowls", "Hydration, sleep & 10 Indian bowls", Icons.Rounded.WaterDrop, FitColors.protein) { onOpenWellness() },
-            JumpItem("Account & Sync", "Google Sign-In, cloud & local backup", Icons.Rounded.CloudSync, FitColors.primary) { onOpenSync() },
-            JumpItem("Today (Food & Steps)", "Calories, macros & quick actions", Icons.Rounded.Restaurant, FitColors.primary) { onJumpTab(AppTab.FOOD) },
-            JumpItem("Train & Gym Sessions", "Routines, heatmap & check-in", Icons.Rounded.FitnessCenter, FitColors.fat) { onJumpTab(AppTab.WORKOUTS) }
+            JumpItem("Health Buddy Coach", "AI + offline assistant & photo scan", Icons.Rounded.AutoAwesome, carbsColor) { onOpenCoach() },
+            JumpItem("Water, Sleep & Meal Bowls", "Hydration, sleep & 10 Indian bowls", Icons.Rounded.WaterDrop, proteinColor) { onOpenWellness() },
+            JumpItem("Account & Sync", "Google Sign-In, cloud & local backup", Icons.Rounded.CloudSync, primaryColor) { onOpenSync() },
+            JumpItem("Today (Food & Steps)", "Calories, macros & quick actions", Icons.Rounded.Restaurant, primaryColor) { onJumpTab(AppTab.FOOD) },
+            JumpItem("Train & Gym Sessions", "Routines, heatmap & check-in", Icons.Rounded.FitnessCenter, fatColor) { onJumpTab(AppTab.WORKOUTS) }
         )
     }
 
