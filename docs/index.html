@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="matcha">
+<html lang="en" data-theme="coastal">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -10,7 +10,32 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     /* Exact palettes mirrored from Health Buddy's Theme.kt */
-    :root, [data-theme="matcha"] {
+    :root, [data-theme="coastal"] {
+      --bg: #EAF5FC;
+      --surface: #FFFFFF;
+      --nav-bg: rgba(255, 255, 255, 0.90);
+      --elevated: #DDF0FA;
+      --border: #C7E2F2;
+      --primary: #2571BC;
+      --primary-hover: #1C5FA3;
+      --primary-dim: #DCEEFB;
+      --on-primary: #FFFFFF;
+      --text: #003060;
+      --text-2: #3E6186;
+      --muted: #6A8EB3;
+      --tint-warm: #FFF4D2;
+      --tint-cool: #DDF0FA;
+      --tint-rose: #E7F3FC;
+      --tint-sage: #D5ECFA;
+      --protein: #2571BC;
+      --carbs: #FFB703;
+      --fat: #5FA8D3;
+      --orb-1: rgba(255, 183, 3, 0.22);
+      --orb-2: rgba(142, 202, 230, 0.34);
+      --shadow: 0 22px 54px rgba(0, 48, 96, 0.12);
+      --phone-bezel: #12263C;
+    }
+    [data-theme="matcha"] {
       --bg: #FAF6F0;
       --surface: #FFFFFF;
       --nav-bg: rgba(255, 255, 255, 0.88);
@@ -633,7 +658,7 @@
 
       <div class="nav-actions">
         <a class="ghost-link" href="https://github.com/Zeuta86/health-buddy" target="_blank" rel="noopener">GitHub</a>
-        <a class="cta-btn" href="https://github.com/Zeuta86/health-buddy/releases/latest/download/HealthBuddy-v2.0.0.apk">Download APK</a>
+        <a class="cta-btn" href="https://github.com/Zeuta86/health-buddy/releases/latest/download/HealthBuddy-v3.1.0.apk">Download APK</a>
         <button class="menu-btn" id="menuToggle" type="button" aria-expanded="false" aria-controls="mobileDrawer">
           ☰ Menu
         </button>
@@ -654,7 +679,7 @@
     <a href="#credits">Open Data</a>
     <a href="https://github.com/Zeuta86/health-buddy" target="_blank" rel="noopener">GitHub Repository</a>
     <div style="margin-top:auto;">
-      <a class="cta-btn" style="width:100%;min-height:50px;" href="https://github.com/Zeuta86/health-buddy/releases/latest/download/HealthBuddy-v2.0.0.apk">Download v2.0.0 APK</a>
+      <a class="cta-btn" style="width:100%;min-height:50px;" href="https://github.com/Zeuta86/health-buddy/releases/latest/download/HealthBuddy-v3.1.0.apk">Download v3.1.0 APK</a>
     </div>
   </aside>
 
@@ -670,11 +695,11 @@
           <p class="hero-sub hero-enter d3">
             <strong>Health Buddy</strong> brings calorie &amp; Indian meal tracking, gym session streaks,
             simple AM/PM skincare checklists, supplement guides, and Health Connect steps into one
-            fast, <strong>3.3 MB</strong> Kotlin &amp; Compose app — with live Google Sign-In cloud sync.
+            fast, <strong>3.5 MB</strong> Kotlin &amp; Compose app — with live Google Sign-In cloud sync, unified AI + Camera Coach &amp; custom avatars.
           </p>
           <div class="hero-cta-row hero-enter d4">
-            <a class="cta-btn cta-lg" href="https://github.com/Zeuta86/health-buddy/releases/latest/download/HealthBuddy-v2.0.0.apk">
-              ⬇ Download v2.0.0 APK
+            <a class="cta-btn cta-lg" href="https://github.com/Zeuta86/health-buddy/releases/latest/download/HealthBuddy-v3.1.0.apk">
+              ⬇ Download v3.1.0 APK
             </a>
             <a class="sec-btn" href="https://github.com/Zeuta86/health-buddy" target="_blank" rel="noopener">
               View Source on GitHub
@@ -687,7 +712,8 @@
           </div>
           <div class="quick-themes hero-enter d5" aria-label="Try a live theme">
             <span>Try theme:</span>
-            <button class="t-dot active" data-set-theme="matcha" title="Matcha Cream" aria-label="Matcha Cream theme" style="background:linear-gradient(135deg,#FAF6F0 50%,#456E52 50%);"></button>
+            <button class="t-dot active" data-set-theme="coastal" title="Coastal Sunny" aria-label="Coastal Sunny theme" style="background:linear-gradient(135deg,#FFB703 50%,#2571BC 50%);"></button>
+            <button class="t-dot" data-set-theme="matcha" title="Matcha Cream" aria-label="Matcha Cream theme" style="background:linear-gradient(135deg,#FAF6F0 50%,#456E52 50%);"></button>
             <button class="t-dot" data-set-theme="blush" title="Blush Berry" aria-label="Blush Berry theme" style="background:linear-gradient(135deg,#FCF6F6 50%,#B34E6F 50%);"></button>
             <button class="t-dot" data-set-theme="espresso" title="Espresso Sage" aria-label="Espresso Sage theme" style="background:linear-gradient(135deg,#161210 50%,#8CB996 50%);"></button>
             <button class="t-dot" data-set-theme="lime" title="Electric Lime" aria-label="Electric Lime theme" style="background:linear-gradient(135deg,#0A0E14 50%,#A3E635 50%);"></button>
@@ -832,15 +858,20 @@
       <div class="container">
         <div class="section-head reveal">
           <span class="kicker">Interactive Preview</span>
-          <h2>Five calm editorial palettes.</h2>
-          <p>Click any palette below to transform this entire website — paired with DM Serif Display headings and Plus Jakarta Sans readability.</p>
+          <h2>Six sunlit &amp; calm palettes.</h2>
+          <p>Click any palette below to transform this entire website — starting with the new Coastal Sunny v3.1.0 theme.</p>
         </div>
 
         <div class="swatches reveal">
-          <button class="swatch active" data-set-theme="matcha" type="button">
+          <button class="swatch active" data-set-theme="coastal" type="button">
+            <div class="swatch-dots"><span style="background:#8ECAE6"></span><span style="background:#FFB703"></span><span style="background:#2571BC"></span></div>
+            <strong>Coastal Sunny</strong>
+            <small>Bright v3.1.0 default</small>
+          </button>
+          <button class="swatch" data-set-theme="matcha" type="button">
             <div class="swatch-dots"><span style="background:#FAF6F0"></span><span style="background:#456E52"></span><span style="background:#A86C2F"></span></div>
             <strong>Matcha Cream</strong>
-            <small>Warm light default</small>
+            <small>Warm linen &amp; sage</small>
           </button>
           <button class="swatch" data-set-theme="blush" type="button">
             <div class="swatch-dots"><span style="background:#FCF6F6"></span><span style="background:#B34E6F"></span><span style="background:#5E5B9C"></span></div>
@@ -871,7 +902,7 @@
         <div class="two-col">
           <div class="card reveal">
             <h3>Tech Stack</h3>
-            <p style="margin-bottom:6px;">Native Android engineering optimized with R8 full-mode to stay fast and lightweight (~3.3 MB).</p>
+            <p style="margin-bottom:6px;">Native Android engineering optimized with R8 full-mode to stay fast and lightweight (~3.5 MB).</p>
             <div class="pill-wrap">
               <span class="tech-pill">Kotlin 2.0.21</span>
               <span class="tech-pill">Jetpack Compose</span>
@@ -910,7 +941,7 @@
           <h2>Ready to try Health Buddy?</h2>
           <p>Download the latest R8-optimized release APK straight from GitHub — completely free, ad-free, and built for everyday life.</p>
           <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;">
-            <a class="cta-btn cta-lg" href="https://github.com/Zeuta86/health-buddy/releases/latest/download/HealthBuddy-v2.0.0.apk">⬇ Download v2.0.0 APK (3.3 MB)</a>
+            <a class="cta-btn cta-lg" href="https://github.com/Zeuta86/health-buddy/releases/latest/download/HealthBuddy-v3.1.0.apk">⬇ Download v3.1.0 APK (3.5 MB)</a>
             <a class="sec-btn" href="https://github.com/Zeuta86/health-buddy/releases" target="_blank" rel="noopener">All Releases</a>
           </div>
         </div>

@@ -1,22 +1,22 @@
 # Health Buddy
 
-**An offline-first Android wellness companion** for calorie & Indian meal tracking, gym workouts & attendance, daily skincare checklists, supplements, and Health Connect steps — built in native **Kotlin + Jetpack Compose** and optimized with R8 to a **~2.0 MB APK**.
+**An offline-first Android wellness companion** for calorie & Indian meal tracking, gym workouts & attendance, daily skincare checklists, supplements, AI meal coaching, and Health Connect steps — built in native **Kotlin + Jetpack Compose** and optimized with R8 to a **3.5 MB APK**.
 
-[![Latest Release](https://img.shields.io/github/v/release/Zeuta86/health-buddy?label=Download%20APK&color=3B6B4F)](https://github.com/Zeuta86/health-buddy/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/Zeuta86/health-buddy?label=Download%20APK&color=2571BC)](https://github.com/Zeuta86/health-buddy/releases/latest)
 [![Platform](https://img.shields.io/badge/Android-8.0%2B%20(API%2026–35)-3DDC84?logo=android&logoColor=white)](https://github.com/Zeuta86/health-buddy/releases/latest)
-[![APK Size](https://img.shields.io/badge/APK%20Size-~2.0%20MB%20(R8)-4B5563)](https://github.com/Zeuta86/health-buddy/releases/latest)
+[![APK Size](https://img.shields.io/badge/APK%20Size-3.5%20MB%20(R8)-FFB703)](https://github.com/Zeuta86/health-buddy/releases/latest)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 
-> **Live Website:** [zeuta86.github.io/health-buddy](https://zeuta86.github.io/health-buddy/) · **Download APK:** [Health Buddy v2.0.0](https://github.com/Zeuta86/health-buddy/releases/latest) — *(formerly FitFuel; keeps the same package ID so upgrades preserve all your local data!)*
+> **Live Website:** [zeuta86.github.io/health-buddy](https://zeuta86.github.io/health-buddy/) · **Download APK:** [Health Buddy v3.1.0](https://github.com/Zeuta86/health-buddy/releases/latest) — *(formerly FitFuel; keeps the same package ID so upgrades preserve all your local data!)*
 
 ---
 
 ## Navigation & Design
 
-- **Sticky Editorial Navbar** — left `Health Buddy` wordmark always returns to **Today**; five journey-named sections (**Today**, **Train**, **Skin**, **Supps**, **Trends**) with a spring-animated sliding accent underline; single context-aware primary CTA (`Meal`, `Start`, `Scan`, `Add`, `Log`).
-- **Accessible Side Drawer (`Menu`)** — `≥48 dp` tap targets with quick access to all sections, **Hydration & Meal Bowls**, **Theme & Appearance**, and **About & Data Credits**.
-- **Smooth Transitions & Typography** — directional `AnimatedContent` slide + fade transitions paired with bundled **DM Serif Display** and **Plus Jakarta Sans** fonts.
-- **5 Curated Color Palettes** — *Matcha Cream*, *Blush Berry*, *Espresso Sage*, *Electric Lime*, and *Ocean Mint*.
+- **Single Floating Pill Bottom Nav** — one clean Instagram-style floating dock across the app with zero clutter or duplicate top bars: **Home**, **Train**, elevated **AI + Camera Orb** (unifying Chat + Meal/Barcode scan), **Wellness** (`Skin | Supps | Bowls`), and **Profile** (live custom photo or preloaded avatar).
+- **Custom Profile & Avatars** — choose your own display name and upload a gallery photo (stored locally offline) or pick from **8 preloaded Coastal avatars** (*Wave, Sunny, Panda, Kitty, Lifter, Star, Spark, Initial*).
+- **Coastal Sunny Design System** — exact sunlit coastal palette (`#8ECAE6` Light Blue · `#FFB703` Sunny Yellow · `#2571BC` Sky Blue · `#003060` Ocean Blue), handcrafted 3D glossy duotone icons & WebP enamel reward badges, and a tiled icon doodle wallpaper inside **Health Buddy AI**.
+- **6 Curated Color Palettes** — *Coastal Sunny* (default), *Matcha Cream*, *Blush Berry*, *Espresso Sage*, *Electric Lime*, and *Ocean Mint* (switch anytime in **Profile → Settings**).
 
 ---
 
