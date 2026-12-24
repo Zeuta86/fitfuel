@@ -62,7 +62,8 @@ import kotlin.math.roundToInt
 @Composable
 fun WellnessHubScreen(
     repository: FitFuelRepository,
-    onBack: () -> Unit = {}
+    onBack: () -> Unit = {},
+    showHeader: Boolean = true
 ) {
     val waterMl by repository.waterMlToday.collectAsState()
     val waterGoalMl by repository.waterGoalMl.collectAsState()
@@ -92,15 +93,17 @@ fun WellnessHubScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item(key = "header") {
-            ScreenBackHeader(
-                eyebrow = "DAILY HABITS & MEAL IDEAS",
-                title = "Hydration & Bowls",
-                onBack = onBack
-            )
+        if (showHeader) {
+            item(key = "header") {
+                ScreenBackHeader(
+                    eyebrow = "DAILY HABITS & MEAL IDEAS",
+                    title = "Hydration & Bowls",
+                    onBack = onBack
+                )
+            }
         }
 
         // Daily Wellness Score Hero

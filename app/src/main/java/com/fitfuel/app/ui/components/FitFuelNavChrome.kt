@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Info
@@ -408,7 +409,7 @@ fun FitFuelDrawerContent(
 
         Spacer(modifier = Modifier.weight(1f))
         Text(
-            text = "Health Buddy v3.0.0 · Coastal Edition",
+            text = "Health Buddy v3.1.0 · Coastal Edition",
             fontSize = 10.sp,
             color = FitColors.textMuted,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
@@ -417,22 +418,23 @@ fun FitFuelDrawerContent(
 }
 
 /**
- * Instagram-style floating rounded pill bottom navigation dock featuring
- * Health Buddy's handcrafted 3D glossy duotone icons:
+ * Unified 5-slot Instagram-style floating pill bottom navigation dock:
  *   1. Home (Today)
- *   2. Train (Workouts & Gym Sessions)
- *   3. Camera (elevated Sunny Yellow orb — Meal Photo & Barcode Scanner)
- *   4. AI Coach (shimmering dual-star emblem)
- *   5. Profile (circular avatar with golden active dot)
+ *   2. Train (Routines & Gym Sessions)
+ *   3. Center Elevated Dual-Tone Orb: AI + Camera (Chat + Meal/Barcode Scanner unified!)
+ *   4. Wellness (Skin · Supps · Bowls)
+ *   5. Profile (Live UserAvatarView — uploaded photo or preloaded avatar!)
  */
 @Composable
 fun FloatingPillBottomNav(
-    activeSlot: Int, // 0=Home, 1=Train, 2=Camera, 3=Coach, 4=Profile
-    userInitial: String,
+    activeSlot: Int, // 0=Home, 1=Train, 2=AI+Camera, 3=Wellness, 4=Profile
+    displayName: String,
+    avatarId: String,
+    avatarPhotoPath: String,
     onSelectHome: () -> Unit,
     onSelectTrain: () -> Unit,
-    onSelectCamera: () -> Unit,
-    onSelectCoach: () -> Unit,
+    onSelectAiHub: () -> Unit,
+    onSelectWellness: () -> Unit,
     onSelectProfile: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -443,7 +445,6 @@ fun FloatingPillBottomNav(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
-        // Main frosted white floating pill dock
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -481,17 +482,17 @@ fun FloatingPillBottomNav(
             ) {
                 FancyTrainDumbbellIcon(active = activeSlot == 1, size = 29.dp)
             }
-            // Spacer reserved for elevated center Camera Orb
-            Spacer(modifier = Modifier.width(62.dp))
+            // Reserved slot for elevated unified AI + Camera Orb
+            Spacer(modifier = Modifier.width(64.dp))
             NavDockSlot(
                 active = activeSlot == 3,
-                contentDesc = "AI Coach",
+                contentDesc = "Wellness",
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onSelectCoach()
+                    onSelectWellness()
                 }
             ) {
-                FancyAiSparkleIcon(active = activeSlot == 3, size = 27.dp)
+                FancyWaterDropIcon(size = 26.dp)
             }
             NavDockSlot(
                 active = activeSlot == 4,
@@ -501,28 +502,67 @@ fun FloatingPillBottomNav(
                     onSelectProfile()
                 }
             ) {
-                FancyProfileAvatarIcon(
-                    initial = userInitial,
-                    active = activeSlot == 4,
-                    size = 31.dp
+                UserAvatarView(
+                    displayName = displayName,
+                    avatarId = avatarId,
+                    avatarPhotoPath = avatarPhotoPath,
+                    size = 33.dp,
+                    ringColors = if (activeSlot == 4) {
+                        listOf(Color(0xFFFFB703), Color(0xFF2571BC))
+                    } else {
+                        listOf(Color(0xFF8ECAE6), Color(0xFFCDE3F2))
+                    },
+                    ringWidth = if (activeSlot == 4) 2.5.dp else 1.5.dp
                 )
             }
         }
 
-        // Elevated popping Sunny Yellow Camera Orb centered over the dock
+        // Elevated Unified AI + Camera Orb centered over the dock
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .offset(y = (-14).dp)
-                .size(60.dp)
+                .size(64.dp)
                 .clickable(role = Role.Button) {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onSelectCamera()
+                    onSelectAiHub()
                 }
-                .semantics { contentDescription = "Scan meal or barcode" },
+                .semantics { contentDescription = "Health Buddy AI and Camera scanner" },
             contentAlignment = Alignment.Center
         ) {
-            FancyCameraOrbIcon(size = 56.dp)
+            Box(
+                modifier = Modifier
+                    .size(58.dp)
+                    .shadow(14.dp, CircleShape, ambientColor = Color(0xFF2571BC), spotColor = Color(0xFFFFB703))
+                    .clip(CircleShape)
+                    .background(
+                        androidx.compose.ui.graphics.Brush.linearGradient(
+                            listOf(Color(0xFFFFD863), Color(0xFFFFB703), Color(0xFF2571BC))
+                        )
+                    )
+                    .border(2.5.dp, Color.White, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                FancyAiSparkleIcon(active = true, size = 28.dp)
+            }
+            // Mini camera badge on bottom-right corner
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .offset(x = (-1).dp, y = (-1).dp)
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF003060))
+                    .border(2.dp, Color.White, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Rounded.CameraAlt,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(11.dp)
+                )
+            }
         }
     }
 }

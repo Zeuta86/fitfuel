@@ -1,6 +1,11 @@
 package com.fitfuel.app.data
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import java.io.File
+import java.io.FileOutputStream
 import com.fitfuel.app.data.core.ApiKeyStore
 import com.fitfuel.app.data.core.ApiResult
 import com.fitfuel.app.data.core.ApiSettings
@@ -178,7 +183,9 @@ class FitFuelRepository(context: Context) {
         return UiPreferences(
             themePresetName = prefs.getString("theme_preset", "COASTAL_SUNNY") ?: "COASTAL_SUNNY",
             stepGoal = prefs.getInt("step_goal", 8000),
-            displayName = prefs.getString("display_name", "") ?: ""
+            displayName = prefs.getString("display_name", "") ?: "",
+            avatarId = prefs.getString("avatar_id", "wave_bot") ?: "wave_bot",
+            avatarPhotoPath = prefs.getString("avatar_photo_path", "") ?: ""
         )
     }
 
@@ -204,17 +211,36 @@ class FitFuelRepository(context: Context) {
         scheduleAutoSync()
     }
 
-    fun saveUiPrefs(themePresetName: String? = null, stepGoal: Int? = null, displayName: String? = null) {
+    fun saveUiPrefs(
+        themePresetName: String? = null,
+        stepGoal: Int? = null,
+        displayName: String? = null,
+        avatarId: String? = null,
+        avatarPhotoPath: String? = null,
+        clearAvatarPhoto: Boolean = false
+    ) {
         val current = _uiPrefs.value
+        val nextPhotoPath = when {
+            clearAvatarPhoto -> {
+                if (current.avatarPhotoPath.isNotBlank()) runCatching { File(current.avatarPhotoPath).delete() }
+                ""
+            }
+            avatarPhotoPath != null -> avatarPhotoPath
+            else -> current.avatarPhotoPath
+        }
         val updated = UiPreferences(
             themePresetName = themePresetName ?: current.themePresetName,
             stepGoal = (stepGoal ?: current.stepGoal).coerceIn(1000, 50000),
-            displayName = (displayName ?: current.displayName).trim().take(24)
+            displayName = (displayName ?: current.displayName).trim().take(24),
+            avatarId = avatarId ?: current.avatarId,
+            avatarPhotoPath = nextPhotoPath
         )
         prefs.edit()
             .putString("theme_preset", updated.themePresetName)
             .putInt("step_goal", updated.stepGoal)
             .putString("display_name", updated.displayName)
+            .putString("avatar_id", updated.avatarId)
+            .putString("avatar_photo_path", updated.avatarPhotoPath)
             .apply()
         _uiPrefs.value = updated
         val today = todayString()
@@ -223,6 +249,30 @@ class FitFuelRepository(context: Context) {
         refreshSteps()
         refreshStreak()
         scheduleAutoSync()
+    }
+
+    suspend fun saveAvatarPhotoFromUri(uri: Uri): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val bytes = appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: return@withContext false
+            val original = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                ?: return@withContext false
+            val maxDim = 320
+            val scale = minOf(maxDim.toFloat() / original.width, maxDim.toFloat() / original.height, 1f)
+            val targetW = (original.width * scale).toInt().coerceAtLeast(1)
+            val targetH = (original.height * scale).toInt().coerceAtLeast(1)
+            val resized = if (scale < 1f) Bitmap.createScaledBitmap(original, targetW, targetH, true) else original
+            val outFile = File(appContext.filesDir, "profile_avatar.jpg")
+            FileOutputStream(outFile).use { out ->
+                resized.compress(Bitmap.CompressFormat.JPEG, 88, out)
+            }
+            if (resized !== original) resized.recycle()
+            original.recycle()
+            withContext(Dispatchers.Main) {
+                saveUiPrefs(avatarId = "photo", avatarPhotoPath = outFile.absolutePath)
+            }
+            true
+        }.getOrDefault(false)
     }
 
     fun refreshAll() {
@@ -1267,6 +1317,7 @@ class FitFuelRepository(context: Context) {
                 .putString("theme_preset", profile.uiPrefs.themePresetName)
                 .putInt("step_goal", profile.uiPrefs.stepGoal)
                 .putString("display_name", profile.uiPrefs.displayName)
+                .putString("avatar_id", profile.uiPrefs.avatarId)
                 .putInt("water_goal_ml", profile.waterGoalMl)
             profile.dailyPrefs.forEach { (k, v) ->
                 when {
@@ -1277,7 +1328,7 @@ class FitFuelRepository(context: Context) {
             }
             ed.apply()
             _goals.value = profile.goals
-            _uiPrefs.value = profile.uiPrefs
+            _uiPrefs.value = profile.uiPrefs.copy(avatarPhotoPath = _uiPrefs.value.avatarPhotoPath)
             _waterGoalMl.value = profile.waterGoalMl
         }
         if (fitness != null) {

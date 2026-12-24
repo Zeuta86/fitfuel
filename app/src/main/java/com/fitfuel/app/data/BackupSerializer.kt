@@ -83,6 +83,7 @@ object BackupSerializer {
         put("theme_preset", p.uiPrefs.themePresetName)
         put("step_goal", p.uiPrefs.stepGoal)
         put("display_name", p.uiPrefs.displayName)
+        put("avatar_id", p.uiPrefs.avatarId)
         put("water_goal_ml", p.waterGoalMl)
         val dp = JSONObject()
         p.dailyPrefs.forEach { (k, v) -> dp.put(k, v) }
@@ -107,9 +108,10 @@ object BackupSerializer {
                 fatG = o.optInt("goal_fat", 70)
             ),
             uiPrefs = UiPreferences(
-                themePresetName = o.optString("theme_preset", "MATCHA_CREAM"),
+                themePresetName = o.optString("theme_preset", "COASTAL_SUNNY"),
                 stepGoal = o.optInt("step_goal", 8000),
-                displayName = o.optString("display_name", "")
+                displayName = o.optString("display_name", ""),
+                avatarId = o.optString("avatar_id", "wave_bot")
             ),
             waterGoalMl = o.optInt("water_goal_ml", 2500),
             dailyPrefs = dp

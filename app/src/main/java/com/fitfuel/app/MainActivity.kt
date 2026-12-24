@@ -28,25 +28,16 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.FaceRetouchingNatural
 import androidx.compose.material.icons.rounded.FitnessCenter
-import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Medication
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Restaurant
-import androidx.compose.ui.Alignment
-import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -58,8 +49,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -76,22 +67,19 @@ import com.fitfuel.app.data.HealthConnectStepsManager
 import com.fitfuel.app.data.StepCounterManager
 import com.fitfuel.app.data.remote.CloudSyncStatus
 import com.fitfuel.app.ui.components.AboutCreditsDialog
-import com.fitfuel.app.ui.components.FitFuelDrawerContent
-import com.fitfuel.app.ui.components.FitFuelStickyNavbar
+import com.fitfuel.app.ui.components.EditProfileSheet
 import com.fitfuel.app.ui.components.FloatingPillBottomNav
 import com.fitfuel.app.ui.components.QuickSearchBottomSheet
 import com.fitfuel.app.ui.components.RestTimerBar
+import com.fitfuel.app.ui.components.SettingsSheet
 import com.fitfuel.app.ui.components.ThemeCustomizeDialog
 import com.fitfuel.app.ui.screens.AccountSyncScreen
 import com.fitfuel.app.ui.screens.CoachScreen
-import com.fitfuel.app.ui.screens.MealCameraScannerDialog
 import com.fitfuel.app.ui.screens.NutritionScreen
 import com.fitfuel.app.ui.screens.ProfileHubScreen
 import com.fitfuel.app.ui.screens.ProgressScreen
-import com.fitfuel.app.ui.screens.SkincareScreen
-import com.fitfuel.app.ui.screens.SupplementsScreen
 import com.fitfuel.app.ui.screens.WelcomeSignInScreen
-import com.fitfuel.app.ui.screens.WellnessHubScreen
+import com.fitfuel.app.ui.screens.WellnessTabScreen
 import com.fitfuel.app.ui.screens.WorkoutsScreen
 import com.fitfuel.app.ui.theme.FitColors
 import com.fitfuel.app.ui.theme.FitFuelTheme
@@ -102,7 +90,7 @@ import kotlinx.coroutines.launch
 enum class AppTab(val label: String, val icon: ImageVector) {
     FOOD("Today", Icons.Rounded.Restaurant),
     WORKOUTS("Train", Icons.Rounded.FitnessCenter),
-    SKINCARE("Skin", Icons.Rounded.FaceRetouchingNatural),
+    SKINCARE("Wellness", Icons.Rounded.FaceRetouchingNatural),
     SUPPS("Supps", Icons.Rounded.Medication),
     PROGRESS("Trends", Icons.AutoMirrored.Rounded.ShowChart),
     PROFILE("Profile", Icons.Rounded.Person)
@@ -110,14 +98,15 @@ enum class AppTab(val label: String, val icon: ImageVector) {
 
 private data class NavDestination(
     val tab: AppTab,
-    val overlay: Int // 0 = tab, 1 = wellness hub, 2 = account & sync, 3 = coach
+    val overlay: Int // 0 = tab, 1 = account & sync, 2 = unified AI + Camera hub, 3 = trends
 ) {
-    val sortOrder: Int get() = when (overlay) {
-        1 -> 5
-        2 -> 6
-        3 -> 7
-        else -> tab.ordinal
-    }
+    val sortOrder: Int
+        get() = when (overlay) {
+            1 -> 6
+            2 -> 7
+            3 -> 8
+            else -> tab.ordinal
+        }
 }
 
 class MainActivity : ComponentActivity() {
@@ -179,32 +168,28 @@ private fun openGoogleFitOrHealthConnect(context: Context) {
 @Composable
 fun FitFuelApp(repository: FitFuelRepository) {
     var currentTab by rememberSaveable { mutableStateOf(AppTab.FOOD) }
-    var showWellnessHub by rememberSaveable { mutableStateOf(false) }
+    var wellnessSection by rememberSaveable { mutableIntStateOf(0) } // 0=Skin, 1=Supps, 2=Bowls
     var showAccountSync by rememberSaveable { mutableStateOf(false) }
     var showCoach by rememberSaveable { mutableStateOf(false) }
+    var coachInitialMode by rememberSaveable { mutableIntStateOf(0) } // 0=Chat, 1=Scan Meal
+    var showTrendsOverlay by rememberSaveable { mutableStateOf(false) }
+
     var showQuickSearch by remember { mutableStateOf(false) }
-    var showGlobalMealCamera by remember { mutableStateOf(false) }
+    var showEditProfile by remember { mutableStateOf(false) }
+    var showSettingsSheet by remember { mutableStateOf(false) }
     var showAboutCredits by remember { mutableStateOf(false) }
     var showThemePicker by remember { mutableStateOf(false) }
+
     val snackbarHostState = remember { SnackbarHostState() }
     val allFoods by repository.foods.collectAsState()
     val allExercises by repository.exercises.collectAsState()
 
-    // Trigger counters so the single context-aware CTA in the sticky navbar drives each screen
-    var foodCtaTrigger by remember { mutableIntStateOf(0) }
-    var workoutCtaTrigger by remember { mutableIntStateOf(0) }
-    var skinCtaTrigger by remember { mutableIntStateOf(0) }
-    var suppsCtaTrigger by remember { mutableIntStateOf(0) }
-    var progressCtaTrigger by remember { mutableIntStateOf(0) }
-
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
     val uiPrefs by repository.uiPrefs.collectAsState()
     val restTimer by repository.restTimer.collectAsState()
-    val waterMlToday by repository.waterMlToday.collectAsState()
-    val waterGoalMl by repository.waterGoalMl.collectAsState()
     val syncState by repository.cloudSyncState.collectAsState()
     val hasCompletedOnboarding by repository.hasCompletedOnboarding.collectAsState()
     val showWelcomeScreen = !hasCompletedOnboarding && syncState.userEmail == null
+
     val syncSubtitle = when (syncState.status) {
         CloudSyncStatus.SYNCED -> "Synced · ${syncState.userEmail.orEmpty()}"
         CloudSyncStatus.SYNCING -> "Syncing records…"
@@ -342,15 +327,6 @@ fun FitFuelApp(repository: FitFuelRepository) {
         }
     }
 
-    val (ctaLabel, ctaIcon) = when {
-        showWellnessHub || showAccountSync || showCoach -> "Today" to Icons.Rounded.Home
-        currentTab == AppTab.FOOD -> "Meal" to Icons.Rounded.Add
-        currentTab == AppTab.WORKOUTS -> "Start" to Icons.Rounded.PlayArrow
-        currentTab == AppTab.SKINCARE -> "Scan" to Icons.Rounded.CameraAlt
-        currentTab == AppTab.SUPPS -> "Add" to Icons.Rounded.Add
-        else -> "Log" to Icons.Rounded.Add
-    }
-
     if (showWelcomeScreen) {
         WelcomeSignInScreen(
             repository = repository,
@@ -360,266 +336,188 @@ fun FitFuelApp(repository: FitFuelRepository) {
         return
     }
 
-    // Predictive back gesture & system back support across overlays and tabs
-    BackHandler(enabled = drawerState.isOpen || showCoach || showWellnessHub || showAccountSync || currentTab != AppTab.FOOD) {
+    // Predictive back gesture & system back across overlays and tabs (zero side drawer)
+    BackHandler(enabled = showCoach || showAccountSync || showTrendsOverlay || currentTab != AppTab.FOOD) {
         when {
-            drawerState.isOpen -> scope.launch { drawerState.close() }
             showCoach -> showCoach = false
-            showWellnessHub -> showWellnessHub = false
             showAccountSync -> showAccountSync = false
+            showTrendsOverlay -> showTrendsOverlay = false
             currentTab != AppTab.FOOD -> currentTab = AppTab.FOOD
         }
     }
 
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        drawerContent = {
-            ModalDrawerSheet(drawerContainerColor = Color.Transparent) {
-                FitFuelDrawerContent(
-                    currentTab = currentTab,
-                    isWellnessHubOpen = showWellnessHub,
-                    isAccountSyncOpen = showAccountSync,
-                    isCoachOpen = showCoach,
-                    syncSubtitle = syncSubtitle,
-                    waterMlToday = waterMlToday,
-                    waterGoalMl = waterGoalMl,
-                    onSelectTab = { tab ->
-                        showWellnessHub = false
-                        showAccountSync = false
-                        showCoach = false
-                        currentTab = tab
-                        scope.launch { drawerState.close() }
-                    },
-                    onOpenWellnessHub = {
-                        showAccountSync = false
-                        showCoach = false
-                        showWellnessHub = true
-                        scope.launch { drawerState.close() }
-                    },
-                    onOpenCoach = {
-                        showAccountSync = false
-                        showWellnessHub = false
-                        showCoach = true
-                        scope.launch { drawerState.close() }
-                    },
-                    onOpenQuickSearch = {
-                        scope.launch { drawerState.close() }
-                        showQuickSearch = true
-                    },
-                    onOpenAccountSync = {
-                        showWellnessHub = false
-                        showCoach = false
-                        showAccountSync = true
-                        scope.launch { drawerState.close() }
-                    },
-                    onOpenThemePicker = {
-                        scope.launch { drawerState.close() }
-                        showThemePicker = true
-                    },
-                    onOpenAboutCredits = {
-                        scope.launch { drawerState.close() }
-                        showAboutCredits = true
-                    },
-                    onCloseDrawer = { scope.launch { drawerState.close() } }
-                )
-            }
+    val openWellness: (Int) -> Unit = { sec ->
+        wellnessSection = sec
+        showCoach = false
+        showAccountSync = false
+        showTrendsOverlay = false
+        currentTab = AppTab.SKINCARE
+    }
+
+    val openAiHub: (Int) -> Unit = { mode ->
+        coachInitialMode = mode
+        showAccountSync = false
+        showTrendsOverlay = false
+        showCoach = true
+    }
+
+    val displayName = uiPrefs.displayName.ifBlank {
+        syncState.userEmail?.substringBefore("@")?.replaceFirstChar { it.uppercase() } ?: "Health Buddy"
+    }
+
+    Scaffold(
+        containerColor = FitColors.bg,
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.padding(bottom = 86.dp)
+            )
         }
-    ) {
-        Scaffold(
-            containerColor = FitColors.bg,
-            snackbarHost = {
-                SnackbarHost(
-                    hostState = snackbarHostState,
-                    modifier = Modifier.padding(bottom = 86.dp)
-                )
-            },
-            topBar = {
-                val isEdgeToEdgeTab = !showWellnessHub && !showAccountSync && !showCoach &&
-                    (currentTab == AppTab.FOOD || currentTab == AppTab.PROFILE)
-                if (!isEdgeToEdgeTab && !showCoach) {
-                    FitFuelStickyNavbar(
-                        currentTab = currentTab,
-                        primaryCtaLabel = ctaLabel,
-                        primaryCtaIcon = ctaIcon,
-                        isDrawerOpen = drawerState.isOpen,
-                        onLogoClick = {
-                            showWellnessHub = false
-                            showAccountSync = false
-                            showCoach = false
-                            currentTab = AppTab.FOOD
-                        },
-                        onSelectTab = { tab ->
-                            showWellnessHub = false
-                            showAccountSync = false
-                            showCoach = false
-                            currentTab = tab
-                        },
-                        onPrimaryCtaClick = {
-                            when {
-                                showWellnessHub || showAccountSync || showCoach -> {
-                                    showWellnessHub = false
-                                    showAccountSync = false
-                                    showCoach = false
-                                    currentTab = AppTab.FOOD
-                                }
-                                currentTab == AppTab.FOOD -> foodCtaTrigger++
-                                currentTab == AppTab.WORKOUTS -> workoutCtaTrigger++
-                                currentTab == AppTab.SKINCARE -> skinCtaTrigger++
-                                currentTab == AppTab.SUPPS -> suppsCtaTrigger++
-                                currentTab == AppTab.PROGRESS -> progressCtaTrigger++
-                                currentTab == AppTab.PROFILE -> showThemePicker = true
-                            }
-                        },
-                        onMenuClick = {
-                            scope.launch {
-                                if (drawerState.isOpen) drawerState.close() else drawerState.open()
-                            }
-                        }
-                    )
-                }
+    ) { innerPadding ->
+        val showFloatingNav = !showCoach && !showAccountSync && !showTrendsOverlay
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = innerPadding.calculateBottomPadding())
+        ) {
+            val currentOverlay = when {
+                showTrendsOverlay -> 3
+                showCoach -> 2
+                showAccountSync -> 1
+                else -> 0
             }
-        ) { innerPadding ->
-            val showFloatingNav = !showCoach && !showAccountSync && !showWellnessHub
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
-                val currentOverlay = when {
-                    showCoach -> 3
-                    showAccountSync -> 2
-                    showWellnessHub -> 1
-                    else -> 0
-                }
-                AnimatedContent(
-                    targetState = NavDestination(currentTab, currentOverlay),
-                    transitionSpec = {
-                        val forward = targetState.sortOrder >= initialState.sortOrder
-                        val slideIn = slideInHorizontally(animationSpec = tween(260)) { fullW ->
-                            if (forward) fullW / 6 else -fullW / 6
-                        } + fadeIn(animationSpec = tween(240))
-                        val slideOut = slideOutHorizontally(animationSpec = tween(220)) { fullW ->
-                            if (forward) -fullW / 8 else fullW / 8
-                        } + fadeOut(animationSpec = tween(180))
-                        slideIn togetherWith slideOut
-                    },
-                    label = "nav_transition"
-                ) { dest ->
-                    when (dest.overlay) {
-                        1 -> WellnessHubScreen(repository = repository, onBack = { showWellnessHub = false })
-                        2 -> AccountSyncScreen(repository = repository, onBack = { showAccountSync = false })
-                        3 -> CoachScreen(repository = repository, onBack = { showCoach = false })
-                        else -> when (dest.tab) {
-                            AppTab.FOOD -> NutritionScreen(
-                                repository = repository,
-                                onRequestStepPermission = requestStepPermission,
-                                onOpenFitApp = { syncOrConnectGoogleFit() },
-                                ctaTrigger = foodCtaTrigger,
-                                onOpenWellnessHub = { showWellnessHub = true },
-                                onOpenCoach = { showCoach = true },
-                                onOpenQuickSearch = { showQuickSearch = true },
-                                onOpenVoiceSearch = launchVoiceSearch,
-                                onOpenCameraScanner = { showGlobalMealCamera = true },
-                                onOpenTrain = { currentTab = AppTab.WORKOUTS },
-                                onOpenSkincare = { currentTab = AppTab.SKINCARE },
-                                onOpenSupps = { currentTab = AppTab.SUPPS },
-                                onShowUndoMealDelete = { deletedMeal ->
-                                    scope.launch {
-                                        val res = snackbarHostState.showSnackbar(
-                                            message = "Removed ${deletedMeal.foodName}",
-                                            actionLabel = "Undo",
-                                            duration = SnackbarDuration.Short
-                                        )
-                                        if (res == SnackbarResult.ActionPerformed) {
-                                            repository.restoreMealEntry(deletedMeal)
-                                        }
+            AnimatedContent(
+                targetState = NavDestination(currentTab, currentOverlay),
+                transitionSpec = {
+                    val forward = targetState.sortOrder >= initialState.sortOrder
+                    val slideIn = slideInHorizontally(animationSpec = tween(250)) { fullW ->
+                        if (forward) fullW / 7 else -fullW / 7
+                    } + fadeIn(animationSpec = tween(220))
+                    val slideOut = slideOutHorizontally(animationSpec = tween(200)) { fullW ->
+                        if (forward) -fullW / 9 else fullW / 9
+                    } + fadeOut(animationSpec = tween(170))
+                    slideIn togetherWith slideOut
+                },
+                label = "nav_transition"
+            ) { dest ->
+                when (dest.overlay) {
+                    1 -> AccountSyncScreen(repository = repository, onBack = { showAccountSync = false })
+                    2 -> CoachScreen(
+                        repository = repository,
+                        initialMode = coachInitialMode,
+                        onOpenVoiceSearch = launchVoiceSearch,
+                        onBack = { showCoach = false }
+                    )
+                    3 -> ProgressScreen(repository = repository, onBack = { showTrendsOverlay = false })
+                    else -> when (dest.tab) {
+                        AppTab.FOOD -> NutritionScreen(
+                            repository = repository,
+                            onRequestStepPermission = requestStepPermission,
+                            onOpenFitApp = { syncOrConnectGoogleFit() },
+                            onOpenWellnessHub = { openWellness(2) },
+                            onOpenCoach = { openAiHub(0) },
+                            onOpenQuickSearch = { showQuickSearch = true },
+                            onOpenVoiceSearch = launchVoiceSearch,
+                            onOpenCameraScanner = { openAiHub(1) },
+                            onOpenTrain = { currentTab = AppTab.WORKOUTS },
+                            onOpenSkincare = { openWellness(0) },
+                            onOpenSupps = { openWellness(1) },
+                            onShowUndoMealDelete = { deletedMeal ->
+                                scope.launch {
+                                    val res = snackbarHostState.showSnackbar(
+                                        message = "Removed ${deletedMeal.foodName}",
+                                        actionLabel = "Undo",
+                                        duration = SnackbarDuration.Short
+                                    )
+                                    if (res == SnackbarResult.ActionPerformed) {
+                                        repository.restoreMealEntry(deletedMeal)
                                     }
                                 }
-                            )
-                            AppTab.WORKOUTS -> WorkoutsScreen(
-                                repository = repository,
-                                ctaTrigger = workoutCtaTrigger
-                            )
-                            AppTab.SKINCARE -> SkincareScreen(
-                                repository = repository,
-                                ctaTrigger = skinCtaTrigger
-                            )
-                            AppTab.SUPPS -> SupplementsScreen(
-                                repository = repository,
-                                ctaTrigger = suppsCtaTrigger
-                            )
-                            AppTab.PROGRESS -> ProgressScreen(
-                                repository = repository,
-                                ctaTrigger = progressCtaTrigger
-                            )
-                            AppTab.PROFILE -> ProfileHubScreen(
-                                repository = repository,
-                                onOpenMenu = { scope.launch { drawerState.open() } },
-                                onOpenSettings = { showThemePicker = true },
-                                onOpenQuickSearch = { showQuickSearch = true },
-                                onOpenVoiceSearch = launchVoiceSearch,
-                                onOpenCameraScanner = { showGlobalMealCamera = true },
-                                onOpenCoach = { showCoach = true },
-                                onOpenSkincare = { currentTab = AppTab.SKINCARE },
-                                onOpenSupps = { currentTab = AppTab.SUPPS },
-                                onOpenTrends = { currentTab = AppTab.PROGRESS },
-                                onOpenWorkouts = { currentTab = AppTab.WORKOUTS },
-                                onOpenWellnessHub = { showWellnessHub = true },
-                                onOpenAccountSync = { showAccountSync = true }
-                            )
-                        }
+                            }
+                        )
+                        AppTab.WORKOUTS -> WorkoutsScreen(repository = repository)
+                        AppTab.SKINCARE, AppTab.SUPPS -> WellnessTabScreen(
+                            repository = repository,
+                            initialSection = wellnessSection
+                        )
+                        AppTab.PROGRESS -> ProgressScreen(repository = repository)
+                        AppTab.PROFILE -> ProfileHubScreen(
+                            repository = repository,
+                            onEditProfile = { showEditProfile = true },
+                            onOpenSettings = { showSettingsSheet = true },
+                            onOpenQuickSearch = { showQuickSearch = true },
+                            onOpenVoiceSearch = launchVoiceSearch,
+                            onOpenCameraScanner = { openAiHub(1) },
+                            onOpenCoach = { openAiHub(0) },
+                            onOpenSkincare = { openWellness(0) },
+                            onOpenSupps = { openWellness(1) },
+                            onOpenTrends = { showTrendsOverlay = true },
+                            onOpenWorkouts = { currentTab = AppTab.WORKOUTS },
+                            onOpenWellnessHub = { openWellness(2) },
+                            onOpenAccountSync = { showAccountSync = true }
+                        )
                     }
                 }
+            }
 
-                // Bottom Overlay: Rest Timer (if active) + Instagram-style Floating Pill Bottom Nav
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                ) {
-                    if (restTimer.isVisible) {
-                        RestTimerBar(
-                            state = restTimer,
-                            onTogglePause = { repository.toggleRestTimerPause() },
-                            onAddSeconds = { repository.adjustRestTimer(it) },
-                            onReset = { repository.resetRestTimer() },
-                            onDismiss = { repository.dismissRestTimer() }
-                        )
+            // Single Unified Floating Pill Bottom Navigation Dock (zero top navbar!)
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+            ) {
+                if (restTimer.isVisible) {
+                    RestTimerBar(
+                        state = restTimer,
+                        onTogglePause = { repository.toggleRestTimerPause() },
+                        onAddSeconds = { repository.adjustRestTimer(it) },
+                        onReset = { repository.resetRestTimer() },
+                        onDismiss = { repository.dismissRestTimer() }
+                    )
+                }
+                if (showFloatingNav) {
+                    val activeSlot = when (currentTab) {
+                        AppTab.FOOD -> 0
+                        AppTab.WORKOUTS -> 1
+                        AppTab.SKINCARE, AppTab.SUPPS -> 3
+                        AppTab.PROFILE -> 4
+                        else -> 4
                     }
-                    if (showFloatingNav) {
-                        val activeSlot = when (currentTab) {
-                            AppTab.FOOD -> 0
-                            AppTab.WORKOUTS -> 1
-                            AppTab.PROFILE -> 4
-                            else -> 4
-                        }
-                        val avatarInitial = uiPrefs.displayName
-                            .ifBlank { syncState.userEmail?.substringBefore("@") ?: "H" }
-                            .take(1)
-                            .uppercase()
-                        FloatingPillBottomNav(
-                            activeSlot = activeSlot,
-                            userInitial = avatarInitial,
-                            onSelectHome = { currentTab = AppTab.FOOD },
-                            onSelectTrain = { currentTab = AppTab.WORKOUTS },
-                            onSelectCamera = { showGlobalMealCamera = true },
-                            onSelectCoach = { showCoach = true },
-                            onSelectProfile = { currentTab = AppTab.PROFILE }
-                        )
-                    }
+                    FloatingPillBottomNav(
+                        activeSlot = activeSlot,
+                        displayName = displayName,
+                        avatarId = uiPrefs.avatarId,
+                        avatarPhotoPath = uiPrefs.avatarPhotoPath,
+                        onSelectHome = { currentTab = AppTab.FOOD },
+                        onSelectTrain = { currentTab = AppTab.WORKOUTS },
+                        onSelectAiHub = { openAiHub(0) },
+                        onSelectWellness = { openWellness(wellnessSection) },
+                        onSelectProfile = { currentTab = AppTab.PROFILE }
+                    )
                 }
             }
         }
     }
 
-    if (showGlobalMealCamera) {
-        MealCameraScannerDialog(
+    if (showEditProfile) {
+        EditProfileSheet(
             repository = repository,
-            onDismiss = { showGlobalMealCamera = false },
-            onLogged = { summary ->
-                showGlobalMealCamera = false
-                Toast.makeText(context, summary, Toast.LENGTH_LONG).show()
-            }
+            currentName = uiPrefs.displayName,
+            currentAvatarId = uiPrefs.avatarId,
+            currentPhotoPath = uiPrefs.avatarPhotoPath,
+            onDismiss = { showEditProfile = false }
+        )
+    }
+
+    if (showSettingsSheet) {
+        SettingsSheet(
+            syncSubtitle = syncSubtitle,
+            onEditProfile = { showEditProfile = true },
+            onOpenTheme = { showThemePicker = true },
+            onOpenQuickSearch = { showQuickSearch = true },
+            onOpenAccountSync = { showAccountSync = true },
+            onOpenAbout = { showAboutCredits = true },
+            onDismiss = { showSettingsSheet = false }
         )
     }
 
@@ -628,24 +526,19 @@ fun FitFuelApp(repository: FitFuelRepository) {
             foods = allFoods,
             exercises = allExercises,
             onJumpTab = { tab ->
-                showWellnessHub = false
                 showAccountSync = false
                 showCoach = false
-                currentTab = tab
+                showTrendsOverlay = false
+                if (tab == AppTab.SKINCARE) openWellness(0)
+                else if (tab == AppTab.SUPPS) openWellness(1)
+                else if (tab == AppTab.PROGRESS) showTrendsOverlay = true
+                else currentTab = tab
             },
-            onOpenCoach = {
-                showWellnessHub = false
-                showAccountSync = false
-                showCoach = true
-            },
-            onOpenWellness = {
-                showCoach = false
-                showAccountSync = false
-                showWellnessHub = true
-            },
+            onOpenCoach = { openAiHub(0) },
+            onOpenWellness = { openWellness(2) },
             onOpenSync = {
                 showCoach = false
-                showWellnessHub = false
+                showTrendsOverlay = false
                 showAccountSync = true
             },
             onDismiss = { showQuickSearch = false }

@@ -17,7 +17,9 @@ data class DailyGoals(
 data class UiPreferences(
     val themePresetName: String = "COASTAL_SUNNY",
     val stepGoal: Int = 8000,
-    val displayName: String = ""
+    val displayName: String = "",
+    val avatarId: String = "wave_bot",
+    val avatarPhotoPath: String = ""
 )
 
 data class StepEntry(

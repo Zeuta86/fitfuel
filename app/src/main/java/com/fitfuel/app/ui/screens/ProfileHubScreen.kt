@@ -27,8 +27,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudQueue
-import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Settings
+import com.fitfuel.app.ui.components.UserAvatarView
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -84,7 +85,7 @@ import kotlin.math.roundToInt
 @Composable
 fun ProfileHubScreen(
     repository: FitFuelRepository,
-    onOpenMenu: () -> Unit,
+    onEditProfile: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenQuickSearch: () -> Unit,
     onOpenVoiceSearch: () -> Unit,
@@ -112,7 +113,6 @@ fun ProfileHubScreen(
     val displayName = uiPrefs.displayName.ifBlank {
         syncState.userEmail?.substringBefore("@")?.replaceFirstChar { it.uppercase() } ?: "Health Buddy"
     }
-    val avatarInitial = displayName.take(1).uppercase()
 
     val today = remember { LocalDate.now() }
     val currentMonth = remember(today) { YearMonth.from(today) }
@@ -152,7 +152,7 @@ fun ProfileHubScreen(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Minimal Instagram-style Profile Top Header (Title + Menu + Settings)
+        // Clean Profile Top Header (Title + single golden Settings button — NO Menu button!)
         item(key = "profile_topbar") {
             Row(
                 modifier = Modifier
@@ -164,88 +164,83 @@ fun ProfileHubScreen(
                 Text(
                     text = "Profile",
                     fontFamily = FitFonts.display,
-                    fontSize = 24.sp,
+                    fontSize = 26.sp,
                     color = FitColors.textPrimary
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(FitColors.surfaceElevated)
-                            .border(1.dp, FitColors.border, CircleShape)
-                            .clickable(role = Role.Button, onClick = onOpenMenu)
-                            .semantics { contentDescription = "Open menu" },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Rounded.Menu, contentDescription = null, tint = FitColors.textPrimary, modifier = Modifier.size(22.dp))
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(CoastalTokens.SoftYellowTint)
-                            .border(1.dp, CoastalTokens.SunnyYellow.copy(alpha = 0.5f), CircleShape)
-                            .clickable(role = Role.Button, onClick = onOpenSettings)
-                            .semantics { contentDescription = "Theme & settings" },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Rounded.Settings, contentDescription = null, tint = CoastalTokens.SunnyYellow, modifier = Modifier.size(21.dp))
-                    }
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(CoastalTokens.SoftYellowTint)
+                        .border(1.dp, CoastalTokens.SunnyYellow.copy(alpha = 0.55f), CircleShape)
+                        .clickable(role = Role.Button, onClick = onOpenSettings)
+                        .semantics { contentDescription = "Settings" },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.Settings, contentDescription = null, tint = CoastalTokens.SunnyYellow, modifier = Modifier.size(21.dp))
                 }
             }
         }
 
-        // Avatar + Name + Streak/Level row
+        // Editable Avatar (custom photo or 8 preloaded avatars) + Name + Streak/Level row
         item(key = "profile_identity") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Box(
-                        modifier = Modifier
-                            .size(82.dp)
-                            .shadow(10.dp, CircleShape, ambientColor = CoastalTokens.SunnyYellow.copy(alpha = 0.45f))
-                            .clip(CircleShape)
-                            .background(Brush.linearGradient(listOf(CoastalTokens.SunnyYellow, CoastalTokens.LightBlue, CoastalTokens.SkyBlue)))
-                            .padding(3.5.dp)
-                            .clip(CircleShape)
-                            .background(Brush.verticalGradient(listOf(CoastalTokens.SkyBlue, CoastalTokens.OceanBlue))),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = avatarInitial,
-                            fontFamily = FitFonts.display,
-                            fontSize = 34.sp,
-                            color = Color.White
-                        )
-                    }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.clickable(role = Role.Button, onClick = onEditProfile)
+                ) {
+                    UserAvatarView(
+                        displayName = displayName,
+                        avatarId = uiPrefs.avatarId,
+                        avatarPhotoPath = uiPrefs.avatarPhotoPath,
+                        size = 84.dp,
+                        ringWidth = 3.5.dp,
+                        modifier = Modifier.shadow(10.dp, CircleShape, ambientColor = CoastalTokens.SunnyYellow.copy(alpha = 0.45f))
+                    )
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .offset(x = (-2).dp, y = (-2).dp)
-                            .clip(RoundedCornerShape(50.dp))
+                            .size(26.dp)
+                            .clip(CircleShape)
                             .background(CoastalTokens.SunnyYellow)
-                            .border(2.dp, Color.White, RoundedCornerShape(50.dp))
-                            .padding(horizontal = 7.dp, vertical = 2.dp)
+                            .border(2.dp, Color.White, CircleShape),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text("L$level", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = CoastalTokens.OceanBlue)
+                        Icon(Icons.Rounded.Edit, contentDescription = "Edit avatar", tint = CoastalTokens.OceanBlue, modifier = Modifier.size(13.dp))
                     }
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.clickable(role = Role.Button, onClick = onEditProfile)
+                    ) {
+                        Text(
+                            text = displayName,
+                            fontFamily = FitFonts.display,
+                            fontSize = 24.sp,
+                            color = FitColors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50.dp))
+                                .background(CoastalTokens.SoftYellowTint)
+                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                        ) {
+                            Text("L$level", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = CoastalTokens.OceanBlue)
+                        }
+                    }
                     Text(
-                        text = displayName,
-                        fontFamily = FitFonts.display,
-                        fontSize = 24.sp,
-                        color = FitColors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "$streakDays-day streak · ${allGymDates.size} gym days · Level $level",
-                        fontSize = 12.sp,
+                        text = "$streakDays-day streak · ${allGymDates.size} gym days · Tap photo to edit",
+                        fontSize = 11.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = FitColors.textSecondary
                     )

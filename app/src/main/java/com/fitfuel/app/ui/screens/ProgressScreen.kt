@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import com.fitfuel.app.ui.components.ScreenBackHeader
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -63,7 +66,8 @@ import java.util.Locale
 @Composable
 fun ProgressScreen(
     repository: FitFuelRepository,
-    ctaTrigger: Int = 0
+    ctaTrigger: Int = 0,
+    onBack: (() -> Unit)? = null
 ) {
     val weights by repository.weights.collectAsState()
     val weeklyCalories by repository.weeklyCalories.collectAsState()
@@ -121,25 +125,33 @@ fun ProgressScreen(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item(key = "header") {
-            Column {
-                Text(
-                    text = "YOUR JOURNEY",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.2.sp,
-                    color = FitColors.primary
+            if (onBack != null) {
+                ScreenBackHeader(
+                    eyebrow = "YOUR JOURNEY",
+                    title = "Progress & Trends",
+                    onBack = onBack
                 )
-                Text(
-                    text = "Progress",
-                    fontFamily = FitFonts.display,
-                    fontSize = 30.sp,
-                    color = FitColors.textPrimary
-                )
+            } else {
+                Column {
+                    Text(
+                        text = "YOUR JOURNEY",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.2.sp,
+                        color = FitColors.primary
+                    )
+                    Text(
+                        text = "Progress",
+                        fontFamily = FitFonts.display,
+                        fontSize = 30.sp,
+                        color = FitColors.textPrimary
+                    )
+                }
             }
         }
 
