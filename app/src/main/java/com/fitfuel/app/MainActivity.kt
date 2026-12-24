@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.health.connect.client.PermissionController
@@ -229,7 +230,7 @@ fun FitFuelApp(repository: FitFuelRepository) {
             showQuickSearch = true
         }
     }
-    val launchVoiceSearch = {
+    val launchVoiceSearch: () -> Unit = {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_PROMPT, "Search foods, workouts or ask Coach…")
@@ -237,6 +238,7 @@ fun FitFuelApp(repository: FitFuelRepository) {
         runCatching { voiceSearchLauncher.launch(intent) }.onFailure {
             showQuickSearch = true
         }
+        Unit
     }
 
     LaunchedEffect(isLight) {
