@@ -29,16 +29,16 @@ object FitFonts {
 }
 
 private val FitFuelTypography = Typography(
-    displayLarge = TextStyle(fontFamily = FitFonts.display, fontWeight = FontWeight.Normal, fontSize = 32.sp),
-    headlineMedium = TextStyle(fontFamily = FitFonts.display, fontWeight = FontWeight.Normal, fontSize = 26.sp),
-    titleLarge = TextStyle(fontFamily = FitFonts.body, fontWeight = FontWeight.Bold, fontSize = 18.sp),
-    titleMedium = TextStyle(fontFamily = FitFonts.body, fontWeight = FontWeight.SemiBold, fontSize = 15.sp),
-    bodyLarge = TextStyle(fontFamily = FitFonts.body, fontWeight = FontWeight.Normal, fontSize = 14.sp),
-    bodyMedium = TextStyle(fontFamily = FitFonts.body, fontWeight = FontWeight.Normal, fontSize = 13.sp),
-    bodySmall = TextStyle(fontFamily = FitFonts.body, fontWeight = FontWeight.Medium, fontSize = 11.sp),
-    labelLarge = TextStyle(fontFamily = FitFonts.body, fontWeight = FontWeight.SemiBold, fontSize = 13.sp),
-    labelMedium = TextStyle(fontFamily = FitFonts.body, fontWeight = FontWeight.Medium, fontSize = 11.sp),
-    labelSmall = TextStyle(fontFamily = FitFonts.body, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+    displayLarge = TextStyle(fontFamily = FitFonts.display, fontWeight = FontWeight.Normal, fontSize = 32.sp, fontFeatureSettings = "tnum"),
+    headlineMedium = TextStyle(fontFamily = FitFonts.display, fontWeight = FontWeight.Normal, fontSize = 26.sp, fontFeatureSettings = "tnum"),
+    titleLarge = TextStyle(fontFamily = FitFonts.body, fontWeight = FontWeight.Bold, fontSize = 18.sp, fontFeatureSettings = "tnum"),
+    titleMedium = TextStyle(fontFamily = FitFonts.body, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, fontFeatureSettings = "tnum"),
+    bodyLarge = TextStyle(fontFamily = FitFonts.body, fontWeight = FontWeight.Normal, fontSize = 14.sp, fontFeatureSettings = "tnum"),
+    bodyMedium = TextStyle(fontFamily = FitFonts.body, fontWeight = FontWeight.Normal, fontSize = 13.sp, fontFeatureSettings = "tnum"),
+    bodySmall = TextStyle(fontFamily = FitFonts.body, fontWeight = FontWeight.Medium, fontSize = 11.sp, fontFeatureSettings = "tnum"),
+    labelLarge = TextStyle(fontFamily = FitFonts.body, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, fontFeatureSettings = "tnum"),
+    labelMedium = TextStyle(fontFamily = FitFonts.body, fontWeight = FontWeight.Medium, fontSize = 11.sp, fontFeatureSettings = "tnum"),
+    labelSmall = TextStyle(fontFamily = FitFonts.body, fontWeight = FontWeight.Bold, fontSize = 10.sp, fontFeatureSettings = "tnum")
 )
 
 enum class FitFuelThemePreset(val label: String, val tagline: String) {
@@ -84,27 +84,27 @@ data class FitFuelPalette(
 
 fun paletteFor(preset: FitFuelThemePreset): FitFuelPalette = when (preset) {
     FitFuelThemePreset.MATCHA_CREAM -> FitFuelPalette(
-        bg = Color(0xFFFAF6F0),
+        bg = Color(0xFFFDF8F1),
         surface = Color(0xFFFFFFFF),
-        surfaceElevated = Color(0xFFF2ECE2),
-        border = Color(0xFFE5DDD0),
-        primary = Color(0xFF456E52),
-        primaryDim = Color(0xFFE2ECE4),
+        surfaceElevated = Color(0xFFF5EFE4),
+        border = Color(0xFFEDE4D5),
+        primary = Color(0xFF3E704D),
+        primaryDim = Color(0xFFE3F1E6),
         onPrimary = Color(0xFFFFFFFF),
-        protein = Color(0xFF4D7EA8),
-        carbs = Color(0xFFD9953B),
-        fat = Color(0xFFD06A52),
-        steps = Color(0xFF3E8477),
-        danger = Color(0xFFC84646),
-        textPrimary = Color(0xFF231F1A),
-        textSecondary = Color(0xFF6A6258),
-        textMuted = Color(0xFF978F84),
-        heroGlowStart = Color(0xFFECF2EA),
-        heroGlowEnd = Color(0xFFFFFFFF),
-        cardTintWarm = Color(0xFFFAF0E1),
-        cardTintCool = Color(0xFFEBF1F6),
-        cardTintRose = Color(0xFFF8EBE7),
-        cardTintSage = Color(0xFFE7F0E9),
+        protein = Color(0xFF3F7BB6),
+        carbs = Color(0xFFE58F32),
+        fat = Color(0xFFD8615C),
+        steps = Color(0xFF458768),
+        danger = Color(0xFFC94444),
+        textPrimary = Color(0xFF28211A),
+        textSecondary = Color(0xFF6B6053),
+        textMuted = Color(0xFF968A7B),
+        heroGlowStart = Color(0xFFEDF6EE),
+        heroGlowEnd = Color(0xFFFFF8EC),
+        cardTintWarm = Color(0xFFFFF0DA),
+        cardTintCool = Color(0xFFE8F2FC),
+        cardTintRose = Color(0xFFFEEAE8),
+        cardTintSage = Color(0xFFE6F3E9),
         isLight = true
     )
 

@@ -303,10 +303,14 @@ fun WelcomeSignInScreen(
                             }
                         }
 
+                        val emailErr = email.isNotBlank() && !email.contains("@")
+                        val passErr = password.isNotBlank() && password.length < 6
                         OutlinedTextField(
                             value = email,
                             onValueChange = { email = it },
                             label = { Text("Email") },
+                            isError = emailErr,
+                            supportingText = if (emailErr) {{ Text("Enter a valid email address") }} else null,
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                             shape = RoundedCornerShape(16.dp),
@@ -316,6 +320,8 @@ fun WelcomeSignInScreen(
                             value = password,
                             onValueChange = { password = it },
                             label = { Text("Password (6+ chars)") },
+                            isError = passErr,
+                            supportingText = if (passErr) {{ Text("Must be at least 6 characters") }} else null,
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -53,6 +54,8 @@ import com.fitfuel.app.data.remote.CoachChatMessage
 import com.fitfuel.app.data.remote.CoachDailySnapshot
 import com.fitfuel.app.data.rules.SkincareRuleEngine
 import com.fitfuel.app.ui.components.MedicalDisclaimerBanner
+import com.fitfuel.app.ui.components.ScreenBackHeader
+import com.fitfuel.app.ui.components.TypingDotsIndicator
 import com.fitfuel.app.ui.theme.FitColors
 import com.fitfuel.app.ui.theme.FitFonts
 import kotlinx.coroutines.Dispatchers
@@ -69,7 +72,10 @@ private val quickCoachPrompts = listOf(
 )
 
 @Composable
-fun CoachScreen(repository: FitFuelRepository) {
+fun CoachScreen(
+    repository: FitFuelRepository,
+    onBack: () -> Unit = {}
+) {
     val entries by repository.mealEntries.collectAsState()
     val goals by repository.goals.collectAsState()
     val waterMl by repository.waterMlToday.collectAsState()
@@ -148,40 +154,37 @@ fun CoachScreen(repository: FitFuelRepository) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        // Header + Mode Badge + Disclaimer
+    Column(modifier = Modifier.fillMaxSize().imePadding()) {
+        // Header + Back Button + Mode Badge + Disclaimer
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text("PERSONAL ASSISTANT", fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = FitColors.primary)
-                    Text("Health Buddy Coach", fontFamily = FitFonts.display, fontSize = 27.sp, color = FitColors.textPrimary)
+            ScreenBackHeader(
+                eyebrow = "PERSONAL ASSISTANT",
+                title = "Health Buddy Coach",
+                onBack = onBack,
+                trailing = {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50.dp))
+                            .background(FitColors.primaryDim)
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = FitColors.primary, modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            if (AiCoachClient.isProxyConfigured) "AI Online" else "Offline",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = FitColors.primary
+                        )
+                    }
                 }
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50.dp))
-                        .background(FitColors.primaryDim)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = FitColors.primary, modifier = Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        if (AiCoachClient.isProxyConfigured) "AI Online" else "Offline",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = FitColors.primary
-                    )
-                }
-            }
+            )
             MedicalDisclaimerBanner(text = "Wellness coaching only — not medical advice. Consult a doctor for health concerns.")
         }
 
@@ -241,7 +244,7 @@ fun CoachScreen(repository: FitFuelRepository) {
             }
             if (isThinking) {
                 item(key = "thinking") {
-                    Text("Thinking...", fontSize = 12.sp, color = FitColors.textMuted, modifier = Modifier.padding(start = 6.dp))
+                    TypingDotsIndicator(modifier = Modifier.padding(start = 2.dp))
                 }
             }
         }
@@ -272,13 +275,13 @@ fun CoachScreen(repository: FitFuelRepository) {
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(FitColors.primaryDim)
                     .clickable { showMealCamera = true },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Rounded.CameraAlt, contentDescription = "Scan meal photo", tint = FitColors.primary, modifier = Modifier.size(20.dp))
+                Icon(Icons.Rounded.CameraAlt, contentDescription = "Scan meal photo", tint = FitColors.primary, modifier = Modifier.size(21.dp))
             }
             OutlinedTextField(
                 value = inputText,
@@ -292,7 +295,7 @@ fun CoachScreen(repository: FitFuelRepository) {
                 onClick = { sendQuestion(inputText) },
                 enabled = inputText.isNotBlank() && !isThinking,
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
                     .background(if (inputText.isNotBlank()) FitColors.primary else FitColors.surfaceElevated)
             ) {

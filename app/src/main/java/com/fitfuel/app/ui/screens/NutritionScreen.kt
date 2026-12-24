@@ -84,6 +84,7 @@ import com.fitfuel.app.ui.components.FitCard
 import com.fitfuel.app.ui.components.GradientHeroCard
 import com.fitfuel.app.ui.components.MacroProgressBar
 import com.fitfuel.app.ui.components.MacroSplitBar
+import com.fitfuel.app.ui.components.QuickActionDockTile
 import com.fitfuel.app.ui.components.StepRing
 import com.fitfuel.app.ui.components.ThemeCustomizeDialog
 import com.fitfuel.app.ui.theme.FitColors
@@ -102,7 +103,8 @@ fun NutritionScreen(
     onOpenFitApp: () -> Unit,
     ctaTrigger: Int = 0,
     onOpenWellnessHub: () -> Unit = {},
-    onOpenCoach: () -> Unit = {}
+    onOpenCoach: () -> Unit = {},
+    onShowUndoMealDelete: (MealEntry) -> Unit = {}
 ) {
     val selectedDate by repository.selectedDate.collectAsState()
     val goals by repository.goals.collectAsState()
@@ -394,62 +396,37 @@ fun NutritionScreen(
             }
         }
 
-        // Smart Lookup, AI Photo Scan & Coach Action Bar
+        // Lively Pinterest 3-Tile Quick-Action Dock (Photo Scan · Barcode · Coach)
         item(key = "smart_food_bar") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Button(
-                        onClick = { showSmartFoodTools = true },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(50.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = FitColors.primaryDim,
-                            contentColor = FitColors.primary
-                        )
-                    ) {
-                        Icon(Icons.Rounded.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Barcode / Text", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                    Button(
+                    QuickActionDockTile(
+                        icon = Icons.Rounded.CameraAlt,
+                        label = "Photo Scan",
+                        tint = FitColors.cardTintSage,
+                        accent = FitColors.primary,
                         onClick = { showMealCamera = true },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(50.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = FitColors.primary,
-                            contentColor = FitColors.onPrimary
-                        )
-                    ) {
-                        Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("AI Photo Scan", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-                FitCard(
-                    backgroundColor = FitColors.cardTintWarm,
-                    borderColor = FitColors.carbs.copy(alpha = 0.25f),
-                    cornerRadius = 18.dp,
-                    contentPadding = 12.dp,
-                    modifier = Modifier.clickable { onOpenCoach() }
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = FitColors.carbs, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text("Ask Health Buddy Coach", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = FitColors.textPrimary)
-                                Text("Meal ideas, skincare checks & daily recap", fontSize = 10.sp, color = FitColors.textSecondary)
-                            }
-                        }
-                        Text("Open →", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = FitColors.carbs)
-                    }
+                        modifier = Modifier.weight(1f)
+                    )
+                    QuickActionDockTile(
+                        icon = Icons.Rounded.QrCodeScanner,
+                        label = "Barcode",
+                        tint = FitColors.cardTintCool,
+                        accent = FitColors.protein,
+                        onClick = { showSmartFoodTools = true },
+                        modifier = Modifier.weight(1f)
+                    )
+                    QuickActionDockTile(
+                        icon = Icons.Rounded.AutoAwesome,
+                        label = "Ask Coach",
+                        tint = FitColors.cardTintWarm,
+                        accent = FitColors.carbs,
+                        onClick = onOpenCoach,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
                 mealPhotoNotice?.let { msg ->
                     Text(msg, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = FitColors.primary)
@@ -620,7 +597,12 @@ fun NutritionScreen(
                 inspectingMeal = null
                 activeMealPicker = mealType
             },
-            onDeleteEntry = { repository.deleteMealEntry(it) }
+            onDeleteEntry = { id ->
+                entries.firstOrNull { it.id == id }?.let { removed ->
+                    repository.deleteMealEntry(id)
+                    onShowUndoMealDelete(removed)
+                } ?: repository.deleteMealEntry(id)
+            }
         )
     }
 

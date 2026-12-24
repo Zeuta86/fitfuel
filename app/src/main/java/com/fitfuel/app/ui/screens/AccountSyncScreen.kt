@@ -61,6 +61,7 @@ import com.fitfuel.app.data.FitFuelRepository
 import com.fitfuel.app.data.remote.CloudSyncStatus
 import com.fitfuel.app.ui.components.FitCard
 import com.fitfuel.app.ui.components.GradientHeroCard
+import com.fitfuel.app.ui.components.ScreenBackHeader
 import com.fitfuel.app.ui.theme.FitColors
 import com.fitfuel.app.ui.theme.FitFonts
 import kotlinx.coroutines.Dispatchers
@@ -71,7 +72,10 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun AccountSyncScreen(repository: FitFuelRepository) {
+fun AccountSyncScreen(
+    repository: FitFuelRepository,
+    onBack: () -> Unit = {}
+) {
     val syncState by repository.cloudSyncState.collectAsState()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -154,21 +158,11 @@ fun AccountSyncScreen(repository: FitFuelRepository) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item(key = "header") {
-            Column {
-                Text(
-                    text = "BACKUP & CLOUD",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.2.sp,
-                    color = FitColors.primary
-                )
-                Text(
-                    text = "Account & Sync",
-                    fontFamily = FitFonts.display,
-                    fontSize = 28.sp,
-                    color = FitColors.textPrimary
-                )
-            }
+            ScreenBackHeader(
+                eyebrow = "BACKUP & CLOUD",
+                title = "Account & Sync",
+                onBack = onBack
+            )
         }
 
         // Status Hero Card
@@ -367,21 +361,29 @@ fun AccountSyncScreen(repository: FitFuelRepository) {
                                     }
                                 }
                             }
+                            val emailError = email.isNotBlank() && !email.contains("@")
+                            val passwordError = password.isNotBlank() && password.length < 6
                             OutlinedTextField(
                                 value = email,
                                 onValueChange = { email = it },
                                 label = { Text("Email") },
+                                isError = emailError,
+                                supportingText = if (emailError) {{ Text("Enter a valid email address") }} else null,
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                                shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth()
                             )
                             OutlinedTextField(
                                 value = password,
                                 onValueChange = { password = it },
                                 label = { Text("Password (6+ chars)") },
+                                isError = passwordError,
+                                supportingText = if (passwordError) {{ Text("Must be at least 6 characters") }} else null,
                                 singleLine = true,
                                 visualTransformation = PasswordVisualTransformation(),
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                                shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth()
                             )
                             Button(

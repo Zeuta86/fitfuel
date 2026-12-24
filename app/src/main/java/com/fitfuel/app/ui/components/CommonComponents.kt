@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -78,16 +79,24 @@ fun FitCard(
     modifier: Modifier = Modifier,
     backgroundColor: Color = FitColors.surface,
     borderColor: Color = FitColors.border,
-    cornerRadius: Dp = 24.dp,
+    cornerRadius: Dp = 26.dp,
     contentPadding: Dp = 16.dp,
     content: @Composable () -> Unit
 ) {
+    val softElev = if (FitColors.isLight) 6.dp else 2.dp
+    val shadowTint = if (FitColors.isLight) Color(0x1628211A) else Color(0x33000000)
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .shadow(
+                elevation = softElev,
+                shape = RoundedCornerShape(cornerRadius),
+                ambientColor = shadowTint,
+                spotColor = shadowTint
+            )
             .clip(RoundedCornerShape(cornerRadius))
             .background(backgroundColor)
-            .border(1.dp, borderColor, RoundedCornerShape(cornerRadius))
+            .border(0.75.dp, borderColor.copy(alpha = 0.55f), RoundedCornerShape(cornerRadius))
             .padding(contentPadding)
     ) {
         content()
@@ -102,12 +111,20 @@ fun GradientHeroCard(
     val brush = Brush.linearGradient(
         colors = listOf(FitColors.heroGlowStart, FitColors.heroGlowEnd)
     )
+    val softElev = if (FitColors.isLight) 10.dp else 4.dp
+    val shadowTint = if (FitColors.isLight) Color(0x203E704D) else Color(0x40000000)
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
+            .shadow(
+                elevation = softElev,
+                shape = RoundedCornerShape(30.dp),
+                ambientColor = shadowTint,
+                spotColor = shadowTint
+            )
+            .clip(RoundedCornerShape(30.dp))
             .background(brush)
-            .border(1.dp, FitColors.border, RoundedCornerShape(28.dp))
+            .border(0.75.dp, FitColors.border.copy(alpha = 0.45f), RoundedCornerShape(30.dp))
             .padding(20.dp)
     ) {
         content()

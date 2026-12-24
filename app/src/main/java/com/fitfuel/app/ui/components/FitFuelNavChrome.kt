@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -43,6 +44,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -180,6 +183,7 @@ fun FitFuelStickyNavbar(
         // Row 2: 5 Journey Links with Spring-Animated Accent Underline Indicator
         val tabs = AppTab.entries
         val selectedIndex = tabs.indexOf(currentTab).coerceAtLeast(0)
+        val haptic = LocalHapticFeedback.current
 
         BoxWithConstraints(
             modifier = Modifier
@@ -208,7 +212,10 @@ fun FitFuelStickyNavbar(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .clickable(role = Role.Tab) { onSelectTab(tab) }
+                            .clickable(role = Role.Tab) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onSelectTab(tab)
+                            }
                             .semantics {
                                 selected = isActive
                                 contentDescription = "${tab.label} section"
@@ -264,6 +271,7 @@ fun FitFuelDrawerContent(
     onSelectTab: (AppTab) -> Unit,
     onOpenWellnessHub: () -> Unit,
     onOpenCoach: () -> Unit,
+    onOpenQuickSearch: () -> Unit,
     onOpenAccountSync: () -> Unit,
     onOpenThemePicker: () -> Unit,
     onOpenAboutCredits: () -> Unit,
@@ -353,6 +361,13 @@ fun FitFuelDrawerContent(
         )
 
         DrawerNavItem(
+            icon = Icons.Rounded.Search,
+            label = "Quick Jump & Search",
+            subtitle = "Find foods, exercises or screens fast",
+            active = false,
+            onClick = onOpenQuickSearch
+        )
+        DrawerNavItem(
             icon = Icons.Rounded.AutoAwesome,
             label = "Health Buddy Coach",
             subtitle = "AI + offline assistant & meal photo scan",
@@ -390,7 +405,7 @@ fun FitFuelDrawerContent(
 
         Spacer(modifier = Modifier.weight(1f))
         Text(
-            text = "Health Buddy v1.8.0 · Offline + Cloud",
+            text = "Health Buddy v2.0.0 · Offline + Cloud",
             fontSize = 10.sp,
             color = FitColors.textMuted,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)

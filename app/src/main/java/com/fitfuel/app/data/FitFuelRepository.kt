@@ -461,6 +461,12 @@ class FitFuelRepository(context: Context) {
         scheduleAutoSync()
     }
 
+    fun restoreMealEntry(entry: MealEntry) {
+        db.insertMealEntry(entry)
+        refreshNutrition()
+        scheduleAutoSync()
+    }
+
     suspend fun lookupOffBarcode(barcode: String): ApiResult<FoodItem> = withContext(Dispatchers.IO) {
         val clean = barcode.trim()
         if (clean.isNotEmpty()) {

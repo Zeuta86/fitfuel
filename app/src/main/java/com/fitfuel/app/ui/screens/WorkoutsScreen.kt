@@ -87,6 +87,7 @@ import com.fitfuel.app.data.WorkoutSession
 import com.fitfuel.app.data.core.ApiResult
 import com.fitfuel.app.data.core.JsonAssetLoader
 import com.fitfuel.app.data.remote.ExerciseDatasetAdapters
+import com.fitfuel.app.ui.components.ConfirmDeleteDialog
 import com.fitfuel.app.ui.components.FitCard
 import com.fitfuel.app.ui.components.GradientHeroCard
 import com.fitfuel.app.ui.components.StatPill
@@ -131,6 +132,7 @@ fun WorkoutsScreen(
     var showFinishEmptyWarning by remember { mutableStateOf(false) }
     var showRestPresetDialog by remember { mutableStateOf(false) }
     var showDatasetDialog by remember { mutableStateOf(false) }
+    var pendingDeleteSession by remember { mutableStateOf<WorkoutSession?>(null) }
 
     LaunchedEffect(ctaTrigger) {
         if (ctaTrigger > 0) {
@@ -380,7 +382,7 @@ fun WorkoutsScreen(
                 items(sessions.take(15), key = { it.id }, contentType = { "session" }) { session ->
                     SessionHistoryCard(
                         session = session,
-                        onDelete = { repository.deleteSession(session.id) }
+                        onDelete = { pendingDeleteSession = session }
                     )
                 }
             }
@@ -409,6 +411,19 @@ fun WorkoutsScreen(
                 repository.addExerciseToActiveWorkout(it)
                 showAddExerciseDialog = false
             }
+        )
+    }
+
+    pendingDeleteSession?.let { s ->
+        ConfirmDeleteDialog(
+            title = "Delete Workout Session?",
+            message = "This removes \"${s.routineName}\" (${s.date}) and all of its logged sets.",
+            confirmLabel = "Delete",
+            onConfirm = {
+                repository.deleteSession(s.id)
+                pendingDeleteSession = null
+            },
+            onDismiss = { pendingDeleteSession = null }
         )
     }
 

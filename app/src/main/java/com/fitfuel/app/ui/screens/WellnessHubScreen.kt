@@ -50,6 +50,7 @@ import com.fitfuel.app.data.IndianMealTemplate
 import com.fitfuel.app.data.MealType
 import com.fitfuel.app.ui.components.FitCard
 import com.fitfuel.app.ui.components.GradientHeroCard
+import com.fitfuel.app.ui.components.ScreenBackHeader
 import com.fitfuel.app.ui.theme.FitColors
 import com.fitfuel.app.ui.theme.FitFonts
 import java.util.Locale
@@ -59,7 +60,10 @@ import kotlin.math.roundToInt
  * Hydration, Sleep check-in, Daily Wellness Score & 1-Tap High-Protein Indian Meal Bowls.
  */
 @Composable
-fun WellnessHubScreen(repository: FitFuelRepository) {
+fun WellnessHubScreen(
+    repository: FitFuelRepository,
+    onBack: () -> Unit = {}
+) {
     val waterMl by repository.waterMlToday.collectAsState()
     val waterGoalMl by repository.waterGoalMl.collectAsState()
     val sleepHours by repository.sleepHoursToday.collectAsState()
@@ -92,10 +96,11 @@ fun WellnessHubScreen(repository: FitFuelRepository) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item(key = "header") {
-            Column {
-                Text("DAILY HABITS & MEAL IDEAS", fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, color = FitColors.primary)
-                Text("Hydration & Bowls", fontFamily = FitFonts.display, fontSize = 28.sp, color = FitColors.textPrimary)
-            }
+            ScreenBackHeader(
+                eyebrow = "DAILY HABITS & MEAL IDEAS",
+                title = "Hydration & Bowls",
+                onBack = onBack
+            )
         }
 
         // Daily Wellness Score Hero

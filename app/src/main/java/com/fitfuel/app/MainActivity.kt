@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -37,6 +38,10 @@ import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -68,6 +73,7 @@ import com.fitfuel.app.data.remote.CloudSyncStatus
 import com.fitfuel.app.ui.components.AboutCreditsDialog
 import com.fitfuel.app.ui.components.FitFuelDrawerContent
 import com.fitfuel.app.ui.components.FitFuelStickyNavbar
+import com.fitfuel.app.ui.components.QuickSearchBottomSheet
 import com.fitfuel.app.ui.components.RestTimerBar
 import com.fitfuel.app.ui.components.ThemeCustomizeDialog
 import com.fitfuel.app.ui.screens.AccountSyncScreen
@@ -167,8 +173,12 @@ fun FitFuelApp(repository: FitFuelRepository) {
     var showWellnessHub by rememberSaveable { mutableStateOf(false) }
     var showAccountSync by rememberSaveable { mutableStateOf(false) }
     var showCoach by rememberSaveable { mutableStateOf(false) }
+    var showQuickSearch by remember { mutableStateOf(false) }
     var showAboutCredits by remember { mutableStateOf(false) }
     var showThemePicker by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val allFoods by repository.foods.collectAsState()
+    val allExercises by repository.exercises.collectAsState()
 
     // Trigger counters so the single context-aware CTA in the sticky navbar drives each screen
     var foodCtaTrigger by remember { mutableIntStateOf(0) }
@@ -319,6 +329,17 @@ fun FitFuelApp(repository: FitFuelRepository) {
         return
     }
 
+    // Predictive back gesture & system back support across overlays and tabs
+    BackHandler(enabled = drawerState.isOpen || showCoach || showWellnessHub || showAccountSync || currentTab != AppTab.FOOD) {
+        when {
+            drawerState.isOpen -> scope.launch { drawerState.close() }
+            showCoach -> showCoach = false
+            showWellnessHub -> showWellnessHub = false
+            showAccountSync -> showAccountSync = false
+            currentTab != AppTab.FOOD -> currentTab = AppTab.FOOD
+        }
+    }
+
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
@@ -350,6 +371,10 @@ fun FitFuelApp(repository: FitFuelRepository) {
                         showCoach = true
                         scope.launch { drawerState.close() }
                     },
+                    onOpenQuickSearch = {
+                        scope.launch { drawerState.close() }
+                        showQuickSearch = true
+                    },
                     onOpenAccountSync = {
                         showWellnessHub = false
                         showCoach = false
@@ -371,6 +396,7 @@ fun FitFuelApp(repository: FitFuelRepository) {
     ) {
         Scaffold(
             containerColor = FitColors.bg,
+            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
             topBar = {
                 FitFuelStickyNavbar(
                     currentTab = currentTab,
@@ -452,9 +478,9 @@ fun FitFuelApp(repository: FitFuelRepository) {
                     label = "nav_transition"
                 ) { dest ->
                     when (dest.overlay) {
-                        1 -> WellnessHubScreen(repository = repository)
-                        2 -> AccountSyncScreen(repository = repository)
-                        3 -> CoachScreen(repository = repository)
+                        1 -> WellnessHubScreen(repository = repository, onBack = { showWellnessHub = false })
+                        2 -> AccountSyncScreen(repository = repository, onBack = { showAccountSync = false })
+                        3 -> CoachScreen(repository = repository, onBack = { showCoach = false })
                         else -> when (dest.tab) {
                             AppTab.FOOD -> NutritionScreen(
                                 repository = repository,
@@ -462,7 +488,19 @@ fun FitFuelApp(repository: FitFuelRepository) {
                                 onOpenFitApp = { syncOrConnectGoogleFit() },
                                 ctaTrigger = foodCtaTrigger,
                                 onOpenWellnessHub = { showWellnessHub = true },
-                                onOpenCoach = { showCoach = true }
+                                onOpenCoach = { showCoach = true },
+                                onShowUndoMealDelete = { deletedMeal ->
+                                    scope.launch {
+                                        val res = snackbarHostState.showSnackbar(
+                                            message = "Removed ${deletedMeal.foodName}",
+                                            actionLabel = "Undo",
+                                            duration = SnackbarDuration.Short
+                                        )
+                                        if (res == SnackbarResult.ActionPerformed) {
+                                            repository.restoreMealEntry(deletedMeal)
+                                        }
+                                    }
+                                }
                             )
                             AppTab.WORKOUTS -> WorkoutsScreen(
                                 repository = repository,
@@ -485,6 +523,35 @@ fun FitFuelApp(repository: FitFuelRepository) {
                 }
             }
         }
+    }
+
+    if (showQuickSearch) {
+        QuickSearchBottomSheet(
+            foods = allFoods,
+            exercises = allExercises,
+            onJumpTab = { tab ->
+                showWellnessHub = false
+                showAccountSync = false
+                showCoach = false
+                currentTab = tab
+            },
+            onOpenCoach = {
+                showWellnessHub = false
+                showAccountSync = false
+                showCoach = true
+            },
+            onOpenWellness = {
+                showCoach = false
+                showAccountSync = false
+                showWellnessHub = true
+            },
+            onOpenSync = {
+                showCoach = false
+                showWellnessHub = false
+                showAccountSync = true
+            },
+            onDismiss = { showQuickSearch = false }
+        )
     }
 
     if (showThemePicker) {

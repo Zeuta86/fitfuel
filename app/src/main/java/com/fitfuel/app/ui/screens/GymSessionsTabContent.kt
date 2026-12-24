@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fitfuel.app.data.FitFuelRepository
 import com.fitfuel.app.data.WorkoutSession
+import com.fitfuel.app.ui.components.ConfirmDeleteDialog
 import com.fitfuel.app.ui.components.FitCard
 import com.fitfuel.app.ui.components.GradientHeroCard
 import com.fitfuel.app.ui.theme.FitColors
@@ -73,6 +74,7 @@ fun GymSessionsTabContent(
     val todayStr = remember(today) { today.format(isoFmt) }
 
     var displayedMonth by remember { mutableStateOf(YearMonth.from(today)) }
+    var pendingDeleteSession by remember { mutableStateOf<WorkoutSession?>(null) }
 
     val loggedSessionDates = remember(sessions) { sessions.map { it.date }.toSet() }
     val allGymDates = remember(loggedSessionDates, checkInDates) { loggedSessionDates + checkInDates }
@@ -456,12 +458,25 @@ fun GymSessionsTabContent(
             items(sessions.take(20), key = { "sess_${it.id}" }) { session ->
                 SessionHistoryCard(
                     session = session,
-                    onDelete = { repository.deleteSession(session.id) }
+                    onDelete = { pendingDeleteSession = session }
                 )
             }
         }
 
         item(key = "sessions_bottom_pad") { Spacer(modifier = Modifier.height(8.dp)) }
+    }
+
+    pendingDeleteSession?.let { s ->
+        ConfirmDeleteDialog(
+            title = "Delete Workout Session?",
+            message = "This removes \"${s.routineName}\" (${s.date}) and all of its logged sets.",
+            confirmLabel = "Delete",
+            onConfirm = {
+                repository.deleteSession(s.id)
+                pendingDeleteSession = null
+            },
+            onDismiss = { pendingDeleteSession = null }
+        )
     }
 }
 
