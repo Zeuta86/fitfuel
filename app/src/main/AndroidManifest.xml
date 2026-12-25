@@ -7,6 +7,9 @@
     <!-- Required for Android 10+ (API 29+) inbuilt hardware step counter -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
 
+    <!-- Optional inline Voice Chat inside Health Buddy AI (requested only when tapped) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+
     <!-- Real Google Fit / Samsung Health / Fitbit step sync via Android Health Connect -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
 
@@ -21,6 +24,9 @@
         <package android:name="com.google.android.apps.healthdata" />
         <intent>
             <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
         </intent>
     </queries>
 

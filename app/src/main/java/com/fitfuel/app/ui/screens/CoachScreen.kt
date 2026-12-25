@@ -1,7 +1,20 @@
 package com.fitfuel.app.ui.screens
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
+import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -31,13 +45,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.Send
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.CameraAlt
-import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.ThumbDown
+import androidx.compose.material.icons.rounded.ThumbUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -45,12 +65,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -70,27 +92,42 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.fitfuel.app.data.FitFuelRepository
 import com.fitfuel.app.data.remote.AiCoachClient
 import com.fitfuel.app.data.remote.CoachChatMessage
 import com.fitfuel.app.data.remote.CoachDailySnapshot
 import com.fitfuel.app.data.rules.SkincareRuleEngine
-import com.fitfuel.app.ui.components.FancyCoachBotIcon
+import com.fitfuel.app.ui.components.CoastalVoiceOrb
+import com.fitfuel.app.ui.components.FancyAiSparkleIcon
+import com.fitfuel.app.ui.components.FancyCalorieFlameIcon
+import com.fitfuel.app.ui.components.FancyCameraIcon
+import com.fitfuel.app.ui.components.FancyChatBubbleIcon
+import com.fitfuel.app.ui.components.FancyGlowStarsIcon
 import com.fitfuel.app.ui.components.FancyLensFrameIcon
 import com.fitfuel.app.ui.components.FancyMealBowlIcon
+import com.fitfuel.app.ui.components.FancyTrophyIcon
 import com.fitfuel.app.ui.components.FancyVoiceMicIcon
+import com.fitfuel.app.ui.components.FancyWaveHandIcon
+import com.fitfuel.app.ui.components.FancyWaveformIcon
 import com.fitfuel.app.ui.components.TypingDotsIndicator
+import com.fitfuel.app.ui.components.UserAvatarView
+import com.fitfuel.app.ui.components.VoiceOrbState
 import com.fitfuel.app.ui.theme.CoastalTokens
 import com.fitfuel.app.ui.theme.FitColors
 import com.fitfuel.app.ui.theme.FitFonts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.roundToInt
 
 private val quickCoachPrompts = listOf(
@@ -101,19 +138,20 @@ private val quickCoachPrompts = listOf(
 )
 
 /**
- * Unified Health Buddy AI Hub (opened from the center elevated AI + Camera Orb):
- * - Clean Sky Blue header with crisp back arrow, bot avatar & "Active now"
- * - Unified "Chat | Scan Meal" pill switcher so AI chat & camera scanning live together
- * - Subtle tiled Health Buddy icon doodle wallpaper behind chat bubbles
- * - Zero technical jargon or sloppy banners
+ * Health Buddy AI v3.2.0 — Live Animated Orb + Real 3D Icons + Voice & Smart Chat:
+ *   screenMode = 0: AI Home Hub ("Hey, Name" + 2x2 3D bento cards + giant animated orb)
+ *   screenMode = 1: Live Voice Mode (SpeechRecognizer + TextToSpeech + morphing liquid orb)
+ *   screenMode = 2: Smart Chat (doodle wallpaper + mini orb + Copy / Like / Dislike / Speak)
+ *   screenMode = 3: Scan Meal Hub (Camera Photo Scan + Barcode lookup)
  */
 @Composable
 fun CoachScreen(
     repository: FitFuelRepository,
-    initialMode: Int = 0, // 0 = Chat, 1 = Scan Meal
+    initialMode: Int = 0, // 0=Home (mapped cleanly), 1=Scan Meal shortcut
     onOpenVoiceSearch: () -> Unit = {},
     onBack: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     val entries by repository.mealEntries.collectAsState()
     val goals by repository.goals.collectAsState()
     val waterMl by repository.waterMlToday.collectAsState()
@@ -127,26 +165,39 @@ fun CoachScreen(
     val skinRules by repository.skincareRules.collectAsState()
     val supplements by repository.supplements.collectAsState()
     val takenSupps by repository.takenSupplementsToday.collectAsState()
+    val syncState by repository.cloudSyncState.collectAsState()
     val mealBowls = remember { repository.getIndianMealTemplates() }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
-    var mode by remember { mutableIntStateOf(initialMode) }
+    val displayName = uiPrefs.displayName.ifBlank {
+        syncState.userEmail?.substringBefore("@")?.replaceFirstChar { it.uppercase() } ?: "Buddy"
+    }
+
+    // Map legacy initialMode=1 straight to Scan Meal Hub (3), default to AI Home (0)
+    var screenMode by remember { mutableIntStateOf(if (initialMode == 1) 3 else 0) }
     var inputText by remember { mutableStateOf("") }
     var isThinking by remember { mutableStateOf(false) }
     var showMealCamera by remember { mutableStateOf(false) }
     var showBarcodeTools by remember { mutableStateOf(false) }
     var nextMsgId by remember { mutableLongStateOf(2L) }
+    var autoSpeak by remember { mutableStateOf(true) }
+    var orbState by remember { mutableStateOf(VoiceOrbState.IDLE) }
+    var voiceCaption by remember { mutableStateOf("Tap the orb and ask me anything about your meals, workouts, or skin.") }
+
+    val messageVotes = remember { mutableStateMapOf<Long, Int>() } // 1=up, -1=down
+    val messageTimes = remember { mutableStateMapOf<Long, String>() }
+    val timeFmt = remember { SimpleDateFormat("h:mm a", Locale.US) }
 
     val messages = remember {
         mutableStateListOf(
             CoachChatMessage(
                 id = 1L,
                 isUser = false,
-                text = "Hey! Ask me about your meals, workouts, or skincare — or snap a photo below.",
+                text = "Hey $displayName! Ask me about your meals, workouts, or skincare — or tap the camera button to scan a plate.",
                 badge = ""
             )
-        )
+        ).also { messageTimes[1L] = timeFmt.format(Date()) }
     }
 
     val snapshot = remember(
@@ -177,356 +228,723 @@ fun CoachScreen(
         )
     }
 
-    fun sendQuestion(raw: String) {
-        val q = raw.trim()
-        if (q.isEmpty() || isThinking) return
-        mode = 0
-        inputText = ""
-        messages.add(CoachChatMessage(nextMsgId++, isUser = true, text = q))
-        isThinking = true
-        scope.launch {
-            val (ans, _) = withContext(Dispatchers.IO) { AiCoachClient.askCoach(q, snapshot) }
-            messages.add(
-                CoachChatMessage(
-                    id = nextMsgId++,
-                    isUser = false,
-                    text = ans.replace("**", "").replace("*", ""),
-                    badge = ""
-                )
-            )
-            isThinking = false
+    // Built-in free offline Android TextToSpeech
+    var ttsReady by remember { mutableStateOf(false) }
+    val tts = remember(context) {
+        var engine: TextToSpeech? = null
+        engine = TextToSpeech(context) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                engine?.language = Locale.US
+                ttsReady = true
+            }
+        }
+        engine
+    }
+
+    DisposableEffect(tts) {
+        tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {
+                orbState = VoiceOrbState.SPEAKING
+            }
+            override fun onDone(utteranceId: String?) {
+                if (orbState == VoiceOrbState.SPEAKING) orbState = VoiceOrbState.IDLE
+            }
+            @Deprecated("Deprecated in Java")
+            override fun onError(utteranceId: String?) {
+                if (orbState == VoiceOrbState.SPEAKING) orbState = VoiceOrbState.IDLE
+            }
+        })
+        onDispose {
+            runCatching { tts?.stop(); tts?.shutdown() }
         }
     }
 
-    LaunchedEffect(messages.size, mode) {
-        if (mode == 0 && messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
+    fun speakText(text: String) {
+        if (!ttsReady) return
+        val clean = text.replace("**", "").replace("*", "").take(500)
+        tts?.speak(clean, TextToSpeech.QUEUE_FLUSH, null, "hb_${System.currentTimeMillis()}")
     }
 
-    Column(
+    fun sendQuestion(raw: String, openChatAfter: Boolean = false, speakReply: Boolean = false) {
+        val q = raw.trim()
+        if (q.isEmpty() || isThinking) return
+        if (openChatAfter) screenMode = 2
+        inputText = ""
+        val userId = nextMsgId++
+        messages.add(CoachChatMessage(userId, isUser = true, text = q))
+        messageTimes[userId] = timeFmt.format(Date())
+        isThinking = true
+        orbState = VoiceOrbState.THINKING
+        if (screenMode == 1) voiceCaption = "Checking your daily logs…"
+
+        scope.launch {
+            val (ans, _) = withContext(Dispatchers.IO) { AiCoachClient.askCoach(q, snapshot) }
+            val cleanAns = ans.replace("**", "").replace("*", "")
+            val botId = nextMsgId++
+            messages.add(CoachChatMessage(id = botId, isUser = false, text = cleanAns, badge = ""))
+            messageTimes[botId] = timeFmt.format(Date())
+            isThinking = false
+            if (screenMode == 1) voiceCaption = cleanAns.take(220)
+            if (speakReply && autoSpeak && ttsReady) {
+                orbState = VoiceOrbState.SPEAKING
+                speakText(cleanAns)
+            } else {
+                orbState = VoiceOrbState.IDLE
+            }
+        }
+    }
+
+    // Inline Android SpeechRecognizer for live Voice Orb screen
+    val speechRecognizer = remember(context) {
+        if (SpeechRecognizer.isRecognitionAvailable(context)) {
+            runCatching { SpeechRecognizer.createSpeechRecognizer(context) }.getOrNull()
+        } else null
+    }
+    DisposableEffect(speechRecognizer) {
+        speechRecognizer?.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) {
+                orbState = VoiceOrbState.LISTENING
+                voiceCaption = "Speak naturally — I'm listening…"
+            }
+            override fun onBeginningOfSpeech() { orbState = VoiceOrbState.LISTENING }
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() { orbState = VoiceOrbState.THINKING }
+            override fun onError(error: Int) {
+                if (orbState == VoiceOrbState.LISTENING) orbState = VoiceOrbState.IDLE
+                voiceCaption = "Didn't catch that — tap the orb to try again."
+            }
+            override fun onResults(results: Bundle?) {
+                val spoken = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim()
+                if (!spoken.isNullOrEmpty()) {
+                    voiceCaption = "“$spoken”"
+                    sendQuestion(spoken, openChatAfter = false, speakReply = true)
+                } else {
+                    orbState = VoiceOrbState.IDLE
+                }
+            }
+            override fun onPartialResults(partialResults: Bundle?) {
+                val partial = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                if (!partial.isNullOrBlank()) voiceCaption = "“$partial…”"
+            }
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+        })
+        onDispose {
+            runCatching { speechRecognizer?.destroy() }
+        }
+    }
+
+    val startListeningNow: () -> Unit = {
+        runCatching { tts?.stop() }
+        if (speechRecognizer != null) {
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+            }
+            orbState = VoiceOrbState.LISTENING
+            voiceCaption = "I'm listening…"
+            runCatching { speechRecognizer.startListening(intent) }.onFailure {
+                orbState = VoiceOrbState.IDLE
+                onOpenVoiceSearch()
+            }
+        } else {
+            onOpenVoiceSearch()
+        }
+    }
+
+    val audioPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) startListeningNow()
+        else onOpenVoiceSearch()
+    }
+
+    val toggleVoiceOrb: () -> Unit = {
+        when (orbState) {
+            VoiceOrbState.LISTENING -> {
+                runCatching { speechRecognizer?.stopListening() }
+                orbState = VoiceOrbState.IDLE
+            }
+            VoiceOrbState.SPEAKING -> {
+                runCatching { tts?.stop() }
+                orbState = VoiceOrbState.IDLE
+            }
+            VoiceOrbState.THINKING -> Unit
+            VoiceOrbState.IDLE -> {
+                val hasPerm = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.RECORD_AUDIO
+                ) == PackageManager.PERMISSION_GRANTED
+                if (hasPerm) startListeningNow()
+                else audioPermLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        }
+    }
+
+    LaunchedEffect(messages.size, screenMode) {
+        if (screenMode == 2 && messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
+    }
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(FitColors.bg)
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color.White, Color(0xFFF1F8FD), Color(0xFFDCF0FA))
+                )
+            )
             .navigationBarsPadding()
             .imePadding()
     ) {
-        // Clean Sky Blue Header with unified Chat | Scan Meal switcher
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shadow(10.dp, ambientColor = CoastalTokens.OceanBlue.copy(alpha = 0.25f))
-                .background(
-                    Brush.linearGradient(
-                        listOf(CoastalTokens.SkyBlue, Color(0xFF1B5FA3))
-                    )
+        when (screenMode) {
+            // ==================== SCREEN 0: AI HOME HUB ====================
+            0 -> Box(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+                // Soft living orb glowing gently behind lower half
+                CoastalVoiceOrb(
+                    state = VoiceOrbState.IDLE,
+                    size = 248.dp,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .offset(y = (-54).dp)
                 )
-                .statusBarsPadding()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 18.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.18f))
-                            .clickable(role = Role.Button, onClick = onBack),
-                        contentAlignment = Alignment.Center
+                    // Top Row: Avatar + Scan Meal Pill
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back",
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    FancyCoachBotIcon(size = 40.dp)
-                    Column {
-                        Text(
-                            text = "Health Buddy AI",
-                            fontFamily = FitFonts.body,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 17.sp,
-                            color = Color.White
-                        )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(7.dp)
+                                    .size(40.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFF5CE698))
-                            )
-                            Text(
-                                text = "Active now",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFFDDF0FA)
-                            )
-                        }
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.16f))
-                        .clickable(role = Role.Button) { mode = if (mode == 0) 1 else 0 },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (mode == 0) Icons.Rounded.CameraAlt else Icons.Rounded.AutoAwesome,
-                        contentDescription = if (mode == 0) "Switch to scan" else "Switch to chat",
-                        tint = CoastalTokens.SunnyYellow,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-
-            // Unified Mode Segment: Chat | Scan Meal
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(50.dp))
-                    .background(CoastalTokens.OceanBlue.copy(alpha = 0.28f))
-                    .padding(3.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                listOf("✦  Chat", "◉  Scan Meal").forEachIndexed { idx, label ->
-                    val active = mode == idx
-                    val pillBg by animateColorAsState(
-                        targetValue = if (active) Color.White else Color.Transparent,
-                        animationSpec = tween(200),
-                        label = "ai_mode_$idx"
-                    )
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(36.dp)
-                            .clip(RoundedCornerShape(50.dp))
-                            .background(pillBg)
-                            .clickable(role = Role.Tab) { mode = idx },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = label,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (active) CoastalTokens.OceanBlue else Color.White.copy(alpha = 0.88f)
-                        )
-                    }
-                }
-            }
-        }
-
-        if (mode == 0) {
-            // Chat Area with Subtle Tiled Health Buddy Icon Doodle Wallpaper
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .drawBehind { drawCoachIconWallpaper() }
-            ) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    // Calm 1-line translucent wellness notice
-                    item(key = "wellness_notice") {
-                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text(
-                                text = "Wellness guidance only · Not medical advice",
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = FitColors.textSecondary,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(50.dp))
-                                    .background(Color.White.copy(alpha = 0.82f))
-                                    .border(1.dp, Color.White, RoundedCornerShape(50.dp))
-                                    .padding(horizontal = 12.dp, vertical = 5.dp)
-                            )
-                        }
-                    }
-
-                    items(messages, key = { it.id }) { msg ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = if (msg.isUser) Arrangement.End else Arrangement.Start
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .widthIn(max = 290.dp)
-                                    .shadow(
-                                        elevation = if (msg.isUser) 6.dp else 5.dp,
-                                        shape = RoundedCornerShape(
-                                            topStart = 20.dp,
-                                            topEnd = 20.dp,
-                                            bottomStart = if (msg.isUser) 20.dp else 6.dp,
-                                            bottomEnd = if (msg.isUser) 6.dp else 20.dp
-                                        ),
-                                        ambientColor = CoastalTokens.OceanBlue.copy(alpha = 0.14f)
-                                    )
-                                    .clip(
-                                        RoundedCornerShape(
-                                            topStart = 20.dp,
-                                            topEnd = 20.dp,
-                                            bottomStart = if (msg.isUser) 20.dp else 6.dp,
-                                            bottomEnd = if (msg.isUser) 6.dp else 20.dp
-                                        )
-                                    )
-                                    .background(
-                                        if (msg.isUser) CoastalTokens.SkyBlue else Color.White.copy(alpha = 0.96f)
-                                    )
-                                    .border(
-                                        width = if (msg.isUser) 0.dp else 1.dp,
-                                        color = CoastalTokens.LightBlue.copy(alpha = 0.45f),
-                                        shape = RoundedCornerShape(
-                                            topStart = 20.dp,
-                                            topEnd = 20.dp,
-                                            bottomStart = if (msg.isUser) 20.dp else 6.dp,
-                                            bottomEnd = if (msg.isUser) 6.dp else 20.dp
-                                        )
-                                    )
-                                    .padding(horizontal = 14.dp, vertical = 10.dp)
+                                    .background(Color.White.copy(alpha = 0.85f))
+                                    .border(1.dp, FitColors.border, CircleShape)
+                                    .clickable(onClick = onBack),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    text = msg.text,
-                                    fontSize = 13.5.sp,
-                                    lineHeight = 19.sp,
-                                    color = if (msg.isUser) Color.White else CoastalTokens.OceanBlue
-                                )
+                                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = CoastalTokens.OceanBlue, modifier = Modifier.size(20.dp))
                             }
-                        }
-                    }
-                    if (isThinking) {
-                        item(key = "thinking") {
-                            TypingDotsIndicator(modifier = Modifier.padding(start = 2.dp))
-                        }
-                    }
-                }
-            }
-
-            // Soft Quick Prompt Chips
-            LazyRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color.White.copy(alpha = 0.85f)),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(quickCoachPrompts) { prompt ->
-                    val highlight = prompt == "Summarize my day"
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50.dp))
-                            .background(if (highlight) CoastalTokens.SoftYellowTint else Color.White)
-                            .border(
-                                1.dp,
-                                if (highlight) CoastalTokens.SunnyYellow.copy(alpha = 0.55f) else FitColors.border,
-                                RoundedCornerShape(50.dp)
+                            UserAvatarView(
+                                displayName = displayName,
+                                avatarId = uiPrefs.avatarId,
+                                avatarPhotoPath = uiPrefs.avatarPhotoPath,
+                                size = 40.dp,
+                                ringWidth = 2.dp
                             )
-                            .clickable { sendQuestion(prompt) }
-                            .padding(horizontal = 12.dp, vertical = 7.dp)
-                    ) {
+                        }
+                        Row(
+                            modifier = Modifier
+                                .shadow(6.dp, RoundedCornerShape(50.dp), ambientColor = CoastalTokens.OceanBlue.copy(alpha = 0.12f))
+                                .clip(RoundedCornerShape(50.dp))
+                                .background(Color.White)
+                                .border(1.dp, CoastalTokens.LightBlue.copy(alpha = 0.5f), RoundedCornerShape(50.dp))
+                                .clickable { screenMode = 3 }
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            FancyLensFrameIcon(size = 18.dp)
+                            Text("Scan Meal", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = CoastalTokens.OceanBlue)
+                        }
+                    }
+
+                    // Greeting Headline with real 3D Waving Hand
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                text = "Hey, $displayName",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = FitColors.textSecondary
+                            )
+                            FancyWaveHandIcon(size = 22.dp)
+                        }
                         Text(
-                            text = prompt,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold,
+                            text = "How can I help you\ntoday?",
+                            fontFamily = FitFonts.body,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 27.sp,
+                            lineHeight = 33.sp,
                             color = CoastalTokens.OceanBlue
                         )
                     }
+
+                    // Floating Mini-Orb Ask Pill
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp)
+                            .shadow(10.dp, RoundedCornerShape(50.dp), ambientColor = CoastalTokens.SkyBlue.copy(alpha = 0.18f))
+                            .clip(RoundedCornerShape(50.dp))
+                            .background(Color.White)
+                            .border(1.dp, Color.White, RoundedCornerShape(50.dp))
+                            .clickable { screenMode = 2 }
+                            .padding(start = 8.dp, end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        CoastalVoiceOrb(state = VoiceOrbState.IDLE, size = 38.dp, showRings = false)
+                        Text(
+                            text = "Ask me anything…",
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = FitColors.textMuted,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(CoastalTokens.SkyBlue),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "Open chat", tint = Color.White, modifier = Modifier.size(18.dp))
+                        }
+                    }
+
+                    // 2x2 Frosted Glass Bento Cards with REAL 3D WebP Icons (zero emoji!)
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            AiBentoCard(
+                                title = "Summarize Day",
+                                subtitle = "Calories, steps &\nwater recap",
+                                iconTint = CoastalTokens.SoftYellowTint,
+                                onClick = { sendQuestion("Summarize my day", openChatAfter = true) },
+                                modifier = Modifier.weight(1f)
+                            ) { FancyCalorieFlameIcon(size = 28.dp) }
+                            AiBentoCard(
+                                title = "Scan a Meal",
+                                subtitle = "Photo or barcode\nmacros",
+                                iconTint = CoastalTokens.SoftBlueTint,
+                                onClick = { screenMode = 3 },
+                                modifier = Modifier.weight(1f)
+                            ) { FancyCameraIcon(size = 28.dp) }
+                        }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            AiBentoCard(
+                                title = "Skin Check",
+                                subtitle = "Active ingredient\nclashes",
+                                iconTint = Color(0xFFE7F5FC),
+                                onClick = { sendQuestion("Check my skincare routine", openChatAfter = true) },
+                                modifier = Modifier.weight(1f)
+                            ) { FancyGlowStarsIcon(size = 28.dp) }
+                            AiBentoCard(
+                                title = "Gym Recap",
+                                subtitle = "Streaks, PRs &\nvolume",
+                                iconTint = CoastalTokens.SoftYellowTint,
+                                onClick = { sendQuestion("Gym recap", openChatAfter = true) },
+                                modifier = Modifier.weight(1f)
+                            ) { FancyTrophyIcon(size = 28.dp) }
+                        }
+                    }
+                }
+
+                // Bottom 3-Button Glass Dock: Chat | Voice Orb | Scan
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(horizontal = 28.dp, vertical = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    GlassCircleButton(onClick = { screenMode = 2 }) {
+                        FancyChatBubbleIcon(size = 28.dp)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .shadow(16.dp, CircleShape, ambientColor = CoastalTokens.SkyBlue, spotColor = CoastalTokens.SunnyYellow)
+                            .clip(CircleShape)
+                            .background(Brush.linearGradient(listOf(CoastalTokens.SunnyYellow, CoastalTokens.SkyBlue)))
+                            .border(3.dp, Color.White, CircleShape)
+                            .clickable(role = Role.Button) {
+                                screenMode = 1
+                                toggleVoiceOrb()
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        FancyAiSparkleIcon(active = true, size = 34.dp)
+                    }
+                    GlassCircleButton(onClick = { screenMode = 3 }) {
+                        FancyLensFrameIcon(size = 26.dp)
+                    }
                 }
             }
 
-            // Clean Rounded Composer Bar: Sunny Camera + Pill Input (w/ Mic) + Send
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color.White)
-                    .border(1.dp, FitColors.border.copy(alpha = 0.6f))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .shadow(6.dp, CircleShape, ambientColor = CoastalTokens.SunnyYellow.copy(alpha = 0.45f))
-                        .clip(CircleShape)
-                        .background(Brush.linearGradient(listOf(Color(0xFFFFD863), CoastalTokens.SunnyYellow)))
-                        .clickable { showMealCamera = true },
-                    contentAlignment = Alignment.Center
+            // ==================== SCREEN 1: LIVE ANIMATED VOICE MODE ====================
+            1 -> Box(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(
-                        Icons.Rounded.CameraAlt,
-                        contentDescription = "Scan meal photo",
-                        tint = CoastalTokens.OceanBlue,
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
-                OutlinedTextField(
-                    value = inputText,
-                    onValueChange = { inputText = it },
-                    placeholder = { Text("Ask Health Buddy…", fontSize = 13.sp, color = FitColors.textMuted) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(50.dp),
-                    trailingIcon = {
-                        IconButton(onClick = onOpenVoiceSearch) {
-                            Icon(Icons.Rounded.Mic, contentDescription = "Voice input", tint = CoastalTokens.SkyBlue, modifier = Modifier.size(20.dp))
+                    // Top bar
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        GlassSmallButton(onClick = {
+                            runCatching { speechRecognizer?.stopListening(); tts?.stop() }
+                            orbState = VoiceOrbState.IDLE
+                            screenMode = 0
+                        }) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = CoastalTokens.OceanBlue, modifier = Modifier.size(18.dp))
                         }
-                    },
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedContainerColor = Color(0xFFF1F7FC),
-                        focusedContainerColor = Color(0xFFF1F7FC),
-                        unfocusedBorderColor = Color(0xFFDCECF6),
-                        focusedBorderColor = CoastalTokens.SkyBlue
-                    ),
-                    modifier = Modifier.weight(1f)
-                )
-                IconButton(
-                    onClick = { sendQuestion(inputText) },
-                    enabled = inputText.isNotBlank() && !isThinking,
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clip(CircleShape)
-                        .background(if (inputText.isNotBlank()) CoastalTokens.SkyBlue else FitColors.surfaceElevated)
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Rounded.Send,
-                        contentDescription = "Send",
-                        tint = if (inputText.isNotBlank()) Color.White else FitColors.textMuted,
-                        modifier = Modifier.size(19.dp)
+                        Text("Voice Chat", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = CoastalTokens.OceanBlue)
+                        GlassSmallButton(onClick = { autoSpeak = !autoSpeak; if (!autoSpeak) runCatching { tts?.stop() } }) {
+                            Icon(
+                                imageVector = if (autoSpeak) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
+                                contentDescription = "Toggle voice reply",
+                                tint = CoastalTokens.SkyBlue,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(26.dp))
+                    Text(
+                        text = when (orbState) {
+                            VoiceOrbState.LISTENING -> "I'm Listening…"
+                            VoiceOrbState.THINKING -> "Thinking…"
+                            VoiceOrbState.SPEAKING -> "Speaking…"
+                            VoiceOrbState.IDLE -> "Tap to Talk"
+                        },
+                        fontFamily = FitFonts.body,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 24.sp,
+                        color = CoastalTokens.OceanBlue
                     )
+
+                    Spacer(modifier = Modifier.weight(1f))
+                    Box(
+                        modifier = Modifier.clickable(role = Role.Button, onClick = toggleVoiceOrb),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CoastalVoiceOrb(state = orbState, size = 248.dp)
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Text(
+                        text = voiceCaption,
+                        fontSize = 13.5.sp,
+                        lineHeight = 20.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = CoastalTokens.OceanBlue.copy(alpha = 0.86f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 18.dp)
+                    )
+                    Spacer(modifier = Modifier.weight(1.3f))
+                }
+
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(horizontal = 28.dp, vertical = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    GlassCircleButton(onClick = {
+                        runCatching { speechRecognizer?.stopListening(); tts?.stop() }
+                        orbState = VoiceOrbState.IDLE
+                        screenMode = 2
+                    }) { FancyChatBubbleIcon(size = 28.dp) }
+
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .shadow(16.dp, CircleShape, ambientColor = CoastalTokens.SkyBlue, spotColor = CoastalTokens.SunnyYellow)
+                            .clip(CircleShape)
+                            .background(
+                                if (orbState == VoiceOrbState.LISTENING) {
+                                    Brush.linearGradient(listOf(CoastalTokens.SunnyYellow, Color(0xFFFF8F00)))
+                                } else {
+                                    Brush.linearGradient(listOf(CoastalTokens.SunnyYellow, CoastalTokens.SkyBlue))
+                                }
+                            )
+                            .border(3.dp, Color.White, CircleShape)
+                            .clickable(role = Role.Button, onClick = toggleVoiceOrb),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        FancyVoiceMicIcon(size = 34.dp)
+                    }
+
+                    GlassCircleButton(onClick = {
+                        runCatching { speechRecognizer?.stopListening(); tts?.stop() }
+                        orbState = VoiceOrbState.IDLE
+                        screenMode = 0
+                    }) {
+                        Icon(Icons.Rounded.Close, contentDescription = "Close", tint = CoastalTokens.OceanBlue, modifier = Modifier.size(22.dp))
+                    }
                 }
             }
-        } else {
-            // Unified Scan Meal Hub right inside Health Buddy AI
-            Column(
+
+            // ==================== SCREEN 2: SMART CHAT WITH DOODLE WALLPAPER ====================
+            2 -> Column(modifier = Modifier.fillMaxSize()) {
+                // Clean airy Smart Chat header
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color.White.copy(alpha = 0.94f))
+                        .statusBarsPadding()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    GlassSmallButton(onClick = { screenMode = 0 }) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = CoastalTokens.OceanBlue, modifier = Modifier.size(18.dp))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CoastalVoiceOrb(state = if (isThinking) VoiceOrbState.THINKING else VoiceOrbState.IDLE, size = 28.dp, showRings = false)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("Smart Chat", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = CoastalTokens.OceanBlue)
+                            Text("Active now", fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF28995C))
+                        }
+                    }
+                    GlassSmallButton(onClick = {
+                        messages.clear()
+                        val id = nextMsgId++
+                        messages.add(CoachChatMessage(id, isUser = false, text = "Fresh start! How can I help today?", badge = ""))
+                        messageTimes[id] = timeFmt.format(Date())
+                    }) {
+                        Icon(Icons.Rounded.Add, contentDescription = "New chat", tint = CoastalTokens.OceanBlue, modifier = Modifier.size(20.dp))
+                    }
+                }
+                HorizontalDivider(color = FitColors.border.copy(alpha = 0.55f))
+
+                // Messages over subtle Coastal Icon Doodle Wallpaper
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .drawBehind { drawCoachIconWallpaper() }
+                ) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        item(key = "wellness_notice") {
+                            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = "Wellness guidance only · Not medical advice",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = FitColors.textSecondary,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50.dp))
+                                        .background(Color.White.copy(alpha = 0.85f))
+                                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+
+                        items(messages, key = { it.id }) { msg ->
+                            val ts = messageTimes[msg.id].orEmpty()
+                            if (msg.isUser) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                    Column(
+                                        modifier = Modifier
+                                            .widthIn(max = 278.dp)
+                                            .shadow(6.dp, RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp), ambientColor = CoastalTokens.SkyBlue.copy(alpha = 0.25f))
+                                            .clip(RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp))
+                                            .background(Brush.linearGradient(listOf(CoastalTokens.SkyBlue, Color(0xFF1B5FA3))))
+                                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                                        horizontalAlignment = Alignment.End
+                                    ) {
+                                        Text(msg.text, fontSize = 13.5.sp, lineHeight = 19.sp, color = Color.White)
+                                        if (ts.isNotEmpty()) {
+                                            Text("$ts  ✓✓", fontSize = 9.sp, color = Color.White.copy(alpha = 0.78f))
+                                        }
+                                    }
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    CoastalVoiceOrb(state = VoiceOrbState.IDLE, size = 30.dp, showRings = false, modifier = Modifier.padding(top = 2.dp))
+                                    Column(
+                                        modifier = Modifier
+                                            .widthIn(max = 278.dp)
+                                            .shadow(6.dp, RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp), ambientColor = CoastalTokens.OceanBlue.copy(alpha = 0.12f))
+                                            .clip(RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp))
+                                            .background(Color.White.copy(alpha = 0.96f))
+                                            .border(1.dp, CoastalTokens.LightBlue.copy(alpha = 0.4f), RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp))
+                                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(msg.text, fontSize = 13.5.sp, lineHeight = 19.sp, color = CoastalTokens.OceanBlue)
+                                        // Real Copy · Like · Dislike · Read Aloud row
+                                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(
+                                                Icons.Rounded.ContentCopy,
+                                                contentDescription = "Copy reply",
+                                                tint = FitColors.textMuted,
+                                                modifier = Modifier.size(16.dp).clickable {
+                                                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                                    cm.setPrimaryClip(ClipData.newPlainText("Health Buddy AI", msg.text))
+                                                    Toast.makeText(context, "Copied!", Toast.LENGTH_SHORT).show()
+                                                }
+                                            )
+                                            val vote = messageVotes[msg.id] ?: 0
+                                            Icon(
+                                                Icons.Rounded.ThumbUp,
+                                                contentDescription = "Helpful",
+                                                tint = if (vote == 1) CoastalTokens.SkyBlue else FitColors.textMuted,
+                                                modifier = Modifier.size(16.dp).clickable { messageVotes[msg.id] = if (vote == 1) 0 else 1 }
+                                            )
+                                            Icon(
+                                                Icons.Rounded.ThumbDown,
+                                                contentDescription = "Not helpful",
+                                                tint = if (vote == -1) CoastalTokens.SunnyYellow else FitColors.textMuted,
+                                                modifier = Modifier.size(16.dp).clickable { messageVotes[msg.id] = if (vote == -1) 0 else -1 }
+                                            )
+                                            Icon(
+                                                Icons.AutoMirrored.Rounded.VolumeUp,
+                                                contentDescription = "Read aloud",
+                                                tint = CoastalTokens.SkyBlue,
+                                                modifier = Modifier.size(17.dp).clickable { speakText(msg.text) }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (isThinking) {
+                            item(key = "thinking") {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    CoastalVoiceOrb(state = VoiceOrbState.THINKING, size = 28.dp, showRings = false)
+                                    TypingDotsIndicator()
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Quick Prompt Chips
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.85f)),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(quickCoachPrompts) { prompt ->
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50.dp))
+                                .background(if (prompt == "Summarize my day") CoastalTokens.SoftYellowTint else Color.White)
+                                .border(1.dp, FitColors.border, RoundedCornerShape(50.dp))
+                                .clickable { sendQuestion(prompt) }
+                                .padding(horizontal = 12.dp, vertical = 7.dp)
+                        ) {
+                            Text(prompt, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = CoastalTokens.OceanBlue)
+                        }
+                    }
+                }
+
+                // Floating Pill Composer: + (Scan) | Ask me anything... | Animated Waveform <-> Send
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color.White)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp)
+                            .clip(CircleShape)
+                            .background(CoastalTokens.SoftBlueTint)
+                            .clickable { showMealCamera = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        FancyCameraIcon(size = 26.dp)
+                    }
+                    OutlinedTextField(
+                        value = inputText,
+                        onValueChange = { inputText = it },
+                        placeholder = { Text("Ask me anything…", fontSize = 13.sp, color = FitColors.textMuted) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(50.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            unfocusedContainerColor = Color(0xFFF3F8FC),
+                            focusedContainerColor = Color(0xFFF3F8FC),
+                            unfocusedBorderColor = Color(0xFFDCECF6),
+                            focusedBorderColor = CoastalTokens.SkyBlue
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (inputText.isNotBlank()) {
+                        IconButton(
+                            onClick = { sendQuestion(inputText) },
+                            enabled = !isThinking,
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(CircleShape)
+                                .background(CoastalTokens.SkyBlue)
+                        ) {
+                            Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = "Send", tint = Color.White, modifier = Modifier.size(19.dp))
+                        }
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(46.dp)
+                                .shadow(6.dp, CircleShape, ambientColor = CoastalTokens.SkyBlue.copy(alpha = 0.35f))
+                                .clip(CircleShape)
+                                .background(Color.White)
+                                .border(1.5.dp, CoastalTokens.LightBlue, CircleShape)
+                                .clickable(role = Role.Button) {
+                                    screenMode = 1
+                                    toggleVoiceOrb()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            FancyWaveformIcon(size = 28.dp)
+                        }
+                    }
+                }
+            }
+
+            // ==================== SCREEN 3: UNIFIED SCAN MEAL HUB ====================
+            else -> Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
+                    .fillMaxSize()
                     .drawBehind { drawCoachIconWallpaper() }
+                    .statusBarsPadding()
                     .verticalScroll(rememberScrollState())
                     .padding(18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    GlassSmallButton(onClick = { screenMode = 0 }) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = CoastalTokens.OceanBlue, modifier = Modifier.size(18.dp))
+                    }
+                    Text("Scan Meal", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = CoastalTokens.OceanBlue)
+                    GlassSmallButton(onClick = { screenMode = 2 }) {
+                        FancyChatBubbleIcon(size = 22.dp)
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(10.dp, RoundedCornerShape(28.dp), ambientColor = CoastalTokens.OceanBlue.copy(alpha = 0.14f))
+                        .shadow(12.dp, RoundedCornerShape(28.dp), ambientColor = CoastalTokens.OceanBlue.copy(alpha = 0.14f))
                         .clip(RoundedCornerShape(28.dp))
                         .background(Color.White)
                         .border(1.dp, CoastalTokens.LightBlue.copy(alpha = 0.45f), RoundedCornerShape(28.dp))
@@ -535,23 +953,19 @@ fun CoachScreen(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Box(
-                        modifier = Modifier
-                            .size(92.dp)
-                            .clip(RoundedCornerShape(28.dp))
-                            .background(CoastalTokens.SoftYellowTint),
+                        modifier = Modifier.size(96.dp).clip(RoundedCornerShape(28.dp)).background(CoastalTokens.SoftYellowTint),
                         contentAlignment = Alignment.Center
                     ) {
-                        FancyMealBowlIcon(size = 64.dp)
+                        FancyMealBowlIcon(size = 72.dp)
                     }
                     Text(
                         text = "Snap & Track Meals",
                         fontFamily = FitFonts.display,
                         fontSize = 24.sp,
-                        color = CoastalTokens.OceanBlue,
-                        textAlign = TextAlign.Center
+                        color = CoastalTokens.OceanBlue
                     )
                     Text(
-                        text = "Take a photo of your plate to estimate calories & macros, or scan a packaged barcode.",
+                        text = "Take a photo of your plate for quick calorie & macro estimates, or scan a packaged barcode.",
                         fontSize = 13.sp,
                         lineHeight = 19.sp,
                         color = FitColors.textSecondary,
@@ -577,25 +991,6 @@ fun CoachScreen(
                         Text("Scan Barcode / Search Food", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = CoastalTokens.OceanBlue)
                     }
                 }
-
-                // Quick Voice Tip Card
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(CoastalTokens.SoftBlueTint)
-                        .border(1.dp, Color.White, RoundedCornerShape(22.dp))
-                        .clickable(onClick = onOpenVoiceSearch)
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    FancyVoiceMicIcon(size = 34.dp)
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Prefer speaking?", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = CoastalTokens.OceanBlue)
-                        Text("Tap to search foods or workouts by voice", fontSize = 11.sp, color = FitColors.textSecondary)
-                    }
-                }
             }
         }
     }
@@ -606,8 +1001,10 @@ fun CoachScreen(
             onDismiss = { showMealCamera = false },
             onLogged = { summary ->
                 showMealCamera = false
-                mode = 0
-                messages.add(CoachChatMessage(nextMsgId++, isUser = false, text = summary, badge = ""))
+                screenMode = 2
+                val id = nextMsgId++
+                messages.add(CoachChatMessage(id, isUser = false, text = summary, badge = ""))
+                messageTimes[id] = timeFmt.format(Date())
             }
         )
     }
@@ -621,12 +1018,72 @@ fun CoachScreen(
     }
 }
 
-/**
- * Draws a subtle, repeating diagonal Coastal doodle wallpaper using Health Buddy's own
- * icons (dumbbell, water drop, sparkle, flame, bowl, capsule, heart) in soft low-opacity tints.
- */
+@Composable
+private fun AiBentoCard(
+    title: String,
+    subtitle: String,
+    iconTint: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: @Composable () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .shadow(8.dp, RoundedCornerShape(22.dp), ambientColor = CoastalTokens.OceanBlue.copy(alpha = 0.09f))
+            .clip(RoundedCornerShape(22.dp))
+            .background(Color.White.copy(alpha = 0.90f))
+            .border(1.dp, Color.White, RoundedCornerShape(22.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(iconTint),
+            contentAlignment = Alignment.Center
+        ) {
+            icon()
+        }
+        Text(title, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = CoastalTokens.OceanBlue)
+        Text(subtitle, fontSize = 11.sp, lineHeight = 15.sp, color = FitColors.textSecondary)
+    }
+}
+
+@Composable
+private fun GlassCircleButton(onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(56.dp)
+            .shadow(10.dp, CircleShape, ambientColor = CoastalTokens.OceanBlue.copy(alpha = 0.14f))
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.92f))
+            .border(1.dp, Color.White, CircleShape)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun GlassSmallButton(onClick: () -> Unit, content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(42.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.88f))
+            .border(1.dp, FitColors.border.copy(alpha = 0.6f), CircleShape)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        content()
+    }
+}
+
+/** Subtle repeating diagonal Coastal icon doodle wallpaper behind chat messages. */
 private fun DrawScope.drawCoachIconWallpaper() {
-    // Base airy canvas + soft sunlit radial glow washes
     drawRect(color = Color(0xFFEAF5FC))
     drawCircle(
         brush = Brush.radialGradient(
@@ -658,16 +1115,13 @@ private fun DrawScope.drawCoachIconWallpaper() {
         for (c in 0..cols) {
             val ox = c * tile + if (r % 2 == 1) tile * 0.45f else 0f
             val oy = r * tile
-            val kind = (r * 3 + c * 5) % 6
-            when (kind) {
+            when ((r * 3 + c * 5) % 6) {
                 0 -> rotate(-18f, Offset(ox + 22f, oy + 22f)) {
-                    // Mini Dumbbell
                     drawRoundRect(blueStroke, Offset(ox + 6f, oy + 14f), Size(8f, 18f), CornerRadius(3f, 3f), style = Stroke(2.2f))
                     drawRoundRect(blueStroke, Offset(ox + 32f, oy + 14f), Size(8f, 18f), CornerRadius(3f, 3f), style = Stroke(2.2f))
                     drawLine(blueStroke, Offset(ox + 14f, oy + 23f), Offset(ox + 32f, oy + 23f), strokeWidth = 2.6f, cap = StrokeCap.Round)
                 }
                 1 -> {
-                    // Mini Water Drop
                     val p = Path().apply {
                         moveTo(ox + 22f, oy + 6f)
                         cubicTo(ox + 36f, oy + 24f, ox + 34f, oy + 38f, ox + 22f, oy + 38f)
@@ -678,7 +1132,6 @@ private fun DrawScope.drawCoachIconWallpaper() {
                     drawPath(p, blueStroke, style = Stroke(2.2f))
                 }
                 2 -> {
-                    // Mini AI Sparkle
                     val p = Path().apply {
                         val cx = ox + 22f; val cy = oy + 22f; val rad = 14f; val inn = 4.5f
                         moveTo(cx, cy - rad)
@@ -691,7 +1144,6 @@ private fun DrawScope.drawCoachIconWallpaper() {
                     drawPath(p, yellowFill)
                 }
                 3 -> {
-                    // Mini Flame
                     val p = Path().apply {
                         moveTo(ox + 22f, oy + 7f)
                         cubicTo(ox + 36f, oy + 22f, ox + 34f, oy + 37f, ox + 22f, oy + 37f)
@@ -702,13 +1154,11 @@ private fun DrawScope.drawCoachIconWallpaper() {
                     drawPath(p, CoastalTokens.SunnyYellow.copy(alpha = 0.24f), style = Stroke(2f))
                 }
                 4 -> rotate(24f, Offset(ox + 22f, oy + 22f)) {
-                    // Mini Capsule
                     drawRoundRect(skyFill, Offset(ox + 8f, oy + 15f), Size(28f, 14f), CornerRadius(7f, 7f))
                     drawRoundRect(blueStroke, Offset(ox + 8f, oy + 15f), Size(28f, 14f), CornerRadius(7f, 7f), style = Stroke(2f))
                     drawLine(blueStroke, Offset(ox + 22f, oy + 15f), Offset(ox + 22f, oy + 29f), strokeWidth = 2f)
                 }
                 else -> {
-                    // Mini Heart
                     val p = Path().apply {
                         moveTo(ox + 22f, oy + 34f)
                         cubicTo(ox + 7f, oy + 24f, ox + 6f, oy + 10f, ox + 15f, oy + 10f)

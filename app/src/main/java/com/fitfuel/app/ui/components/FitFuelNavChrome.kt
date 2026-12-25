@@ -409,7 +409,7 @@ fun FitFuelDrawerContent(
 
         Spacer(modifier = Modifier.weight(1f))
         Text(
-            text = "Health Buddy v3.1.0 · Coastal Edition",
+            text = "Health Buddy v3.2.0 · Coastal Edition",
             fontSize = 10.sp,
             color = FitColors.textMuted,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
@@ -492,7 +492,7 @@ fun FloatingPillBottomNav(
                     onSelectWellness()
                 }
             ) {
-                FancyWaterDropIcon(size = 26.dp)
+                FancyWaterDropIcon(size = 28.dp, active = activeSlot == 3)
             }
             NavDockSlot(
                 active = activeSlot == 4,
@@ -543,25 +543,20 @@ fun FloatingPillBottomNav(
                     .border(2.5.dp, Color.White, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                FancyAiSparkleIcon(active = true, size = 28.dp)
+                FancyAiSparkleIcon(active = true, size = 31.dp)
             }
-            // Mini camera badge on bottom-right corner
+            // Mini 3D camera badge on bottom-right corner
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .offset(x = (-1).dp, y = (-1).dp)
-                    .size(22.dp)
+                    .size(24.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF003060))
-                    .border(2.dp, Color.White, CircleShape),
+                    .background(Color.White)
+                    .border(1.5.dp, Color(0xFFDCEEFB), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Rounded.CameraAlt,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(11.dp)
-                )
+                FancyCameraIcon(size = 16.dp)
             }
         }
     }

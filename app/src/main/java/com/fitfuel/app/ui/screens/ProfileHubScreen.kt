@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudQueue
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Settings
+import com.fitfuel.app.ui.components.FancySettingsGearIcon
 import com.fitfuel.app.ui.components.UserAvatarView
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -169,15 +170,15 @@ fun ProfileHubScreen(
                 )
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(46.dp)
                         .clip(CircleShape)
                         .background(CoastalTokens.SoftYellowTint)
-                        .border(1.dp, CoastalTokens.SunnyYellow.copy(alpha = 0.55f), CircleShape)
+                        .border(1.dp, CoastalTokens.SunnyYellow.copy(alpha = 0.45f), CircleShape)
                         .clickable(role = Role.Button, onClick = onOpenSettings)
                         .semantics { contentDescription = "Settings" },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.Settings, contentDescription = null, tint = CoastalTokens.SunnyYellow, modifier = Modifier.size(21.dp))
+                    FancySettingsGearIcon(size = 28.dp)
                 }
             }
         }
