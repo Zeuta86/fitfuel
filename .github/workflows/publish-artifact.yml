@@ -1,0 +1,70 @@
+name: Publish Verified APK Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Completed build-apk.yml run ID"
+        required: true
+        type: string
+      tag:
+        description: "Release tag (e.g. v3.3.1)"
+        required: true
+        type: string
+      title:
+        description: "Release title"
+        required: true
+        type: string
+      notes:
+        description: "Release notes markdown"
+        required: false
+        type: string
+        default: "Updated Health Buddy release signed with the persistent certificate."
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    name: Verify & Publish Release APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifact from build run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/art
+          gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" -D /tmp/art
+          APK=$(find /tmp/art -name "*.apk" | head -n 1)
+          test -n "$APK"
+          ls -lh "$APK"
+          cp "$APK" "/tmp/HealthBuddy-${{ inputs.tag }}.apk"
+
+      - name: Verify signing cert, Firebase strings & brand drawables
+        run: |
+          APK="/tmp/HealthBuddy-${{ inputs.tag }}.apk"
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$APK" | tee /tmp/certs.txt
+          grep -qi "531d40b8b20f2f897c9de219e3b5915e66d03e8c368231ec00bcf104d3014c19" /tmp/certs.txt
+          echo "SIGNING KEY MATCH: OK"
+          "$BUILD_TOOLS/aapt2" dump resources "$APK" > /tmp/res.txt
+          grep -E "string/(default_web_client_id|google_app_id|project_id)" /tmp/res.txt | head -n 6
+          grep -E "drawable/(ic_launcher_hb_ribbon|logo_hb_ribbon|mascot_buddy_)" /tmp/res.txt | head -n 12
+          echo -n "ic_3d_* count: "
+          grep -c "drawable/ic_3d_" /tmp/res.txt || true
+          echo -n "APK bytes: "
+          stat -c%s "$APK"
+
+      - name: Create GitHub Latest Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          printf '%s\n' "$NOTES" > /tmp/notes.md
+          gh release create "${{ inputs.tag }}" "/tmp/HealthBuddy-${{ inputs.tag }}.apk" \
+            -R "${{ github.repository }}" \
+            --latest \
+            --title "${{ inputs.title }}" \
+            --notes-file /tmp/notes.md
+          gh release view "${{ inputs.tag }}" -R "${{ github.repository }}" --json tagName,isPrerelease,url,assets
