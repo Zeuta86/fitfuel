@@ -69,6 +69,7 @@ import com.fitfuel.app.data.remote.CloudSyncStatus
 import com.fitfuel.app.ui.components.AboutCreditsDialog
 import com.fitfuel.app.ui.components.EditProfileSheet
 import com.fitfuel.app.ui.components.FloatingPillBottomNav
+import com.fitfuel.app.ui.components.HealthBuddySplashOverlay
 import com.fitfuel.app.ui.components.QuickSearchBottomSheet
 import com.fitfuel.app.ui.components.RestTimerBar
 import com.fitfuel.app.ui.components.SettingsSheet
@@ -179,6 +180,7 @@ fun FitFuelApp(repository: FitFuelRepository) {
     var showSettingsSheet by remember { mutableStateOf(false) }
     var showAboutCredits by remember { mutableStateOf(false) }
     var showThemePicker by remember { mutableStateOf(false) }
+    var showSplash by rememberSaveable { mutableStateOf(true) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val allFoods by repository.foods.collectAsState()
@@ -328,11 +330,14 @@ fun FitFuelApp(repository: FitFuelRepository) {
     }
 
     if (showWelcomeScreen) {
-        WelcomeSignInScreen(
-            repository = repository,
-            isCloudConfigured = syncState.isConfigured,
-            onContinue = { repository.completeOnboarding() }
-        )
+        Box(modifier = Modifier.fillMaxSize()) {
+            WelcomeSignInScreen(
+                repository = repository,
+                isCloudConfigured = syncState.isConfigured,
+                onContinue = { repository.completeOnboarding() }
+            )
+            HealthBuddySplashOverlay(visible = showSplash, onFinished = { showSplash = false })
+        }
         return
     }
 
@@ -563,4 +568,6 @@ fun FitFuelApp(repository: FitFuelRepository) {
     if (showAboutCredits) {
         AboutCreditsDialog(onDismiss = { showAboutCredits = false })
     }
+
+    HealthBuddySplashOverlay(visible = showSplash, onFinished = { showSplash = false })
 }

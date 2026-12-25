@@ -52,7 +52,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import com.fitfuel.app.ui.components.FancyCoachBotIcon
+import com.fitfuel.app.ui.components.MascotBuddyWelcome
 import com.fitfuel.app.ui.theme.CoastalTokens
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -132,9 +132,9 @@ fun WelcomeSignInScreen(
                 enter = fadeIn(tween(420)) + slideInVertically(tween(420)) { -28 }
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    // Friendly 3D Coastal Mascot
-                    FancyCoachBotIcon(size = 94.dp)
-                    Spacer(modifier = Modifier.height(10.dp))
+                    // Official Health Buddy Mascot: Buddy waving hello
+                    MascotBuddyWelcome(size = 118.dp)
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = "Health Buddy",
                         fontFamily = FitFonts.display,

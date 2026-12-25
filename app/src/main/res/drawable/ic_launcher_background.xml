@@ -1,15 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Soft warm Matcha Cream editorial canvas -->
-    <path
-        android:fillColor="#FAF6F0"
-        android:pathData="M0,0h108v108h-108z" />
-    <!-- Botanical soft sage halo -->
-    <path
-        android:fillColor="#E2ECE4"
-        android:pathData="M54,14 A40,40 0 1,1 53.99,14 Z" />
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="0"
+                android:startY="0"
+                android:endX="108"
+                android:endY="108"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#FFFFFF" />
+                <item android:offset="1.0" android:color="#EEF7FC" />
+            </gradient>
+        </aapt:attr>
+    </path>
 </vector>

@@ -91,6 +91,7 @@ import com.fitfuel.app.data.remote.ExerciseDatasetAdapters
 import com.fitfuel.app.ui.components.ConfirmDeleteDialog
 import com.fitfuel.app.ui.components.FitCard
 import com.fitfuel.app.ui.components.GradientHeroCard
+import com.fitfuel.app.ui.components.MascotBuddyWorkout
 import com.fitfuel.app.ui.components.StatPill
 import com.fitfuel.app.ui.theme.FitColors
 import com.fitfuel.app.ui.theme.FitFonts
@@ -263,17 +264,24 @@ fun WorkoutsScreen(
             item(key = "hero") {
                 GradientHeroCard {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            StatPill(
-                                icon = Icons.Rounded.FitnessCenter,
-                                label = "$weekCount this week",
-                                accent = FitColors.primary
-                            )
-                            StatPill(
-                                icon = Icons.Rounded.History,
-                                label = "$totalVolume kg lifted",
-                                accent = FitColors.protein
-                            )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                StatPill(
+                                    icon = Icons.Rounded.FitnessCenter,
+                                    label = "$weekCount this week",
+                                    accent = FitColors.primary
+                                )
+                                StatPill(
+                                    icon = Icons.Rounded.History,
+                                    label = "$totalVolume kg lifted",
+                                    accent = FitColors.protein
+                                )
+                            }
+                            MascotBuddyWorkout(size = 56.dp)
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth(),

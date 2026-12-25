@@ -76,6 +76,7 @@ import com.fitfuel.app.ui.components.FancyGoogleSmartSearchPill
 import com.fitfuel.app.ui.components.FancyHeartStreakIcon
 import com.fitfuel.app.ui.components.FancyKettlebellIcon
 import com.fitfuel.app.ui.components.FancyMealBowlIcon
+import com.fitfuel.app.ui.components.MascotBuddyMeal
 import com.fitfuel.app.ui.components.FancyPlusPebbleIcon
 import com.fitfuel.app.ui.components.FancyRunningSneakerIcon
 import com.fitfuel.app.ui.components.FancySerumDropperIcon
@@ -596,12 +597,12 @@ fun NutritionScreen(
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         Box(
                             modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
+                                .size(46.dp)
+                                .clip(RoundedCornerShape(14.dp))
                                 .background(FitColors.surface),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Rounded.WaterDrop, contentDescription = null, tint = FitColors.protein, modifier = Modifier.size(18.dp))
+                            MascotBuddyMeal(size = 42.dp)
                         }
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {

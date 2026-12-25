@@ -239,6 +239,26 @@ fun FancyLensFrameIcon(modifier: Modifier = Modifier, size: Dp = 26.dp) =
     Sprite3D(R.drawable.ic_3d_search_lens, "Camera lens scanner", size, modifier)
 
 @Composable
+fun MascotBuddyWelcome(modifier: Modifier = Modifier, size: Dp = 112.dp) =
+    Sprite3D(R.drawable.mascot_buddy_welcome, "Buddy waving hello", size, modifier)
+
+@Composable
+fun MascotBuddyVoice(modifier: Modifier = Modifier, size: Dp = 64.dp) =
+    Sprite3D(R.drawable.mascot_buddy_voice, "Buddy listening", size, modifier)
+
+@Composable
+fun MascotBuddyWorkout(modifier: Modifier = Modifier, size: Dp = 64.dp) =
+    Sprite3D(R.drawable.mascot_buddy_workout, "Buddy lifting dumbbells", size, modifier)
+
+@Composable
+fun MascotBuddyMeal(modifier: Modifier = Modifier, size: Dp = 54.dp) =
+    Sprite3D(R.drawable.mascot_buddy_meal, "Buddy holding meal bowl", size, modifier)
+
+@Composable
+fun HealthBuddyRibbonLogo(modifier: Modifier = Modifier, size: Dp = 44.dp) =
+    Sprite3D(R.drawable.logo_hb_ribbon, "Health Buddy logo", size, modifier)
+
+@Composable
 fun FancyEnamelBadge(
     resId: Int,
     contentDescription: String,

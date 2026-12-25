@@ -116,6 +116,7 @@ import com.fitfuel.app.ui.components.FancyTrophyIcon
 import com.fitfuel.app.ui.components.FancyVoiceMicIcon
 import com.fitfuel.app.ui.components.FancyWaveHandIcon
 import com.fitfuel.app.ui.components.FancyWaveformIcon
+import com.fitfuel.app.ui.components.MascotBuddyVoice
 import com.fitfuel.app.ui.components.TypingDotsIndicator
 import com.fitfuel.app.ui.components.UserAvatarView
 import com.fitfuel.app.ui.components.VoiceOrbState
@@ -614,7 +615,9 @@ fun CoachScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(26.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
+                    MascotBuddyVoice(size = 74.dp)
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = when (orbState) {
                             VoiceOrbState.LISTENING -> "I'm Listening…"

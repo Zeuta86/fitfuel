@@ -57,6 +57,7 @@ import com.fitfuel.app.R
 import com.fitfuel.app.data.FitFuelRepository
 import com.fitfuel.app.data.remote.CloudSyncStatus
 import com.fitfuel.app.ui.components.FancyCapsulesIcon
+import com.fitfuel.app.ui.components.FancyCreamJarIcon
 import com.fitfuel.app.ui.components.FancyEnamelBadge
 import com.fitfuel.app.ui.components.FancyGoogleSmartSearchPill
 import com.fitfuel.app.ui.components.FancySerumDropperIcon
@@ -367,8 +368,9 @@ fun ProfileHubScreen(
                         horizontalArrangement = Arrangement.spacedBy((-6).dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        FancySerumDropperIcon(size = 42.dp)
-                        FancyCapsulesIcon(size = 38.dp)
+                        FancyCreamJarIcon(size = 38.dp)
+                        FancySerumDropperIcon(size = 36.dp)
+                        FancyCapsulesIcon(size = 34.dp)
                     }
                     Text("Skincare", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = FitColors.textPrimary)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
