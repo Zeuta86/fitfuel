@@ -38,7 +38,7 @@ fun AboutCreditsDialog(onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    "Health Buddy v3.3.1 features the razor-sharp vector HB Ribbon logo, Instagram-style animated Day/Night opening splash, Buddy mascot in 4 poses, 30 painted 3D icons, silky word-by-word streaming AI replies, Google Sign-In & cloud auto-sync.",
+                    "Health Buddy v3.3.1 features the native H ♡ B folded heart-ribbon logo with a live ribbon-draw opening splash animation, Buddy mascot in 4 poses, painted 3D icons, silky streaming AI replies, Google Sign-In & cloud auto-sync.",
                     fontSize = 12.sp,
                     lineHeight = 17.sp,
                     color = FitColors.textSecondary
