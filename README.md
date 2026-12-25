@@ -1,13 +1,13 @@
 # Health Buddy
 
-**An offline-first Android wellness companion** for calorie & Indian meal tracking, gym workouts & attendance, daily skincare checklists, supplements, live AI voice & meal coaching, and Health Connect steps — built in native **Kotlin + Jetpack Compose** with **30 painted 3D icons** and optimized with R8 to a **3.7 MB APK**.
+**An offline-first Android wellness companion** for calorie & Indian meal tracking, gym workouts & attendance, daily skincare checklists, supplements, live AI voice & meal coaching, and Health Connect steps — built in native **Kotlin + Jetpack Compose** with the **`HB Ribbon` logo**, **`Buddy` mascot**, **painted 3D icons**, and R8 optimization (**3.9 MB APK**).
 
 [![Latest Release](https://img.shields.io/github/v/release/Zeuta86/health-buddy?label=Download%20APK&color=2571BC)](https://github.com/Zeuta86/health-buddy/releases/latest)
 [![Platform](https://img.shields.io/badge/Android-8.0%2B%20(API%2026–35)-3DDC84?logo=android&logoColor=white)](https://github.com/Zeuta86/health-buddy/releases/latest)
-[![APK Size](https://img.shields.io/badge/APK%20Size-3.7%20MB%20(R8)-FFB703)](https://github.com/Zeuta86/health-buddy/releases/latest)
+[![APK Size](https://img.shields.io/badge/APK%20Size-3.9%20MB%20(R8)-FFB703)](https://github.com/Zeuta86/health-buddy/releases/latest)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 
-> **Live Website:** [zeuta86.github.io/health-buddy](https://zeuta86.github.io/health-buddy/) · **Download APK:** [Health Buddy v3.2.0](https://github.com/Zeuta86/health-buddy/releases/latest) — *(formerly FitFuel; keeps the same package ID so upgrades preserve all your local data!)*
+> **Live Website:** [zeuta86.github.io/health-buddy](https://zeuta86.github.io/health-buddy/) · **Download APK:** [Health Buddy v3.3.0](https://github.com/Zeuta86/health-buddy/releases/latest) — *(formerly FitFuel; keeps the same package ID so upgrades preserve all your local data!)*
 
 ---
 
