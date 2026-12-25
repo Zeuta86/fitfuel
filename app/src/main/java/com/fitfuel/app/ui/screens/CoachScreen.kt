@@ -15,6 +15,15 @@ import android.speech.tts.UtteranceProgressListener
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -79,9 +88,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -124,6 +135,7 @@ import com.fitfuel.app.ui.theme.CoastalTokens
 import com.fitfuel.app.ui.theme.FitColors
 import com.fitfuel.app.ui.theme.FitFonts
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -188,6 +200,8 @@ fun CoachScreen(
 
     val messageVotes = remember { mutableStateMapOf<Long, Int>() } // 1=up, -1=down
     val messageTimes = remember { mutableStateMapOf<Long, String>() }
+    val streamedTexts = remember { mutableStateMapOf<Long, String>() }
+    var activeStreamId by remember { mutableStateOf<Long?>(null) }
     val timeFmt = remember { SimpleDateFormat("h:mm a", Locale.US) }
 
     val messages = remember {
@@ -279,19 +293,48 @@ fun CoachScreen(
         if (screenMode == 1) voiceCaption = "Checking your daily logs…"
 
         scope.launch {
+            val startedAt = System.currentTimeMillis()
             val (ans, _) = withContext(Dispatchers.IO) { AiCoachClient.askCoach(q, snapshot) }
-            val cleanAns = ans.replace("**", "").replace("*", "")
+            val cleanAns = ans.replace("**", "").replace("*", "").trim()
+            // Calm minimum breath so instant replies never snap harshly onto screen
+            val elapsed = System.currentTimeMillis() - startedAt
+            if (elapsed < 520L) delay(520L - elapsed)
+
             val botId = nextMsgId++
+            isThinking = false
+            activeStreamId = botId
+            streamedTexts[botId] = ""
             messages.add(CoachChatMessage(id = botId, isUser = false, text = cleanAns, badge = ""))
             messageTimes[botId] = timeFmt.format(Date())
-            isThinking = false
-            if (screenMode == 1) voiceCaption = cleanAns.take(220)
+
             if (speakReply && autoSpeak && ttsReady) {
                 orbState = VoiceOrbState.SPEAKING
                 speakText(cleanAns)
-            } else {
+            } else if (screenMode != 1) {
                 orbState = VoiceOrbState.IDLE
             }
+
+            // Smooth word-by-word reveal (~34ms/word, capped at ~2.4s total)
+            val words = cleanAns.split(Regex("(?<=\\s+)"))
+            val stepDelayMs = if (words.isNotEmpty()) {
+                (2400L / words.size).coerceIn(18L, 42L)
+            } else 28L
+            val sb = StringBuilder()
+            words.forEachIndexed { idx, token ->
+                sb.append(token)
+                val soFar = sb.toString()
+                streamedTexts[botId] = soFar
+                if (screenMode == 1) {
+                    voiceCaption = soFar.take(220)
+                }
+                if (screenMode == 2 && (idx % 4 == 0 || idx == words.lastIndex)) {
+                    listState.animateScrollToItem(messages.lastIndex)
+                }
+                delay(stepDelayMs)
+            }
+            streamedTexts[botId] = cleanAns
+            if (activeStreamId == botId) activeStreamId = null
+            if (!speakReply || !autoSpeak || !ttsReady) orbState = VoiceOrbState.IDLE
         }
     }
 
@@ -757,8 +800,29 @@ fun CoachScreen(
 
                         items(messages, key = { it.id }) { msg ->
                             val ts = messageTimes[msg.id].orEmpty()
+                            val isStreaming = activeStreamId == msg.id
+                            val visibleText = if (isStreaming) streamedTexts[msg.id].orEmpty() else msg.text
+                            val revealAlpha = remember(msg.id) { Animatable(0f) }
+                            val revealShift = remember(msg.id) { Animatable(22f) }
+                            val revealScale = remember(msg.id) { Animatable(0.95f) }
+                            LaunchedEffect(msg.id) {
+                                launch { revealAlpha.animateTo(1f, tween(300, easing = FastOutSlowInEasing)) }
+                                launch { revealShift.animateTo(0f, spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)) }
+                                launch { revealScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow)) }
+                            }
+                            val actionAlpha by animateFloatAsState(
+                                targetValue = if (isStreaming) 0f else 1f,
+                                animationSpec = tween(320),
+                                label = "action_fade_${msg.id}"
+                            )
+                            val entryModifier = Modifier.graphicsLayer {
+                                alpha = revealAlpha.value
+                                translationY = revealShift.value
+                                scaleX = revealScale.value
+                                scaleY = revealScale.value
+                            }
                             if (msg.isUser) {
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                Row(modifier = entryModifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                                     Column(
                                         modifier = Modifier
                                             .widthIn(max = 278.dp)
@@ -776,11 +840,16 @@ fun CoachScreen(
                                 }
                             } else {
                                 Row(
-                                    modifier = Modifier.fillMaxWidth(),
+                                    modifier = entryModifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.Top
                                 ) {
-                                    CoastalVoiceOrb(state = VoiceOrbState.IDLE, size = 30.dp, showRings = false, modifier = Modifier.padding(top = 2.dp))
+                                    CoastalVoiceOrb(
+                                        state = if (isStreaming) VoiceOrbState.SPEAKING else VoiceOrbState.IDLE,
+                                        size = 30.dp,
+                                        showRings = false,
+                                        modifier = Modifier.padding(top = 2.dp)
+                                    )
                                     Column(
                                         modifier = Modifier
                                             .widthIn(max = 278.dp)
@@ -791,38 +860,49 @@ fun CoachScreen(
                                             .padding(horizontal = 14.dp, vertical = 10.dp),
                                         verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Text(msg.text, fontSize = 13.5.sp, lineHeight = 19.sp, color = CoastalTokens.OceanBlue)
-                                        // Real Copy · Like · Dislike · Read Aloud row
-                                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Icon(
-                                                Icons.Rounded.ContentCopy,
-                                                contentDescription = "Copy reply",
-                                                tint = FitColors.textMuted,
-                                                modifier = Modifier.size(16.dp).clickable {
-                                                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                                    cm.setPrimaryClip(ClipData.newPlainText("Health Buddy AI", msg.text))
-                                                    Toast.makeText(context, "Copied!", Toast.LENGTH_SHORT).show()
-                                                }
-                                            )
-                                            val vote = messageVotes[msg.id] ?: 0
-                                            Icon(
-                                                Icons.Rounded.ThumbUp,
-                                                contentDescription = "Helpful",
-                                                tint = if (vote == 1) CoastalTokens.SkyBlue else FitColors.textMuted,
-                                                modifier = Modifier.size(16.dp).clickable { messageVotes[msg.id] = if (vote == 1) 0 else 1 }
-                                            )
-                                            Icon(
-                                                Icons.Rounded.ThumbDown,
-                                                contentDescription = "Not helpful",
-                                                tint = if (vote == -1) CoastalTokens.SunnyYellow else FitColors.textMuted,
-                                                modifier = Modifier.size(16.dp).clickable { messageVotes[msg.id] = if (vote == -1) 0 else -1 }
-                                            )
-                                            Icon(
-                                                Icons.AutoMirrored.Rounded.VolumeUp,
-                                                contentDescription = "Read aloud",
-                                                tint = CoastalTokens.SkyBlue,
-                                                modifier = Modifier.size(17.dp).clickable { speakText(msg.text) }
-                                            )
+                                        Text(
+                                            text = if (isStreaming) "$visibleText ●" else visibleText,
+                                            fontSize = 13.5.sp,
+                                            lineHeight = 19.5.sp,
+                                            color = CoastalTokens.OceanBlue
+                                        )
+                                        // Action row gently fades in once streaming completes
+                                        if (actionAlpha > 0.02f) {
+                                            Row(
+                                                modifier = Modifier.alpha(actionAlpha),
+                                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Icon(
+                                                    Icons.Rounded.ContentCopy,
+                                                    contentDescription = "Copy reply",
+                                                    tint = FitColors.textMuted,
+                                                    modifier = Modifier.size(16.dp).clickable {
+                                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                                        cm.setPrimaryClip(ClipData.newPlainText("Health Buddy AI", msg.text))
+                                                        Toast.makeText(context, "Copied!", Toast.LENGTH_SHORT).show()
+                                                    }
+                                                )
+                                                val vote = messageVotes[msg.id] ?: 0
+                                                Icon(
+                                                    Icons.Rounded.ThumbUp,
+                                                    contentDescription = "Helpful",
+                                                    tint = if (vote == 1) CoastalTokens.SkyBlue else FitColors.textMuted,
+                                                    modifier = Modifier.size(16.dp).clickable { messageVotes[msg.id] = if (vote == 1) 0 else 1 }
+                                                )
+                                                Icon(
+                                                    Icons.Rounded.ThumbDown,
+                                                    contentDescription = "Not helpful",
+                                                    tint = if (vote == -1) CoastalTokens.SunnyYellow else FitColors.textMuted,
+                                                    modifier = Modifier.size(16.dp).clickable { messageVotes[msg.id] = if (vote == -1) 0 else -1 }
+                                                )
+                                                Icon(
+                                                    Icons.AutoMirrored.Rounded.VolumeUp,
+                                                    contentDescription = "Read aloud",
+                                                    tint = CoastalTokens.SkyBlue,
+                                                    modifier = Modifier.size(17.dp).clickable { speakText(msg.text) }
+                                                )
+                                            }
                                         }
                                     }
                                 }

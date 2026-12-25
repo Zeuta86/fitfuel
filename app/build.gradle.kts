@@ -40,8 +40,8 @@ android {
         applicationId = "com.fitfuel.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 22
-        versionName = "3.3.0"
+        versionCode = 23
+        versionName = "3.3.1"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -52,7 +52,7 @@ android {
         buildConfigField("String", "USDA_FDC_API_KEY", "\"${envOrDotEnv("USDA_FDC_API_KEY")}\"")
         buildConfigField("String", "EXERCISEDB_BASE_URL", "\"${envOrDotEnv("EXERCISEDB_BASE_URL")}\"")
         buildConfigField("String", "COACH_PROXY_URL", "\"${envOrDotEnv("COACH_PROXY_URL")}\"")
-        buildConfigField("String", "OPEN_FACTS_USER_AGENT", "\"${envOrDotEnv("OPEN_FACTS_USER_AGENT", "HealthBuddy/3.3.0 (Android; offline-first wellness tracker)")}\"")
+        buildConfigField("String", "OPEN_FACTS_USER_AGENT", "\"${envOrDotEnv("OPEN_FACTS_USER_AGENT", "HealthBuddy/3.3.1 (Android; offline-first wellness tracker)")}\"")
     }
 
     signingConfigs {
