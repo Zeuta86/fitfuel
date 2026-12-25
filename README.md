@@ -7,7 +7,7 @@
 [![APK Size](https://img.shields.io/badge/APK%20Size-3.9%20MB%20(R8)-FFB703)](https://github.com/Zeuta86/health-buddy/releases/latest)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 
-> **Live Website:** [zeuta86.github.io/health-buddy](https://zeuta86.github.io/health-buddy/) · **Download APK:** [Health Buddy v3.3.0](https://github.com/Zeuta86/health-buddy/releases/latest) — *(formerly FitFuel; keeps the same package ID so upgrades preserve all your local data!)*
+> **Live Website:** [zeuta86.github.io/health-buddy](https://zeuta86.github.io/health-buddy/) · **Download APK:** [Health Buddy v3.3.1](https://github.com/Zeuta86/health-buddy/releases/latest) — *(formerly FitFuel; keeps the same package ID so upgrades preserve all your local data!)*
 
 ---
 
